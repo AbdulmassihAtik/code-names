@@ -1,3 +1,4 @@
+import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
 import {boards} from './boards.mjs';
 import {teams,icons,fresh,view,reduce,restore} from './game.mjs';
 import {translator} from './strings.mjs';
@@ -6,9 +7,8 @@ import {icon} from './icons.mjs';
 const $=id=>document.getElementById(id);
 const viewer=new URL(location.href).searchParams.get('view')==='display';
 const storageKey='asmaa.plus.game.v2';
-const langKey='asmaa.plus.language';
-let language='ar';
-try { if(localStorage.getItem(langKey)==='de')language='de'; } catch {}
+const langKey=languageKey;
+let language=readLanguage();
 let t=translator(language);
 function word(id){return boards[state.active].cards[id][language];}
 function names(list){return new Intl.ListFormat(language==='ar'?'ar':'de',{type:'conjunction'}).format(list.map(k=>t(k)));}
@@ -115,14 +115,8 @@ function setLanguage(value){
   localize();render();
 }
 function localize(){
-  document.documentElement.lang=language;
-  document.documentElement.dir=language==='ar'?'rtl':'ltr';
+  localizeDocument(language,t);
   document.title=t('pageTitle');document.querySelector('meta[name="description"]').content=t('description');
-  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
-  document.querySelectorAll('[data-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.label)));
-  document.querySelectorAll('[data-title]').forEach(el=>el.title=t(el.dataset.title));
-  const toggle=$('language');toggle.textContent=t('nextLanguage');toggle.title=t('language');
-  toggle.setAttribute('lang',language==='ar'?'de':'ar');toggle.dir=language==='ar'?'ltr':'rtl';
 }
 function render(){
   const index=state.active,b=boards[index],events=state.logs[index],v=view(b,events);

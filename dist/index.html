@@ -1,38 +1,65 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#19192c"><meta name="description" content="لعبة الأسماء الحركية للفرق الأربعة. خمس لوحات بالعربية والألمانية.">
-<title>الأسماء الحركية | لوحة اللعب</title>
-<script src="./theme.js"></script>
-<link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#19192c">
+<meta name="description" content="اختر لعبة واجمع فريقك. ألعاب جماعية بالعربية والألمانية.">
+<title>ليلة الألعاب · كل الألعاب</title>
+<script>
+// Keep previously shared player-display URLs working after the game moves.
+if (new URLSearchParams(location.search).get('view') === 'display') {
+  location.replace('./games/codenames/' + location.search + location.hash);
+}
+</script>
+<script src="./shared/theme.js"></script>
+<link rel="icon" href="./shared/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./shared/base.css">
+<link rel="stylesheet" href="./library.css">
 </head>
-<body>
-<header class="top"><div class="top-inner"><div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-t="brand">الأسماء الحركية</span></div>
-<div class="nav-actions"><button type="button" class="nav-btn language" id="language">Deutsch</button><button class="nav-btn admin" id="project"><span data-i="monitor"></span><span data-t="project">شاشة اللاعبين</span></button><label class="theme-picker" data-title="appearance" title="المظهر">
-<svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>
-<span data-t="appearance" class="theme-label" aria-hidden="true">المظهر</span>
-<select id="appearance" data-label="appearance" aria-label="المظهر"><option data-t="system" value="system">حسب الجهاز</option><option data-t="light" value="light">فاتح</option><option data-t="dark" value="dark">داكن</option></select>
-<svg class="theme-chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-</label><button class="nav-btn" id="help"><span data-i="help"></span><span data-t="help">قواعد اللعب</span></button><button class="nav-btn display-only" id="full"><span data-i="expand"></span><span data-t="full">ملء الشاشة</span></button></div></div></header>
-<main>
-<div class="intro"><div><div class="turn-tag"><span class="turn-pin"></span><span id="turn"></span></div><h1 id="title">اللوحة الأولى</h1></div>
-<nav class="switcher admin" data-label="select" aria-label="اختيار اللوحة"><span class="switch-label" data-t="select">اختيار اللوحة</span><div id="tabs"></div></nav>
-</div>
-<div class="workspace">
-<section class="board-shell" aria-labelledby="title">
-<div class="board-head"><div><span class="board-icon" data-i="grid"></span><b data-t="words">لوحة الكلمات</b></div><span class="board-count" id="total"></span></div>
-<div class="mobile-layout" hidden id="layout-controls"><button id="layout-toggle" class="subtle"></button></div>
-<div class="board-scroll" dir="rtl"><div class="board" id="board" data-label="words" aria-label="لوحة الكلمات"></div></div>
-<div class="board-foot"><span class="hint"><span data-i="pointer"></span><span id="hint">اختر كلمة ثم أكّد كشفها.</span></span><button id="undo" class="subtle admin"><span data-i="undo"></span><span data-t="undo">تراجع</span></button></div>
-</section>
-<aside>
-<section class="panel scores"><div class="panel-title"><span class="square-icon" data-i="teams"></span><h2 data-t="teams">نتائج الفرق</h2></div><div id="scores"></div></section>
-<section class="panel turn-control"><div class="panel-title"><span class="square-icon" data-i="turn"></span><h2 id="round-title">إدارة الجولة</h2></div>
-<p id="round-note"></p><div id="penalty"></div><button id="end" class="primary wide admin"></button><button data-t="reset" id="reset" class="quiet admin">إعادة ضبط هذه اللوحة</button><button type="button" class="key-button alt admin" id="key"><span data-i="eye"></span><span data-t="key">مفتاح القادة</span></button></section>
-</aside></div></main>
-<dialog id="dialog"><div class="modal-head"><span id="modal-icon" class="modal-icon"></span><button class="close" id="close" data-label="close" aria-label="إغلاق"><span data-i="close"></span></button></div><h2 id="modal-title"></h2><div id="modal-content"></div><div class="modal-actions" id="actions"></div></dialog>
-<div role="status" aria-live="polite" class="toast" id="toast" hidden></div>
-<noscript>يتطلّب تشغيل اللوحة تفعيل جافاسكربت. · Bitte JavaScript aktivieren.</noscript>
-<script type="module" src="./app.mjs"></script>
-</body></html>
+<body class="library">
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="./" aria-current="page"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-t="libraryBrand">ليلة الألعاب</span></a>
+    <div class="nav-actions">
+      <button type="button" class="nav-btn language" id="language">Deutsch</button>
+      <label class="theme-picker" data-title="appearance" title="المظهر">
+        <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>
+        <span data-t="appearance" class="theme-label" aria-hidden="true">المظهر</span>
+        <select id="appearance" data-label="appearance" aria-label="المظهر"><option data-t="system" value="system">حسب الجهاز</option><option data-t="light" value="light">فاتح</option><option data-t="dark" value="dark">داكن</option></select>
+        <svg class="theme-chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main class="library-main">
+  <section class="library-intro" aria-labelledby="library-heading">
+    <p class="library-eyebrow" data-t="libraryEyebrow">وقت اللعب معًا</p>
+    <h1 id="library-heading" data-t="libraryHeading">لعبة تجمعنا.</h1>
+    <p class="library-lead" data-t="libraryIntro">اجمع الأصدقاء، اختر لعبتك، ودع التحدّي يبدأ.</p>
+  </section>
+  <section aria-labelledby="games-heading">
+    <h2 class="games-heading" id="games-heading" data-t="allGames">كل الألعاب</h2>
+    <ul class="game-list" id="games"></ul>
+    <noscript><p>فعّل جافاسكربت لعرض قائمة الألعاب. · Aktiviere JavaScript, um die Spieleliste zu sehen.</p><a href="./games/codenames/">الأسماء الحركية · Codenames</a></noscript>
+    <template id="game-card-template">
+      <li>
+        <article class="game-card">
+          <div class="game-art" aria-hidden="true"><span class="generic-game-icon" data-i="grid"></span></div>
+          <div class="game-info">
+            <p class="game-category"></p>
+            <h3></h3>
+            <p class="game-description"></p>
+            <ul class="game-details"></ul>
+            <a class="primary play-game"></a>
+          </div>
+        </article>
+      </li>
+    </template>
+  </section>
+  <p class="library-note" data-t="savedProgress">يُحفظ تقدّمك تلقائيًا في هذا المتصفّح.</p>
+</main>
+<script type="module" src="./library.mjs"></script>
+</body>
+</html>

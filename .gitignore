@@ -1,8 +1,7 @@
 # dist/ contains this project's editable game files. Keep it in Git.
 
-# Local handoff and planning documents
+# Local handoff document; SPEC.md is shared project documentation.
 /HANDOFF.md
-/SPEC.md
 
 # Local secrets and environment settings
 .env

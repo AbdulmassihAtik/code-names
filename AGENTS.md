@@ -1,10 +1,14 @@
 # Agent instructions
 
-Before every commit, review [SPEC.md](SPEC.md) and update it if the change affects
-documented behavior, architecture, conventions, or design decisions. Do not make
-an unrelated spec edit just to touch the file.
+Before every commit, review the relevant specification(s) and update them if
+the change affects documented behavior, architecture, conventions, or design
+decisions. Use [SPEC.md](SPEC.md) for shared website behavior, architecture,
+conventions, and game registrations; use `docs/games/<id>.md` for game-specific
+changes. A game-only change updates only that game's spec and history. Update
+both when both scopes change. Do not make unrelated spec edits just to touch
+a file.
 
-Whenever the spec changes, append a short entry under its **Change history**
+Whenever a spec changes, append a short entry under that file's **Change history**
 using the current UTC timestamp (`YYYY-MM-DDTHH:mm:ssZ`) and a description of
 what changed. Keep earlier entries intact.
 

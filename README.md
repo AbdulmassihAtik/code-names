@@ -11,7 +11,8 @@ game header to return to the library. Existing browser saves are preserved.
 Each game owns its files and bilingual card metadata in `dist/games/<id>/`.
 The home page lists the manifests registered in `dist/catalog.mjs`; common
 language, appearance, and UI helpers live in `dist/shared/`.
-See [SPEC.md](SPEC.md) for the architecture and manifest format, and
+See [SPEC.md](SPEC.md) for the architecture, manifest format, and game directory,
+[docs/games/](docs/games/) for each game's behavior and acceptance checks, and
 [AGENTS.md](AGENTS.md) for the spec-update convention before commits.
 
 Memory, Quiz, and Tic-tac-toe are empty, labeled placeholder pages for testing

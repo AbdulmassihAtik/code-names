@@ -137,6 +137,9 @@ project. A test framework and CI pipeline have not been added. The command
 cannot verify visual layout or gameplay behavior; game-specific logic tests
 can be added when changes to that logic justify them.
 
+[AGENTS.md](AGENTS.md) records when agents should run the checker and how to
+suggest useful additions to the repository's working instructions.
+
 From the repository root, serve the site with
 `py -m http.server 8000 --bind 127.0.0.1 --directory dist` and open
 `http://localhost:8000/`. Starting this relative-path command from another
@@ -211,3 +214,7 @@ A friend can host an independent match using the Cloudflare URL while the owner'
   shared helpers and library presentation, documented the small catalog
   integration point, and added a dependency-free structural check. Added
   AGENTS.md with the spec-review and timestamp convention.
+
+- 2026-12-11T20:51:46Z - Added agent instructions for relevant pre-commit
+  structural checks, focused manual verification, and suggestions for useful
+  recurring workflow guidance. Documentation-only edits do not require a rerun.

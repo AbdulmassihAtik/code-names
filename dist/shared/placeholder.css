@@ -1,0 +1,11 @@
+.placeholder-page .brand,.placeholder-page .primary{color:inherit;text-decoration:none}
+.placeholder-page .top-inner,.placeholder-main{max-width:1220px}
+.placeholder-main{padding-block:64px 32px}
+.placeholder-intro{max-width:760px;margin-bottom:54px}
+.placeholder-label{color:var(--purple);font-weight:750;margin:0 0 12px}
+.placeholder-intro h1{font-size:clamp(2.4rem,5.5vw,4.4rem);line-height:1.3;letter-spacing:-.035em;margin:0 0 18px;text-wrap:balance}
+.placeholder-description{font-size:1.15rem;color:var(--muted);max-width:620px;margin:0;line-height:1.8}
+.placeholder-page .primary{color:#fff;font-size:1rem;min-height:46px;padding:10px 22px;text-align:center}
+[data-theme="dark"] .placeholder-page .primary{color:var(--on-action)}
+@media(max-width:740px){.placeholder-main{padding:38px 20px 26px}.placeholder-intro{margin-bottom:36px}}
+@media(max-width:470px){.placeholder-page .top-inner{padding-inline:16px;gap:10px}.placeholder-page .nav-actions{margin-inline-start:0}.placeholder-page .brand{white-space:normal;min-width:0}.placeholder-main{padding-inline:16px}}

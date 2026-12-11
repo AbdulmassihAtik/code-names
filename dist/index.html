@@ -13,9 +13,9 @@ if (new URLSearchParams(location.search).get('view') === 'display') {
   location.replace('./games/codenames/' + location.search + location.hash);
 }
 </script>
-<script src="./theme.js"></script>
-<link rel="icon" href="./mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css">
+<script src="./shared/theme.js"></script>
+<link rel="icon" href="./shared/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./shared/base.css">
 <link rel="stylesheet" href="./library.css">
 </head>
 <body class="library">
@@ -56,17 +56,6 @@ if (new URLSearchParams(location.search).get('view') === 'display') {
           </div>
         </article>
       </li>
-    </template>
-    <template id="art-codenames">
-            <div class="preview-board">
-              <i></i><i></i><i></i><i></i><i></i><i></i>
-              <i></i><i></i><i></i><i></i><i></i><i></i>
-              <i></i><i></i><i></i><i></i><i></i><i></i>
-              <i></i><i></i><i></i><i></i><i></i><i></i>
-              <i></i><i></i><i></i><i></i><i></i><i></i>
-              <i></i><i></i><i></i><i></i><i></i><i></i>
-            </div>
-            <div class="preview-teams"><span class="R" data-i="falcon"></span><span class="B" data-i="wolf"></span><span class="G" data-i="tiger"></span><span class="Y" data-i="bear"></span></div>
     </template>
   </section>
   <p class="library-note" data-t="savedProgress">يُحفظ تقدّمك تلقائيًا في هذا المتصفّح.</p>

@@ -1,40 +1,7 @@
-// Add games here, in the order they should appear on the home page.
-// Temporary navigation placeholders use the placeholder category and description.
-// Text fields reference Arabic/German translation keys in strings.mjs.
-// Each id maps to games/<id>/index.html. See SPEC.md for the full convention.
-export const games = [
-  {
-    id: 'codenames',
-    name: 'brand',
-    category: 'wordGame',
-    description: 'codenamesDescription',
-    playLabel: 'playCodenames',
-    artwork: 'codenames',
-    details: [
-      {label: 'fourTeams', icon: 'teams'},
-      {label: 'fiveBoards', icon: 'grid'},
-      {label: 'gameLanguages'}
-    ]
-  },
-  {
-    id: 'memory',
-    name: 'memoryName',
-    category: 'placeholder',
-    description: 'placeholderDescription',
-    playLabel: 'openPlaceholder'
-  },
-  {
-    id: 'quiz',
-    name: 'quizName',
-    category: 'placeholder',
-    description: 'placeholderDescription',
-    playLabel: 'openPlaceholder'
-  },
-  {
-    id: 'tic-tac-toe',
-    name: 'ticTacToeName',
-    category: 'placeholder',
-    description: 'placeholderDescription',
-    playLabel: 'openPlaceholder'
-  }
-];
+import codenames from './games/codenames/manifest.mjs';
+import memory from './games/memory/manifest.mjs';
+import quiz from './games/quiz/manifest.mjs';
+import ticTacToe from './games/tic-tac-toe/manifest.mjs';
+
+// Registration and display order only. Each game owns its metadata.
+export const games = [codenames, memory, quiz, ticTacToe];

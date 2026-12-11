@@ -1,103 +1,158 @@
 # Game library and Codenames specification
 
-## Website structure
+## Website structure and ownership
 
 The home page (`/`) is a game library. Each game has its own page at
 `/games/<id>/`. Codenames is playable, with five boards; boards are variants
 within that game, not separate games in the library. Memory, Quiz, and
-Tic-tac-toe are temporary, clearly labeled placeholder pages requested for
-testing catalog entries, navigation, direct loading, and return links.
+Tic-tac-toe are clearly labeled, temporary navigation placeholders.
 
 `dist/` contains the editable, deployable source. There is no build step,
-package installation, backend, or automatic directory scanning. The landing
-page reads `dist/catalog.mjs` and renders one card per entry, in array order.
-Registering another game in this catalog makes it appear automatically; simply
-creating a game folder does not. Every listed game must have an existing page.
+package installation, backend, or automatic directory scanning. The site
+remains deployable as static assets with the existing Wrangler configuration,
+including its `previews` block for `wrangler preview`.
 
-The interface supports Arabic (RTL) and German (LTR). Shared page text lives in
-`dist/strings.mjs`; each key contains `[Arabic text, German text]`. Language
-uses the existing `asmaa.plus.language` local-storage preference. Appearance
-uses `asmaa.appearance.v1` and supports system, light, and dark through
-`dist/theme.js` and `dist/style.css`.
+The boundaries support independent work on different games:
+
+```text
+dist/
+  index.html, library.mjs, library.css, library-strings.mjs
+  catalog.mjs
+  shared/
+    base.css, theme.js, i18n.mjs, strings.mjs, icons.mjs
+    placeholder.mjs, placeholder.css
+    fonts, font license, site icon
+  games/
+    codenames/
+      index.html, app.mjs, game.mjs, boards.mjs, style.css, strings.mjs, icons.mjs
+      manifest.mjs, cover.svg
+    memory/, quiz/, tic-tac-toe/
+      index.html, app.mjs, manifest.mjs
+scripts/
+  check-site.mjs
+```
+
+- Each game owns its code, state, translations, styles, assets, and manifest.
+  A game may import its own files and shared helpers, but not another game or
+  the home page's files. Game-specific CSS is loaded only by that game's page.
+- `dist/shared/` owns reusable appearance, header/control styles, language
+  helpers, common interface text, icons, fonts, and placeholder-page helpers.
+  It must not import any game. Shared changes require coordination because
+  they can affect every game.
+- The library owns its presentation and copy. It imports game manifests for
+  cards, without importing game logic, board data, or answer keys.
+- `dist/catalog.mjs` contains only manifest imports and the ordered `games`
+  array. This is the small integration point for registering games; it does
+  not own their metadata. Registration and spec updates can still conflict
+  and should be coordinated when agents integrate parallel work.
+
+These boundaries reduce merge conflicts; they do not replace separate working
+folders when agents work simultaneously.
+
+## Language, appearance, and saved progress
+
+The interface supports Arabic (RTL) and German (LTR). Translation values are
+pairs in the form `[Arabic text, German text]`. Game text lives in that game's
+`strings.mjs`, exporting a `labels` object, and catalog card text lives directly
+in its manifest. Library text lives in `library-strings.mjs`; common interface
+text lives in `shared/strings.mjs`.
+
+`shared/i18n.mjs` supplies `translator(language, labels)`,
+`localized(textPair, language)`, `readLanguage()`, and
+`localizeDocument(language, translator)`. Local labels take precedence over
+shared labels. `initPage({labels, onLanguageChange})` handles the language
+button, cross-tab preference updates, and initial localization for simple pages.
+Codenames keeps its own language-change handling because it must also update
+the board and close stale dialogs.
+
+The language key remains `asmaa.plus.language`. Appearance remains
+`asmaa.appearance.v1`, with system, light, and dark options. Pages using
+`shared/theme.js` include an `appearance` picker and theme-color meta element.
+`shared/base.css` provides the common styles and appearance tokens.
+
+Each game has its own save-data namespace and synchronization channel.
+Codenames keeps `asmaa.plus.game.v2` and its version-2 format unchanged, so
+existing saves survive the file reorganization. Placeholder pages create no
+game state. Root-level `?view=display` links still redirect to Codenames,
+preserving their query string and hash. New player-display tabs use the game URL.
 
 ## Adding a game
 
-1. Choose a unique, stable lowercase slug, such as `memory`, using letters,
-   digits, and single hyphens between words. Create
-   `dist/games/<id>/index.html` and the game's own scripts/styles/assets.
-   Keep game-specific files within that directory for new games. Codenames
-   retains its existing shared-root modules to preserve the established game.
-2. Add Arabic and German strings to `dist/strings.mjs` for the game's name,
-   category, description, play-link label, and any detail labels. Use distinct
-   keys for new games, such as `memoryName`. Game-specific interface text can
-   live alongside that game's code.
-3. Add an entry to the exported `games` array in `dist/catalog.mjs`. The link
-   is generated from `id`; no home-page card markup or renderer edits are
-   needed. For example, after creating the page and its translation keys:
+1. Choose a unique lowercase slug using letters, digits, and single hyphens
+   between words. Create `dist/games/<id>/index.html`, with its scripts,
+   translations, styles, and assets in the same game directory. Keep public
+   game IDs stable after publication.
+2. Add a game-local `manifest.mjs` with a default export. For example:
 
    ```js
-   {
+   export default {
      id: 'memory',
-     name: 'memoryName',
-     category: 'memoryCategory',
-     description: 'memoryDescription',
-     playLabel: 'memoryPlay',
-     details: [{label: 'memoryPlayers', icon: 'teams'}]
-   }
+     name: ['...', 'Memory'],
+     category: ['...', 'Kartenspiel'],
+     description: ['...', 'Findet die passenden Paare.'],
+     playLabel: ['...', 'Memory spielen'],
+     details: [{label: ['...', '2 Spieler'], icon: 'teams'}],
+     artwork: new URL('./cover.svg', import.meta.url).href
+   };
    ```
 
-   `id`, `name`, `category`, `description`, and `playLabel` are required.
-   All text fields except `id` reference keys in `strings.mjs`, rather than
-   literal text. `details` is optional; each detail needs a translation key
-   in `label` and may have an icon name from `icons.mjs`.
-4. Artwork is optional. The renderer shows a generic grid icon by default.
-   For custom artwork, add a decorative `<template id="art-<name>">` to
-   `dist/index.html` and set `artwork: '<name>'` on the catalog entry.
-   Artwork sits inside an `aria-hidden` container; the card's text provides
-   its accessible name and description. Codenames uses `art-codenames`.
-5. Add an **All games** link to `../../` in the game's header. Resolve shared
-   assets from a game's page using `../../style.css`, `../../theme.js`, etc.
-   Module imports resolve relative to the importing module, not the HTML.
-   When reusing `theme.js`, include the `appearance` picker and theme-color
-   meta element as on the existing pages. Match Arabic/German direction,
-   keyboard access, responsive layout, and both appearance themes.
-6. Give each new game a separate storage namespace; never clear another
-   game's saves or use another game's synchronization channel. Codenames
-   keeps `asmaa.plus.game.v2` so existing progress survives navigation.
-7. Run the library release checks below and the checks relevant to the new
-   game. Add unfinished games only when placeholders are explicitly requested.
-   Use the `placeholder` category, `placeholderDescription`, and
-   `openPlaceholder` action label to distinguish navigation demos from
-   playable games. Keep their pages empty apart from the name, placeholder
-   notice, language/theme controls, and an **All games** return link.
-   `dist/placeholder.mjs` handles localization without creating game state.
+   Replace the ellipses with real Arabic text. `id`, `name`, `category`,
+   `description`, and `playLabel` are required. All text values are bilingual
+   pairs; they are not keys into a global translation file. `details` is
+   optional; each detail needs a bilingual `label` and may have an icon name
+   from `shared/icons.mjs`. `artwork` is optional and points to a game-local
+   image. The library treats artwork as decorative, using the card text for
+   accessibility, and shows a generic icon when artwork is absent.
+3. Import the manifest in `dist/catalog.mjs` and add it to the `games` array
+   in the desired display order. The library generates `/games/<id>/` links.
+   No shared translations, card markup, library styling, or renderer changes
+   are needed for ordinary registrations or artwork changes.
+4. Add an **All games** link to `../../`. Load common assets using paths such
+   as `../../shared/base.css` and `../../shared/theme.js`, followed by the
+   game's own stylesheet. Module imports resolve from the importing module,
+   not from the HTML page. Match Arabic/German direction, keyboard access,
+   responsive layouts, and both appearance themes.
+5. Choose a separate save-data namespace for a new game; never clear another
+   game's progress. Keep game metadata separate from runtime state and data.
+6. Every listed game must have an existing entry page. Include unfinished
+   games only when placeholders are explicitly requested, and label them
+   clearly as unavailable. The current placeholders own their manifests and
+   entry scripts; their scripts call `initPlaceholder(game)` from
+   `shared/placeholder.mjs`. To implement one, replace its game-local files
+   without changing the library or another game's code.
 
-The landing page renders cards before localizing their text. Language changes
-update existing cards in place. Do not initialize a game's state or load its
-board/answer data merely to show its library card. Keep root-level
-`?view=display` links redirecting to Codenames, preserving their query and hash;
-the game itself opens new display tabs at its own URL.
+Library language changes update cards in place, preserving focused links.
+New game-specific translations or behavior should stay in the game's directory.
 
-## Library release checks
+## Validation at the current scale
 
-From the repository root, run
+`node scripts/check-site.mjs` is a dependency-free structural check. It verifies
+unique game IDs, existing pages/artwork, complete bilingual metadata and page
+text, local links/assets, HTML IDs and label references, module imports, game
+import boundaries, and JavaScript syntax. It runs from any working directory
+and does not build, deploy, launch a browser, or change files.
+
+This lightweight command plus focused manual checks fits the current static
+project. A test framework and CI pipeline have not been added. The command
+cannot verify visual layout or gameplay behavior; game-specific logic tests
+can be added when changes to that logic justify them.
+
+From the repository root, serve the site with
 `py -m http.server 8000 --bind 127.0.0.1 --directory dist` and open
 `http://localhost:8000/`. Starting this relative-path command from another
-folder can produce 404s; use the full path to `dist` in that case.
+folder can cause 404s; use the full path to `dist` in that case.
 
-- Confirm every catalog entry has a unique ID, an existing game page, and
-  valid translation keys in both languages. Cards must follow catalog order.
-- Confirm a newly registered game appears without editing the card renderer
-  or duplicating home-page card HTML. A game with no artwork must receive the
-  generic icon, and a game without details must still render and launch.
-- Follow each play link, refresh its game page directly, and return using
-  **All games**. Check scripts, styles, fonts, and icons for missing paths.
-- Switch languages on the home page and in the game. Confirm the saved
-  preference, RTL/LTR direction, and updates between open tabs.
+The manual acceptance checks are:
+
+- Follow every library link, refresh each game directly, and return using
+  **All games**. Check cards stay in catalog order and missing artwork uses
+  the generic icon.
+- Switch languages on the home page and game pages. Confirm saved language,
+  RTL/LTR direction, and updates between open tabs.
 - Check desktop/mobile layouts, keyboard navigation, and light/dark/system
   appearance. Language switching must preserve focus and game progress.
 - Confirm Codenames progress and its player-display synchronization survive
-  the move. Check old `/?view=display` and `/index.html?view=display` links.
+  updates. Check old `/?view=display` and `/index.html?view=display` links.
 
 ## Codenames: people and play
 
@@ -124,18 +179,19 @@ Roles in boards.mjs are R (Falcons), B (Wolves), G (Tigers), Y (Bears), N (neutr
 
 ## Code map
 
-| File in dist | Responsibility |
+| Path within dist | Responsibility |
 |---|---|
-| index.html, library.css, library.mjs | Library shell, reusable card/artwork templates, styling, catalog rendering, and localization |
-| catalog.mjs | Ordered catalog of playable games and their translation keys |
-| placeholder.mjs, games/{memory,quiz,tic-tac-toe}/index.html | Temporary navigation demos, with shared localization and no gameplay or saved state |
-| games/codenames/index.html | Codenames game page and return link to the library |
-| style.css | Shared appearance, header, and responsive Codenames board styles |
-| app.mjs | Inputs, confirmation, UI rendering, display mode, and persistence |
-| game.mjs | Action validation, scoring, turns, undo, reset, and save restoration |
-| boards.mjs | Board definitions, bilingual words, positions, and tile roles |
-| strings.mjs | Arabic and German interface text |
-| theme.js, icons.mjs | Theme initialization and interface icons |
+| index.html, library.css, library.mjs, library-strings.mjs | Library presentation, reusable card template, metadata rendering, and library text |
+| catalog.mjs | Manifest registration and display order |
+| shared/base.css, shared/theme.js | Common styling, appearance controls, and preferences |
+| shared/i18n.mjs, shared/strings.mjs | Language helpers and shared interface text |
+| shared/icons.mjs, shared fonts and icon | Reusable visual assets |
+| shared/placeholder.mjs, shared/placeholder.css | Reusable navigation-placeholder presentation |
+| games/<id>/manifest.mjs | Game-owned bilingual card metadata and optional artwork |
+| games/<id>/index.html, games/<id>/app.mjs | That game's entry page and behavior |
+| games/codenames/game.mjs | Action validation, scoring, turns, undo, reset, and save restoration |
+| games/codenames/boards.mjs | Bilingual board definitions, positions, and tile roles |
+| games/codenames/style.css, games/codenames/strings.mjs, games/codenames/icons.mjs, games/codenames/cover.svg | Game-specific styling, text, icons, and catalog artwork |
 
 ## Release checks
 
@@ -148,3 +204,10 @@ Roles in boards.mjs are R (Falcons), B (Wolves), G (Tigers), Y (Bears), N (neutr
 ## Future acceptance criteria
 
 A friend can host an independent match using the Cloudflare URL while the owner's computer is off. Later, for shared rooms, a phone can host while a separate laptop spectates. Reloading either device restores the same room. Duplicate submissions have a single effect, spectators cannot reveal tiles, and spectator responses contain no unrevealed roles.
+
+## Change history
+
+- 2026-12-11T20:35:08Z - Isolated game files and bilingual manifests, separated
+  shared helpers and library presentation, documented the small catalog
+  integration point, and added a dependency-free structural check. Added
+  AGENTS.md with the spec-review and timestamp convention.

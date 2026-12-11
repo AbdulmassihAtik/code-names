@@ -23,6 +23,7 @@ const cards = games.map(game => {
     item.querySelector('.game-details').append(tag);
     return {text: detail.label, label};
   });
+  if (!details.length) item.querySelector('.game-details').remove();
   const artwork = item.querySelector('.game-art');
   if (game.artwork) {
     const image = document.createElement('img');
@@ -46,7 +47,10 @@ initPage({
       heading.textContent = localized(game.name, language);
       item.querySelector('.game-category').textContent = localized(game.category, language);
       item.querySelector('.game-description').textContent = localized(game.description, language);
-      item.querySelector('.play-game').textContent = localized(game.playLabel, language);
+      const link = item.querySelector('.play-game');
+      const action = localized(game.playLabel, language), name = localized(game.name, language);
+      link.textContent = action;
+      link.setAttribute('aria-label', action.includes(name) ? action : action + ' · ' + name);
       for (const {text, label} of details) label.textContent = localized(text, language);
     }
   }

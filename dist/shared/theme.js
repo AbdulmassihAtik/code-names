@@ -9,7 +9,7 @@
     preference = value === 'dark' || value === 'light' ? value : 'system';
     const dark = preference === 'dark' || (preference === 'system' && system.matches);
     root.dataset.theme = dark ? 'dark' : 'light';
-    themeColor.content = dark ? '#181b25' : '#1c1c30';
+    if (themeColor) themeColor.content = dark ? '#181b25' : '#1c1c30';
     const picker = document.getElementById('appearance');
     if (picker) picker.value = preference;
   }
@@ -25,6 +25,7 @@
   });
   document.addEventListener('DOMContentLoaded', () => {
     const picker = document.getElementById('appearance');
+    if (!picker) return;
     picker.value = preference;
     picker.addEventListener('change', () => {
       apply(picker.value);

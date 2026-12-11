@@ -30,6 +30,7 @@ dist/
       index.html, app.mjs, manifest.mjs
 scripts/
   check-site.mjs
+  source-tokens.mjs, check-site.test.mjs
 ```
 
 - Each game owns its code, state, translations, styles, assets, and manifest.
@@ -45,6 +46,13 @@ scripts/
   array. This is the small integration point for registering games; it does
   not own their metadata. Registration and spec updates can still conflict
   and should be coordinated when agents integrate parallel work.
+
+Module imports use quoted relative paths, including literal dynamic imports.
+Computed module paths and root-absolute module imports are rejected by the
+checker. Shared code/assets can reference only shared files; a game can load
+only its own or shared code/assets. Navigation links are exempt from those
+dependency boundaries so pages can return to the library. Manifests have no
+module imports; they contain bilingual metadata and optional local artwork.
 
 These boundaries reduce merge conflicts; they do not replace separate working
 folders when agents work simultaneously.
@@ -69,12 +77,21 @@ The language key remains `asmaa.plus.language`. Appearance remains
 `asmaa.appearance.v1`, with system, light, and dark options. Pages using
 `shared/theme.js` include an `appearance` picker and theme-color meta element.
 `shared/base.css` provides the common styles and appearance tokens.
+The checker requires both appearance elements on pages loading `theme.js`;
+the helper also tolerates their absence without throwing during initialization.
 
 Each game has its own save-data namespace and synchronization channel.
 Codenames keeps `asmaa.plus.game.v2` and its version-2 format unchanged, so
 existing saves survive the file reorganization. Placeholder pages create no
 game state. Root-level `?view=display` links still redirect to Codenames,
 preserving their query string and hash. New player-display tabs use the game URL.
+
+New games use `asmaa.game.<id>.v1` for their initial save namespace (and a new
+version suffix when a deliberate format migration requires one). Keep the
+existing Codenames key unchanged. Clearing all origin storage with
+`localStorage.clear()` is forbidden; remove or reset only the game's own keys.
+The checker flags direct dot, bracket, and optional-chain access to global
+storage clearing. This is a mistake-prevention check, not a security sandbox.
 
 ## Adding a game
 
@@ -103,6 +120,9 @@ preserving their query string and hash. New player-display tabs use the game URL
    from `shared/icons.mjs`. `artwork` is optional and points to a game-local
    image. The library treats artwork as decorative, using the card text for
    accessibility, and shows a generic icon when artwork is absent.
+   The manifest ID must match its folder and registered default export. Artwork
+   must resolve to an existing image file in that game directory, with exact
+   filename casing. Detail icon names must exist in the shared icon registry.
 3. Import the manifest in `dist/catalog.mjs` and add it to the `games` array
    in the desired display order. The library generates `/games/<id>/` links.
    No shared translations, card markup, library styling, or renderer changes
@@ -123,19 +143,38 @@ preserving their query string and hash. New player-display tabs use the game URL
 
 Library language changes update cards in place, preserving focused links.
 New game-specific translations or behavior should stay in the game's directory.
+Each card action has an accessible name containing its game name. Cards without
+details omit the empty details list. Placeholder names and both visible and
+metadata descriptions come from their manifests, without a synthetic global
+`gameName` translation. Their return buttons are compact on desktop and span
+the available width on narrow phones.
 
 ## Validation at the current scale
 
 `node scripts/check-site.mjs` is a dependency-free structural check. It verifies
-unique game IDs, existing pages/artwork, complete bilingual metadata and page
-text, local links/assets, HTML IDs and label references, module imports, game
-import boundaries, and JavaScript syntax. It runs from any working directory
-and does not build, deploy, launch a browser, or change files.
+unique game IDs and their registered default manifests, valid detail icons and
+artwork files, every exported translation pair, literal `t('key')` calls and
+HTML translation references, exact local path casing, links/assets, HTML IDs
+and label references, literal module and asset dependencies, the documented
+ownership boundaries, required theme controls, direct global storage clearing,
+and JavaScript syntax. It does not initialize game code while checking catalog
+metadata. It runs from any working directory when invoked by its full path and
+does not build, deploy, launch a browser, or change files.
 
 This lightweight command plus focused manual checks fits the current static
-project. A test framework and CI pipeline have not been added. The command
-cannot verify visual layout or gameplay behavior; game-specific logic tests
-can be added when changes to that logic justify them.
+project. No third-party test framework or CI pipeline has been added. The
+checker uses a small lexer for supported literal JavaScript references rather
+than claiming to understand all possible runtime behavior. Computed translation
+keys, dynamically constructed asset paths, visual layout, and gameplay still
+need focused verification.
+
+`node --test scripts/check-site.test.mjs` uses Node's built-in runner to check
+the review findings against temporary copies, plus theme and placeholder
+behavior. Run it when changing the checker or these shared helpers. The
+regression fixtures deliberately contain invalid references, incomplete
+translations, unsafe dependencies, and incorrect casing; the normal site
+must pass and those invalid variants must fail. The checker still reports
+the first failure, which is sufficient at the current scale.
 
 [AGENTS.md](AGENTS.md) records when agents should run the checker and how to
 suggest useful additions to the repository's working instructions.
@@ -218,3 +257,9 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2026-12-11T20:51:46Z - Added agent instructions for relevant pre-commit
   structural checks, focused manual verification, and suggestions for useful
   recurring workflow guidance. Documentation-only edits do not require a rerun.
+
+- 2026-12-11T21:29:03Z - Applied the agreed review fixes: strengthened literal
+  dependency, translation, manifest, storage and exact-case checks; added
+  focused Node regression cases; guarded theme initialization; improved
+  placeholder layout, descriptions and card accessibility; documented the
+  new-game save namespace and preservation of both spec-history branches.

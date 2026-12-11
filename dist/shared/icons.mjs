@@ -13,4 +13,5 @@ const glyphs = {
   "flag": "<path d=\"M5 21V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0\"/>"
 };
 
+export const iconNames = Object.freeze(Object.keys(glyphs));
 export const icon = (name, custom = {}) => '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24">' + (custom[name] || glyphs[name] || glyphs.grid) + '</svg>';

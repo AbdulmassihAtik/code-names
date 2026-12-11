@@ -31,5 +31,13 @@ Run the lightweight structural checks with Node.js:
 node scripts/check-site.mjs
 ```
 
-This checks registrations, translations, links, assets, imports, and JavaScript
+This checks registrations, translations, exact path casing, local assets,
+dependency boundaries, page contracts, storage safeguards, and JavaScript
 syntax. Visual layout and gameplay still need focused manual checks.
+
+When changing the checker or shared theme/placeholder helpers, run the focused
+regression cases with Node's built-in runner:
+
+```powershell
+node --test scripts/check-site.test.mjs
+```

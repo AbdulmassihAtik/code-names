@@ -1,7 +1,7 @@
 export default {
   id: "quiz",
   name: ["مسابقة الأسئلة","Quiz"],
-  category: ["صفحة تجريبية","Platzhalter"],
-  description: ["صفحة فارغة لاختبار التنقّل. اللعبة غير متاحة بعد.","Eine leere Seite zum Testen der Navigation. Das Spiel ist noch nicht verfügbar."],
-  playLabel: ["عرض الصفحة","Seite öffnen"],
+  category: ["مسابقة معرفية · نسخة تجريبية","Wissensquiz · Demo"],
+  description: ["مسابقة تجريبية بأسئلة متعددة الخيارات من ٧ إلى ٢١ سنة، يلعبها ٢ إلى ٤ لاعبين بالتناوب على جهاز واحد.","Kurzes Multiple-Choice-Quiz für 2 bis 4 Personen auf einem Gerät mit Fragen für vier Altersgruppen von 7 bis 21 Jahren."],
+  playLabel: ["العب مسابقة الأسئلة","Quiz spielen"],
 };

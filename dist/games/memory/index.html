@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#19192c">
-<meta name="description" content="صفحة فارغة لاختبار التنقّل. اللعبة غير متاحة بعد.">
-<title>لعبة الذاكرة · صفحة تجريبية</title>
+<meta name="description" content="اقلب البطاقات واعثر على الأزواج المتطابقة في لعبة ذاكرة لمشاركين إلى أربعة على جهاز واحد.">
+<title>لعبة الذاكرة</title>
 <script src="../../shared/theme.js"></script>
 <link rel="icon" href="../../shared/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../shared/base.css">
-<link rel="stylesheet" href="../../shared/placeholder.css">
+<link rel="stylesheet" href="./memory.css">
 </head>
-<body class="placeholder-page">
+<body class="memory-page">
 <header class="top">
   <div class="top-inner">
     <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-t="libraryBrand">ليلة الألعاب</span></a>
@@ -27,13 +27,34 @@
     </div>
   </div>
 </header>
-<main class="placeholder-main">
-  <section class="placeholder-intro" aria-labelledby="placeholder-name">
-    <p class="placeholder-label" data-t="placeholder">صفحة تجريبية</p>
-    <h1 id="placeholder-name">لعبة الذاكرة</h1>
-    <p class="placeholder-description" id="placeholder-description">صفحة فارغة لاختبار التنقّل. اللعبة غير متاحة بعد.</p>
+<main class="memory-main">
+  <a class="library-link memory-back" href="../../" data-t="allGames">كل الألعاب</a>
+  <h1 id="game-name">لعبة الذاكرة</h1>
+  <p class="memory-rules" data-t="rules">العبوا بالتناوب على جهاز واحد. اقلب بطاقتين. إذا تطابقتا، تحصل على نقطة وتلعب مرة أخرى. وإلا ينتقل الدور.</p>
+  <form id="setup" class="memory-setup">
+    <label for="players"><span data-t="players">عدد المشاركين</span>
+      <select id="players">
+        <option value="2" data-t="two">٢</option>
+        <option value="3" data-t="three">٣</option>
+        <option value="4" data-t="four">٤</option>
+      </select>
+    </label>
+    <label for="age"><span data-t="age">الفئة العمرية</span>
+      <select id="age">
+        <option value="4" data-t="age7">٧–٩ سنوات (٨ بطاقات)</option>
+        <option value="6" data-t="age10">١٠–١٢ سنة (١٢ بطاقة)</option>
+        <option value="8" data-t="age13">١٣–١٥ سنة (١٦ بطاقة)</option>
+        <option value="12" data-t="age16">١٦–٢١ سنة (٢٤ بطاقة)</option>
+      </select>
+    </label>
+    <button class="primary" type="submit" id="start" data-t="start">ابدأ الجولة</button>
+  </form>
+  <section id="round" class="memory-round" aria-labelledby="round-heading" hidden>
+    <h2 id="round-heading" data-t="round">الجولة</h2>
+    <ul class="memory-scores" id="scores" data-label="scores" aria-label="النقاط"></ul>
+    <p id="status" role="status" aria-atomic="true"></p>
+    <div id="board" class="memory-board" role="group" data-label="board" aria-label="بطاقات الذاكرة"></div>
   </section>
-  <a class="primary" href="../../" data-t="allGames">كل الألعاب</a>
 </main>
 <script type="module" src="./app.mjs"></script>
 </body>

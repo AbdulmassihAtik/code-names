@@ -1,0 +1,191 @@
+.game-main {
+  --x-ink: #5940a3;
+  --x-fill: #eee8ff;
+  --o-ink: #14635b;
+  --o-fill: #dff3ea;
+  --board-fill: #ebe8f3;
+  width: min(100%, 56rem);
+  padding: clamp(18px, 4vw, 46px) clamp(14px, 4vw, 32px);
+}
+
+[data-theme="dark"] .game-main {
+  --x-ink: #d5c3ff;
+  --x-fill: #36294d;
+  --o-ink: #a4ead5;
+  --o-fill: #243f3c;
+  --board-fill: #171b24;
+}
+
+.brand.library-link { color: inherit; }
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block-end: 14px;
+  color: var(--purple);
+  font-weight: 700;
+  text-underline-offset: .2em;
+}
+
+.game-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: clamp(18px, 4vw, 42px);
+  padding: clamp(14px, 4vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface, #fff);
+}
+
+.game-setup h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1.15;
+}
+
+.game-description {
+  margin: 12px 0 24px;
+  color: var(--muted);
+}
+
+.game-controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.player-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.player-count select {
+  min-inline-size: 3.25rem;
+  min-block-size: 44px;
+  padding-inline: 10px;
+  border: 1px solid var(--card-edge, var(--line));
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.player-count select:focus-visible {
+  outline: 3px solid var(--focus, #8d64dc);
+  outline-offset: 3px;
+}
+
+.setup-help {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+#restart {
+  min-height: 44px;
+  padding-inline: 10px;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+[data-side="X"] {
+  --side-ink: var(--x-ink);
+  --side-fill: var(--x-fill);
+}
+
+[data-side="O"] {
+  --side-ink: var(--o-ink);
+  --side-fill: var(--o-fill);
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+
+.team[data-current] {
+  border-color: var(--side-ink);
+  background: var(--side-fill);
+}
+
+.team-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.8rem;
+  block-size: 1.8rem;
+  border-radius: 7px;
+  background: var(--side-fill);
+  color: var(--side-ink);
+  font: 800 1rem/1 system-ui, sans-serif;
+}
+
+.team p {
+  margin: 0;
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+.status {
+  margin: 10px 0;
+  text-align: center;
+  font-weight: 800;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--board-fill);
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 11px;
+  color: var(--side-ink, var(--ink));
+  background: var(--side-fill, var(--surface, #fff));
+  font: 800 clamp(2rem, 8vw, 4rem)/1 system-ui, sans-serif;
+}
+
+.cell:not([aria-disabled="true"]):hover { border-color: var(--purple); }
+.cell[aria-disabled="true"] { cursor: default; }
+.cell[data-win] { border-color: currentColor; }
+
+@media (forced-colors: active) {
+  .cell[data-win], .team[data-current] { border-color: Highlight; }
+}
+
+@media (max-width: 650px) {
+  .game-layout { grid-template-columns: minmax(0, 1fr); }
+  .play-area { width: min(100%, 25rem); justify-self: center; }
+  .game-description { margin-block-end: 14px; }
+}
+
+@media (max-width: 360px) {
+  .game-main { padding-block-start: 10px; }
+  .back-link { margin-block-end: 6px; }
+  .game-layout { gap: 12px; }
+  .player-count, .team { gap: 5px; }
+  .team { padding: 6px; }
+}

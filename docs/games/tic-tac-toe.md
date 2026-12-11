@@ -5,22 +5,51 @@ Code: [dist/games/tic-tac-toe/](../../dist/games/tic-tac-toe/). Public page:
 
 ## Current status
 
-A temporary navigation placeholder, not a playable game. No gameplay rules or
-future game design have been approved yet.
+A local pass-and-play demo for two to four people on a classic 3×3 board. X
+opens each round and alternates turns with O. A horizontal, vertical, or diagonal
+line of three matching marks wins. A full board with no winner is a draw.
 
-Its game-owned `manifest.mjs` supplies the bilingual name, description,
-category, and card action. `index.html` and `app.mjs` use the shared placeholder
-helper, language preference, and appearance controls. The page has an
-**All games** link and creates no game state or saves.
+| People | X | O |
+|---|---|---|
+| 2 | Player 1 | Player 2 |
+| 3 | Players 1 and 3 | Player 2 |
+| 4 | Players 1 and 3 | Players 2 and 4 |
+
+On each side, teammates alternate who places that side's mark, beginning with
+the lower-numbered player. The game shows each side's roster and announces the
+current player and mark. Everyone uses the same rules without an age setting.
+
+The board starts empty with two players. **New round** clears the board and
+keeps the player count. Changing the player count starts an empty round with
+the new roster. Local state exists only in memory and resets on page reload.
+The game uses the shared language and appearance preferences. Language changes
+translate the existing board and controls in place, preserving focus, marks,
+and whose turn it is. Columns follow the document's reading direction.
+
+`app.mjs` owns the round and interface updates. `strings.mjs` owns game labels,
+`style.css` owns the responsive board, and `manifest.mjs` supplies bilingual
+catalog copy and the page description.
 
 ## Acceptance checks
 
 - The library card opens this game's URL, which also loads directly.
-- The page clearly identifies itself as a placeholder.
-- Arabic/German switching updates its name and description.
+- Check the roster and turn order with two, three, and four people.
+- Complete wins for both sides, including rows, columns, and diagonals. The
+  board highlights a winning line and rejects further moves. A full board
+  without a winning line shows a draw. Occupied cells reject extra moves.
+- Restart and change the player count during a round. Check the board is empty
+  and player 1 (X) starts.
+- Play with Tab and Enter or Space, and check the phone layout and appearance
+  controls. Empty and occupied cells have accessible row and column labels.
+- Switch between Arabic and German during a round. Verify text, layout
+  direction, focus, the current player, and existing marks.
 - **All games** returns to the library without changing another game's saves.
 
 ## Change history
 
 - 2026-12-11T21:48:39Z - Created a minimal game-owned specification for the existing
   navigation placeholder; no gameplay or website behavior changed.
+
+- 2026-12-11T22:31:02Z - Replaced the placeholder with a bilingual local demo
+  for two to four people, with rotating teammates, classic wins and draws,
+  and in-memory rounds.

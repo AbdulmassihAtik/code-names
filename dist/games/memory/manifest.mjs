@@ -1,7 +1,7 @@
 export default {
   id: "memory",
   name: ["لعبة الذاكرة","Memory"],
-  category: ["صفحة تجريبية","Platzhalter"],
-  description: ["صفحة فارغة لاختبار التنقّل. اللعبة غير متاحة بعد.","Eine leere Seite zum Testen der Navigation. Das Spiel ist noch nicht verfügbar."],
-  playLabel: ["عرض الصفحة","Seite öffnen"],
+  category: ["لعبة مطابقة","Suchspiel"],
+  description: ["اقلب البطاقات واعثر على الأزواج المتطابقة في لعبة ذاكرة لمشاركين إلى أربعة على جهاز واحد.","Deckt Karten auf und findet gleiche Paare. Für zwei bis vier Personen an einem Gerät."],
+  playLabel: ["العب لعبة الذاكرة","Memory spielen"],
 };

@@ -137,6 +137,7 @@ dialog h2{font-size:1.45rem;font-weight:800}dialog p,dialog li{color:#575466;fon
 .key-group li { display:flex; align-items:baseline; gap:6px; margin:0; color:var(--text); line-height:1.55; overflow-wrap:anywhere; }
 .key-group bdi { display:inline-block; min-width:1.6em; font-size:.88em; font-weight:700; font-variant-numeric:tabular-nums; }
 .nav-btn.language { font-family:system-ui,Arabic,sans-serif; }
+.library-link { text-decoration:none; }
 :lang(de) body { font-family:system-ui,Arial,sans-serif; }
 :lang(de) .card-word { font-size:clamp(1rem,1.38vw,1.45rem); }
 :lang(de) .card-role { font-size:.73rem; }

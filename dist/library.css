@@ -1,0 +1,55 @@
+.library .brand,.library-link,.play-game{color:inherit;text-decoration:none}
+.library .top-inner{max-width:1220px}
+.library-main{max-width:1220px;padding-block:64px 32px}
+.library-intro{max-width:760px;margin-bottom:54px}
+.library-eyebrow{color:var(--purple);font-weight:750;margin:0 0 12px}
+.library-intro h1{font-size:clamp(2.4rem,5.5vw,4.4rem);line-height:1.3;letter-spacing:-.035em;margin:0 0 18px;text-wrap:balance}
+.library-lead{font-size:1.15rem;color:var(--muted);max-width:620px;margin:0;line-height:1.8}
+.games-heading{font-size:1.2rem;margin-bottom:18px}
+.game-list{list-style:none;padding:0;margin:0;display:grid;gap:24px}
+.game-card{display:grid;grid-template-columns:minmax(240px,.85fr) minmax(0,1.15fr);overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:20px}
+.game-art{background:#e8e3f7;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:38px;min-height:320px;overflow:hidden}
+.generic-game-icon{color:var(--purple)}.generic-game-icon .ico{width:72px;height:72px}
+.preview-board{direction:ltr;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;transform:rotate(-7deg);width:min(100%,290px);padding:14px;border:1px solid #cfc5e4;border-radius:14px;background:#d9d0ed;box-shadow:0 14px 28px #4430641a}
+.preview-board i{aspect-ratio:1.25;background:#fffdfd;border:1px solid #bcb2d0;border-bottom-width:3px;border-radius:5px}
+.preview-board i:nth-child(7n+1){background:#f4b4aa;border-color:#c98075}
+.preview-board i:nth-child(7n+3){background:#a7cef1;border-color:#699bc7}
+.preview-board i:nth-child(7n+5){background:#a4d8c0;border-color:#6aab8f}
+.preview-board i:nth-child(11n){background:#f4d786;border-color:#c2a151}
+.preview-board i:nth-child(22){background:#383148;border-color:#252031}
+.preview-teams{display:flex;gap:10px;isolation:isolate}
+.preview-teams span{display:grid;place-items:center;background:var(--tint);color:var(--text);border:1px solid var(--edge);width:40px;height:40px;border-radius:12px}
+.game-info{padding:36px;display:flex;flex-direction:column;align-items:flex-start}
+.game-category{color:var(--purple);font-weight:700;font-size:.9rem;margin:0 0 8px}
+.game-info h3{font-size:clamp(1.7rem,3vw,2.2rem);line-height:1.4;margin:0 0 12px;letter-spacing:-.025em}
+.game-description{color:var(--muted);margin:0 0 22px;max-width:560px;line-height:1.8}
+.game-details{display:flex;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 28px;gap:10px 18px;color:var(--muted);font-size:.9rem}
+.game-details li{display:flex;align-items:center;gap:6px}
+.library .play-game{color:#fff;font-size:1rem;margin-top:auto;min-height:46px;padding:10px 22px;text-align:center}
+.library-note{font-size:.9rem;color:var(--muted);margin:22px 0 0}
+[data-theme="dark"] .game-card{background:var(--surface)}
+[data-theme="dark"] .game-art{background:#292638}
+[data-theme="dark"] .preview-board{background:#3b344d;border-color:#645776;box-shadow:0 14px 28px #08080d33}
+[data-theme="dark"] .preview-board i{background:#b8b2c7;border-color:#7f768f}
+[data-theme="dark"] .preview-board i:nth-child(7n+1){background:#d49491;border-color:#ad726f}
+[data-theme="dark"] .preview-board i:nth-child(7n+3){background:#88b1d6;border-color:#6389ad}
+[data-theme="dark"] .preview-board i:nth-child(7n+5){background:#84baa3;border-color:#5b8c76}
+[data-theme="dark"] .preview-board i:nth-child(11n){background:#d0b570;border-color:#a28b52}
+[data-theme="dark"] .preview-board i:nth-child(22){background:#17141f;border-color:#736781}
+[data-theme="dark"] .library .play-game{color:var(--on-action)}
+@media(max-width:740px){
+  .library-main{padding:38px 20px 26px}
+  .library-intro{margin-bottom:36px}
+  .game-card{grid-template-columns:minmax(0,1fr)}
+  .game-art{min-height:0;padding:28px;gap:18px}
+  .preview-board{max-width:235px;gap:5px;padding:10px}
+  .game-info{padding:26px}
+}
+@media(max-width:470px){
+  .library .top-inner{padding-inline:16px;gap:10px}
+  .library .nav-actions{margin-inline-start:0}
+  .library .brand{white-space:normal;min-width:0}
+  .library-main{padding-inline:16px}
+  .game-info{padding:22px}
+  .library .play-game{width:100%}
+}

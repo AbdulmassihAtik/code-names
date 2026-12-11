@@ -2,15 +2,17 @@
 
 ## Website structure
 
-The home page (`/`) is a library of playable games. Each game has its own page
-at `/games/<id>/`. The current catalog contains Codenames, with five boards;
-boards are variants within that game, not separate games in the library.
+The home page (`/`) is a game library. Each game has its own page at
+`/games/<id>/`. Codenames is playable, with five boards; boards are variants
+within that game, not separate games in the library. Memory, Quiz, and
+Tic-tac-toe are temporary, clearly labeled placeholder pages requested for
+testing catalog entries, navigation, direct loading, and return links.
 
 `dist/` contains the editable, deployable source. There is no build step,
 package installation, backend, or automatic directory scanning. The landing
 page reads `dist/catalog.mjs` and renders one card per entry, in array order.
 Registering another game in this catalog makes it appear automatically; simply
-creating a game folder does not. List only games whose playable page exists.
+creating a game folder does not. Every listed game must have an existing page.
 
 The interface supports Arabic (RTL) and German (LTR). Shared page text lives in
 `dist/strings.mjs`; each key contains `[Arabic text, German text]`. Language
@@ -63,7 +65,12 @@ uses `asmaa.appearance.v1` and supports system, light, and dark through
    game's saves or use another game's synchronization channel. Codenames
    keeps `asmaa.plus.game.v2` so existing progress survives navigation.
 7. Run the library release checks below and the checks relevant to the new
-   game. Never publish placeholder catalog entries for unfinished games.
+   game. Add unfinished games only when placeholders are explicitly requested.
+   Use the `placeholder` category, `placeholderDescription`, and
+   `openPlaceholder` action label to distinguish navigation demos from
+   playable games. Keep their pages empty apart from the name, placeholder
+   notice, language/theme controls, and an **All games** return link.
+   `dist/placeholder.mjs` handles localization without creating game state.
 
 The landing page renders cards before localizing their text. Language changes
 update existing cards in place. Do not initialize a game's state or load its
@@ -121,6 +128,7 @@ Roles in boards.mjs are R (Falcons), B (Wolves), G (Tigers), Y (Bears), N (neutr
 |---|---|
 | index.html, library.css, library.mjs | Library shell, reusable card/artwork templates, styling, catalog rendering, and localization |
 | catalog.mjs | Ordered catalog of playable games and their translation keys |
+| placeholder.mjs, games/{memory,quiz,tic-tac-toe}/index.html | Temporary navigation demos, with shared localization and no gameplay or saved state |
 | games/codenames/index.html | Codenames game page and return link to the library |
 | style.css | Shared appearance, header, and responsive Codenames board styles |
 | app.mjs | Inputs, confirmation, UI rendering, display mode, and persistence |

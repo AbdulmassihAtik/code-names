@@ -12,6 +12,9 @@ The list is generated from `dist/catalog.mjs`. Add a playable game under
 `dist/games/<id>/` and register it in the catalog to show it automatically.
 See [SPEC.md](SPEC.md) for the catalog format and instructions for adding games.
 
+Memory, Quiz, and Tic-tac-toe are empty, labeled placeholder pages for testing
+the catalog's links and navigation back to the library.
+
 From this repository's root folder, serve the editable static files locally with:
 
 ```powershell

@@ -23,7 +23,9 @@ checks, and change history.
 step or automatic directory scanning. `worker/index.mjs` is the Cloudflare
 backend that checks access before serving assets through its `ASSETS` binding.
 Wrangler is required for full local runtime testing and deployment; the existing
-`previews` block remains. Direct static hosting bypasses access control and is
+`previews` block declares its own login rate limiter with the same policy but a
+separate namespace. Previews also require both runtime secrets (`SITE_PIN` and
+`SESSION_SECRET`). Direct static hosting bypasses access control and is
 only suitable for local game/visual development.
 
 The boundaries support independent work on different games:
@@ -339,3 +341,5 @@ The manual acceptance checks are:
   native form error pages, preserve return fragments, and isolate login imports.
 
 - 2026-12-12T23:27:06Z - Added three synchronized library designs, preview cards and stable bilingual navigation.
+
+- 2026-12-12T23:53:27Z - Configured and tested the separate preview login rate limiter.

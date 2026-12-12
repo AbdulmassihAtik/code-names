@@ -12,6 +12,7 @@ checks, and change history.
 
 | Game | Code | Game specification |
 |---|---|---|
+| Battleship | [dist/games/battleship/](dist/games/battleship/) | [docs/games/battleship.md](docs/games/battleship.md) |
 | Codenames | [dist/games/codenames/](dist/games/codenames/) | [docs/games/codenames.md](docs/games/codenames.md) |
 | Memory | [dist/games/memory/](dist/games/memory/) | [docs/games/memory.md](docs/games/memory.md) |
 | Quiz | [dist/games/quiz/](dist/games/quiz/) | [docs/games/quiz.md](docs/games/quiz.md) |
@@ -33,6 +34,7 @@ dist/
   shared/
     base.css, theme.js, i18n.mjs, strings.mjs, icons.mjs
     placeholder.mjs, placeholder.css
+    trivia-bank.mjs
     fonts, font license, site icon
   games/<id>/
     index.html, manifest.mjs
@@ -63,6 +65,12 @@ Computed module paths and root-absolute module imports are rejected by the
 checker. Shared code/assets can reference only shared files; a game can load
 only its own or shared code/assets. Navigation links are exempt from those
 dependency boundaries so pages can return to the library. Manifests have no
+module imports; they contain bilingual metadata and optional local artwork.
+
+Shared trivia defaults live in `shared/trivia-bank.mjs`, with stable question IDs,
+category keys, age groups, and Arabic/German prompt and answer pairs. Games
+choose their own question selection, presentation, and local editing behavior.
+Manifests have no
 module imports; they contain bilingual metadata and optional local artwork.
 
 These boundaries reduce merge conflicts; they do not replace separate working
@@ -225,6 +233,7 @@ The manual acceptance checks are:
 | dist/catalog.mjs | Manifest registration and display order |
 | dist/shared/base.css, dist/shared/theme.js | Common styling, appearance controls, and preferences |
 | dist/shared/i18n.mjs, dist/shared/strings.mjs | Language helpers and shared interface text |
+| dist/shared/trivia-bank.mjs | Reusable bilingual trivia defaults, categories, and age groups |
 | dist/shared/icons.mjs, shared fonts and icon | Reusable visual assets |
 | dist/shared/placeholder.mjs, dist/shared/placeholder.css | Reusable navigation-placeholder presentation |
 | dist/games/<id>/ | Game implementation; see its specification in the game directory |
@@ -251,3 +260,5 @@ The manual acceptance checks are:
 - 2026-12-11T21:48:39Z - Split game-specific rules, state, code maps, acceptance checks,
   and planned behavior into docs/games/. Added the game directory and scoped
   agent documentation updates so game-only work does not edit shared history.
+
+- 2026-12-11T22:53:49Z - Registered Battleship and added the shared bilingual trivia bank.

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#19192c">
+<meta name="description" content="لوحة لإدارة مباراة معركة السفن بين الفرق.">
+<title>معركة السفن</title>
+<script src="../../shared/theme.js"></script>
+<link rel="icon" href="../../shared/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand library-link" href="../../" data-label="allGames"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-t="libraryBrand">ليلة الألعاب</span></a>
+    <div class="nav-actions">
+      <button type="button" class="nav-btn language" id="language">Deutsch</button>
+      <label class="theme-picker" data-title="appearance" title="المظهر">
+        <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>
+        <span data-t="appearance" class="theme-label" aria-hidden="true">المظهر</span>
+        <select id="appearance" data-label="appearance" aria-label="المظهر"><option data-t="system" value="system">حسب الجهاز</option><option data-t="light" value="light">فاتح</option><option data-t="dark" value="dark">داكن</option></select>
+        <svg class="theme-chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main class="console">
+  <header class="console-heading">
+    <div>
+      <h1 id="game-title">معركة السفن</h1>
+      <p data-t="intro"></p>
+    </div>
+    <div class="actions">
+      <button class="alt" id="undo" type="button" data-t="undo" hidden></button>
+      <button class="alt" id="restart" type="button" data-t="restart" hidden></button>
+    </div>
+  </header>
+
+  <section id="setup" class="panel" aria-labelledby="setup-title">
+    <h2 id="setup-title" data-t="setup"></h2>
+    <form id="setup-form">
+      <div class="fields">
+        <label><span data-t="size"></span><select id="size"><option value="6">6 × 6</option><option value="8">8 × 8</option></select></label>
+        <label><span data-t="teamCount"></span><select id="team-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+        <label><span data-t="age"></span><select id="age"></select></label>
+      </div>
+      <div class="fields" id="names"></div>
+      <fieldset><legend data-t="categories"></legend><div class="checks" id="categories"></div></fieldset>
+      <p id="pool-message" role="status"></p>
+      <button class="primary" id="begin" type="submit" data-t="begin"></button>
+    </form>
+  </section>
+
+  <details id="question-editor" class="panel">
+    <summary data-t="questionBank"></summary>
+    <p data-t="editorHelp"></p>
+    <form id="editor-form">
+      <div class="fields">
+        <label><span data-t="category"></span><select id="edit-category"></select></label>
+        <label><span data-t="age"></span><select id="edit-age"></select></label>
+        <label><span data-t="question"></span><select id="edit-question"></select></label>
+      </div>
+      <div class="fields translations">
+        <label><span data-t="questionAr"></span><textarea id="prompt-ar" dir="rtl" lang="ar" rows="2" maxlength="400" required></textarea></label>
+        <label><span data-t="questionDe"></span><textarea id="prompt-de" dir="ltr" lang="de" rows="2" maxlength="400" required></textarea></label>
+        <label><span data-t="answerAr"></span><input id="answer-ar" dir="rtl" lang="ar" maxlength="200" required></label>
+        <label><span data-t="answerDe"></span><input id="answer-de" dir="ltr" lang="de" maxlength="200" required></label>
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit" data-t="saveQuestion"></button>
+        <button class="alt" id="delete-question" type="button" data-t="deleteQuestion"></button>
+      </div>
+      <p id="editor-message" role="status"></p>
+    </form>
+  </details>
+
+  <section id="placement" class="panel" aria-labelledby="placement-title" hidden>
+    <h2 id="placement-title" tabindex="-1"></h2>
+    <p id="placement-message"></p>
+    <button class="primary" id="show-placement" type="button" data-t="showPlacement"></button>
+    <div id="placement-tools" hidden>
+      <div class="actions">
+        <label><span data-t="orientation"></span><select id="orientation"><option value="h" data-t="horizontal"></option><option value="v" data-t="vertical"></option></select></label>
+        <button class="alt" id="remove-ship" type="button" data-t="removeShip"></button>
+        <button class="primary" id="lock-fleet" type="button" data-t="lockFleet"></button>
+      </div>
+      <p id="placement-feedback" role="status"></p>
+      <div class="board" id="placement-board" role="group" data-label="placementBoard"></div>
+    </div>
+  </section>
+
+  <div id="match" class="match-layout" hidden>
+    <section class="panel play-panel" aria-labelledby="turn-title">
+      <div class="turn-heading">
+        <div>
+          <p id="turn-number" class="turn-number"></p>
+          <h2 id="turn-title" tabindex="-1"></h2>
+        </div>
+        <label id="target-control"><span data-t="target"></span><select id="target"></select></label>
+      </div>
+      <p id="move-status" role="status"></p>
+      <div id="play-area">
+        <div class="board" id="target-board" role="group" data-label="targetBoard"></div>
+        <ul class="legend">
+          <li><span aria-hidden="true">·</span><span data-t="miss"></span></li>
+          <li><span aria-hidden="true">?</span><span data-t="revealed"></span></li>
+          <li><span aria-hidden="true">×</span><span data-t="hit"></span></li>
+        </ul>
+      </div>
+    </section>
+    <aside class="panel scores" aria-labelledby="scores-title">
+      <h2 id="scores-title" data-t="scores"></h2>
+      <ul id="scores"></ul>
+    </aside>
+  </div>
+
+  <dialog id="question-dialog" aria-labelledby="challenge-title">
+    <h2 id="challenge-title" tabindex="-1"></h2>
+    <p id="challenge-category" class="turn-number"></p>
+    <p id="challenge-prompt" class="challenge-prompt"></p>
+    <details id="solution">
+      <summary data-t="showAnswer"></summary>
+      <p id="challenge-answer"></p>
+    </details>
+    <div class="actions">
+      <button class="primary" id="correct" type="button" data-t="correct"></button>
+      <button class="alt" id="incorrect" type="button" data-t="incorrect"></button>
+      <button class="alt" id="undo-question" type="button" data-t="undo"></button>
+    </div>
+  </dialog>
+  <p id="storage-warning" role="status" hidden data-t="storageWarning"></p>
+</main>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

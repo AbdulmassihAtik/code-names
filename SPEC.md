@@ -20,10 +20,11 @@ checks, and change history.
 
 ## Shared architecture
 
-`dist/` contains the editable, deployable source. There is no build step,
-package installation, backend, or automatic directory scanning. The site
-remains deployable as static assets with the existing Wrangler configuration,
-including its `previews` block for `wrangler preview`.
+`dist/` contains editable static frontend source without a frontend build step
+or automatic directory scanning. `worker/index.mjs` routes the optional
+`/api/the-floor/*` room service and falls back to the `ASSETS` binding for site
+files. Wrangler supplies the full local and deployed runtime; its `previews`
+block remains. Static hosting still supports local games, but not remote rooms.
 
 The boundaries support independent work on different games:
 
@@ -43,6 +44,9 @@ docs/games/
 scripts/
   check-site.mjs
   source-tokens.mjs, check-site.test.mjs
+  the-floor.test.mjs, the-floor-room.test.mjs
+worker/
+  index.mjs, floor-room.mjs
 ```
 
 - Each game owns its code, state, translations, styles, assets, and manifest.
@@ -68,6 +72,30 @@ module imports; they contain bilingual metadata and optional local artwork.
 
 These boundaries reduce merge conflicts; they do not replace separate working
 folders when agents work simultaneously.
+
+## Optional remote rooms
+
+The Worker owns server routing; individual game frontends do not implement
+access control. `/api/the-floor/rooms` creates a room, and a room-specific path
+reads or commands one. These API paths run the Worker before static assets via
+`assets.run_worker_first`. Other games and their saves remain independent.
+The `FLOOR_ROOMS` Durable Object binding and `floor-rooms-v1` SQLite migration
+provide persistent, serialized game state. Rooms expire after 24 hours and are
+deleted by an alarm. The Floor specification owns protocol and game rules.
+
+Room creation returns separate unguessable room and controller capabilities.
+Presentation links grant read access; state-changing commands require the
+controller capability in an Authorization header. POST requests require an
+exact same-origin Origin header. API responses are never cached, request bodies
+are bounded, and clients cannot replace authoritative state. This is a demo
+capability model, not site-wide authentication, player accounts, or hidden
+answer protection. There is no public room index or room search.
+
+Run `npx wrangler dev` for room development and `npx wrangler deploy --dry-run`
+to validate bindings and bundle changes. Test independent browser profiles to
+exercise server synchronization; same-profile tabs can accidentally pass via
+local storage. Cloudflare deployment must include the Worker, Durable Object
+binding and migration, rather than only uploading `dist/`.
 
 ## Language, appearance, and saved progress
 
@@ -224,6 +252,8 @@ The manual acceptance checks are:
 |---|---|
 | dist/index.html, dist/library.css, dist/library.mjs, dist/library-strings.mjs | Library presentation, reusable card template, metadata rendering, and library text |
 | dist/catalog.mjs | Manifest registration and display order |
+| worker/index.mjs, wrangler.jsonc | Room API routing, assets binding, and Cloudflare runtime configuration |
+| worker/floor-room.mjs | The Floor room persistence, controller authorization, and authoritative commands |
 | dist/shared/base.css, dist/shared/theme.js | Common styling, appearance controls, and preferences |
 | dist/shared/i18n.mjs, dist/shared/strings.mjs | Language helpers and shared interface text |
 | dist/shared/icons.mjs, shared fonts and icon | Reusable visual assets |
@@ -256,3 +286,7 @@ The manual acceptance checks are:
 - 2026-12-12T17:41:25Z - Registered The Floor as a playable picture-duel demo
   with game-owned controller and presentation pages, local flag artwork, and
   Arabic/German metadata.
+
+- 2026-12-12T18:02:24Z - Added the optional Cloudflare room runtime, SQLite
+  Durable Object binding/migration, controller capabilities, and independent
+  browser-profile verification for cross-device The Floor presentation.

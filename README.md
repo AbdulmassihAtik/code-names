@@ -24,7 +24,23 @@ From this repository's root folder, serve the editable static files locally with
 py -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Open `http://localhost:8000/`. There is no build or dependency installation step.
+Open `http://localhost:8000/`. No frontend build is required. This static server
+supports local play only.
+
+The Floor supports a phone controller and tablet presentation. Use its **Create
+room** button, copy the presentation link to the tablet, then prepare and start
+the duel on the phone. Share the generated presentation link, not the private
+controller address. Rooms last 24 hours; pause before closing the controller.
+
+For remote-room development, run `npx wrangler dev` instead of the static server.
+Cloudflare deployment uses `wrangler.jsonc`, including the Worker entry point,
+`ASSETS` binding, `FLOOR_ROOMS` Durable Object binding and SQLite migration. A
+static-assets-only upload does not provide room synchronization. Validate with:
+
+```powershell
+node --test scripts/the-floor.test.mjs scripts/the-floor-room.test.mjs
+npx wrangler deploy --dry-run
+```
 
 Run the lightweight structural checks with Node.js:
 

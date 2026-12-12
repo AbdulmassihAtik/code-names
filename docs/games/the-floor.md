@@ -12,7 +12,8 @@ There is no speech recognition. The demo supplies 24 locally drawn SVG country
 flags, with Arabic and German answers. These are identification illustrations,
 not photographs or official production assets. Some proportions are normalized
 for the display. Brands, more categories, territory ownership, a tournament
-board, sound cues, and remote-device rooms are not implemented.
+board and sound cues are not implemented. Remote-device rooms are available
+through the Cloudflare Worker in addition to the original local mode.
 
 ## Rules
 
@@ -37,7 +38,7 @@ board, sound cues, and remote-device rooms are not implemented.
 
 ## Two-screen operation
 
-Open the controller, prepare a duel, and use **Open presentation** to open the
+In local mode, open the controller, prepare a duel, and use **Open presentation** to open the
 other page in a new tab/window. Move that window to the projector/second monitor.
 Both windows must use the same origin and browser profile on the same computer.
 Different devices, ports, hostnames, browsers, and private profiles do not share
@@ -54,6 +55,48 @@ Pause before closing the controller: a running duel continues against its saved
 deadline, including when a tab closes, reloads, or is background-throttled.
 Changing the operating system clock during a duel is unsupported.
 
+### Phone controller and tablet presentation
+
+On the phone, select **Connect another device / Create room** (pause a local duel
+first if necessary). This creates an empty room; local progress is not uploaded.
+Copy the presentation link, send it to the tablet, and open it there. Prepare a
+duel on the phone and start. Both devices need internet access to the same
+deployment, but need not share a browser, account, profile, or Wi-Fi network.
+The share panel collapses when preparing a duel and can be reopened. On narrow
+controller screens the duplicate flag preview is hidden to keep scores and
+judging controls close together; the tablet always shows the full presentation.
+
+The controller URL stores `room` and the private `control` capability in its
+fragment so refresh can restore control without cookies or local storage.
+Share only the generated presentation URL, which contains a `room` query
+parameter and never the control capability. Anyone with the controller URL can
+control that room. The local Web Lock is released when entering remote mode;
+remote controllers use server revisions to reject conflicting commands.
+Multiple displays can read one room. Room links expire 24 hours after creation.
+Return to local mode to create a fresh room after expiry. Room creation failure
+leaves the local game available. Device language and theme remain independent.
+
+`worker/floor-room.mjs` stores the authoritative state in a Durable Object.
+GET returns `state`, `revision`, `serverNow`, and `expires`; POST requires the
+controller's Bearer capability, the last observed revision, and either
+`prepare` with names/seconds or `correct`, `pass`, `pause`, or `resume`.
+The server validates input, shuffles its deck, applies transitions using server
+time, and serializes requests including storage I/O. It never trusts a client
+deadline or full state. A stale revision returns 409 and the latest snapshot;
+the client updates the view and does not replay the command. Expiry is derived
+in both clients and persisted by the server on the next request.
+
+Clients poll every 500 ms after each response, backing off to 1.5 seconds after
+failure, with a four-second request timeout. Timers interpolate with a monotonic
+client clock calibrated to server timestamps and half the request round-trip;
+different device wall clocks do not change game time. Commands take effect at
+server receipt, so network latency still affects live judging. Offline clients
+hide stale pictures/clocks and disable judging; they retry and load the latest
+snapshot on reconnect. A failed command is not automatically resent because
+the server may already have applied it. Clocks continue through disconnection
+or closure: pause before leaving. Expired/invalid room responses stop retries.
+One room cannot read or modify another room's state.
+
 ## State and localization
 
 Game namespace and snapshot key: `asmaa.game.the-floor.v1`. The same prefix owns
@@ -67,6 +110,8 @@ storage, and storage events update other windows. Both pages calculate visible
 time and expiry from the same deadline, rather than counting interval ticks.
 Reload reads the last snapshot; paused state stays paused. The controller
 persists expiry when it next runs. Local storage failure disables its controls.
+These local save/lock requirements apply only to local mode; remote mode reads
+server snapshots and does not synchronize through or overwrite local saves.
 
 Arabic/RTL and German/LTR use the shared language helper and preference. Language
 changes preserve the duel and synchronize between windows. Appearance follows
@@ -77,12 +122,20 @@ filenames and accessible image labels do not reveal answers in the presentation.
 
 - `engine.mjs`: pure duel transitions, deadline calculations, and shuffling.
 - `app.mjs`: controller/presentation rendering, storage sync, exclusive ownership.
+- `room.mjs`: remote credentials, share URLs, polling, clock calibration, commands.
+- `config.mjs`: server/client deck size contract, checked against the visual deck.
+- `worker/floor-room.mjs`: room storage, authorization, command validation, expiry.
 - `deck.mjs`, `flags/`: bilingual answers and local visual prompts.
 - `index.html`, `display.html`, `style.css`, `strings.mjs`: game-owned UI.
 - `manifest.mjs`, `cover.svg`: catalog metadata and decorative artwork.
 - `scripts/the-floor.test.mjs`: timer, pass, pause, expiry, recovery, deck tests.
+- `scripts/the-floor-room.test.mjs`: room permissions, input validation, concurrent
+  commands, persistent state, expiry, and Worker routing tests.
 
-Run `node scripts/check-site.mjs` and `node --test scripts/the-floor.test.mjs`.
+Run `node scripts/check-site.mjs`,
+`node --test scripts/the-floor.test.mjs scripts/the-floor-room.test.mjs`, and
+`npx wrangler deploy --dry-run` for room/backend changes. Use `npx wrangler dev`
+for cross-device runtime checks; the Python static server supports local mode only.
 Focused acceptance checks:
 
 1. Prepare named players and open presentation; Start reveals the same flag in
@@ -96,9 +149,19 @@ Focused acceptance checks:
 6. Check keyboard operation, narrow mobile layout, Arabic/German, light/dark,
    local image loading, and presentation fullscreen. No answer text appears in
    the presentation DOM. Check reset confirmation and a new shuffled duel.
+7. In separate browser profiles, create a room on a phone-sized controller and
+   open the shared link on a tablet-sized display. Check preparation, turns,
+   pass, pause, refresh, independent languages and mismatched device wall clocks.
+8. Disconnect each device, verify stale content/controls are hidden or disabled,
+   reconnect and verify recovery. A viewer must receive 403 when sending a
+   command without a controller token. Confirm rooms never share state.
 
 ## Change history
 
 - 2026-12-12T17:41:25Z - Added the two-screen flag-duel demo, host judging,
   independent countdowns, timed pass lockout, pause/recovery, exclusive local
   controller, bilingual responsive UI, local deck and focused engine tests.
+
+- 2026-12-12T18:02:24Z - Added phone/tablet rooms with read-only presentation
+  links, server-authoritative timing, controller capabilities, refresh and
+  disconnect recovery, compact phone controls, and room regression tests.

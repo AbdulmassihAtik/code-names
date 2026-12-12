@@ -2,11 +2,15 @@ import {initPage, localized} from '../../shared/i18n.mjs';
 import {labels} from './strings.mjs';
 import {cards} from './deck.mjs';
 import {createGame, advance, timeLeft, shuffle} from './engine.mjs';
+import {RoomConnection, roomFromLocation, createRoom, presentationURL} from './room.mjs';
 
 const key = 'asmaa.game.the-floor.v1';
 const display = document.body.classList.contains('presentation');
 const $ = id => document.getElementById(id);
 let state = null, ownsControl = false, language, t, errorKey = null;
+let remote = roomFromLocation(display), connection = null, releaseLocal = null, creatingRoom = false;
+const gameNow = () => connection ? connection.now() : Date.now();
+const canControl = () => ownsControl && (!remote || (connection?.healthy() && !connection.pending && !connection.stopped));
 function showError(message) {
   errorKey = message;
   $('error').hidden = !message;
@@ -34,12 +38,14 @@ function publish(next) {
   render();
 }
 function act(action) {
-  if (!ownsControl || !state) return;
+  if (!canControl() || !state) return;
+  if (remote) { connection.command({action}); render(); return; }
   publish(advance(state, action, Date.now()));
 }
 function render() {
   if (!t) return;
-  const now = Date.now();
+  const now = gameNow();
+  const disconnected = remote && !connection?.healthy();
   // Both screens derive expiry from the same deadline, even if a background tab is throttled.
   const view = state ? advance(state, 'tick', now) : null;
   const times = view ? timeLeft(view, now) : [60000, 60000];
@@ -47,27 +53,51 @@ function render() {
   const card = view ? cards[view.deck[view.cursor]] : null;
   for (let i = 0; i < 2; i++) {
     $('name-' + i).textContent = view?.names[i] || t(i === 0 ? 'playerOne' : 'playerTwo');
-    $('clock-' + i).textContent = (times[i] / 1000).toFixed(1);
+    $('clock-' + i).textContent = disconnected ? '—' : (times[i] / 1000).toFixed(1);
     $('player-' + i).classList.toggle('active', view?.status === 'running' && view.active === i);
     $('player-' + i).classList.toggle('winner', view?.status === 'finished' && view.winner === i);
     $('player-' + i).classList.toggle('low', times[i] <= 10000);
   }
-  const showPicture = view?.status === 'running' && !blocked;
+  const showPicture = view?.status === 'running' && !blocked && !disconnected;
   $('picture').hidden = !showPicture;
   if (showPicture && $('picture').getAttribute('src') !== card.image) $('picture').src = card.image;
   $('picture').alt = t('imageLabel');
   $('picture-message').hidden = showPicture;
-  $('picture-message').textContent = blocked ? t('penalty', {seconds: Math.ceil((view.blockedUntil - now) / 1000)}) :
+  $('picture-message').textContent = disconnected ? t('roomReconnecting') : blocked ? t('penalty', {seconds: Math.ceil((view.blockedUntil - now) / 1000)}) :
     view?.status === 'finished' ? t('finished', {name: view.names[view.winner]}) : t('hiddenPicture');
-  const status = !view ? t('waiting') : t(view.status, {name: view.names[view.status === 'finished' ? view.winner : view.active]});
+  const status = disconnected ? t(connection?.stopped ? 'roomExpired' : 'roomReconnecting') : !view ? t('waiting') : t(view.status, {name: view.names[view.status === 'finished' ? view.winner : view.active]});
   if ($('status').textContent !== status) $('status').textContent = status;
   $('round').textContent = view ? `${view.cursor + 1} / ${cards.length}` : `— / ${cards.length}`;
+  $('room-status').hidden = !remote;
+  const roomStatus = remote ? t(disconnected ? (connection?.stopped ? 'roomExpired' : 'roomReconnecting') : 'roomConnected') : '';
+  if ($('room-status').textContent !== roomStatus) $('room-status').textContent = roomStatus;
   if (display) return;
+  $('create-room').hidden = Boolean(remote);
+  $('create-room').disabled = creatingRoom || Boolean(state?.status === 'running');
+  $('room-sharing').hidden = !remote || !remote.valid;
+  $('connection-hint').textContent = t(remote ? 'roomInstructions' : 'connection');
   $('answer').textContent = card && view.status !== 'ready' ? localized(card.answer, language) : '—';
-  $('correct').disabled = $('pass').disabled = !ownsControl || view?.status !== 'running' || blocked;
-  $('pause').disabled = !ownsControl || view?.status !== 'running';
-  $('resume').disabled = !ownsControl || !['ready', 'paused'].includes(view?.status);
-  $('new-game').disabled = !ownsControl;
+  $('correct').disabled = $('pass').disabled = !canControl() || view?.status !== 'running' || blocked;
+  $('pause').disabled = !canControl() || view?.status !== 'running';
+  $('resume').disabled = !canControl() || !['ready', 'paused'].includes(view?.status);
+  $('new-game').disabled = !canControl();
+}
+function connectRoom() {
+  state = null; ownsControl = !display;
+  if (!remote.valid || (!display && !remote.token)) { ownsControl = false; showError('roomForbidden'); render(); return; }
+  if (!display) {
+    document.body.classList.add('room-controller');
+    const url = presentationURL(remote.room);
+    $('presentation-link').href = url; $('room-link').value = url;
+  }
+  connection = new RoomConnection(remote, next => {
+    state = valid(next) ? next : null;
+    if (!display && state && !$('one').value && !$('two').value) {
+      $('one').value = state.names[0]; $('two').value = state.names[1];
+    }
+    render();
+  }, message => { showError(message); render(); });
+  connection.poll();
 }
 initPage({labels, onLanguageChange: (lang, translate) => {
   language = lang; t = translate; document.title = `${t('title')} · ${t(display ? 'displayHint' : 'control')}`;
@@ -76,8 +106,11 @@ initPage({labels, onLanguageChange: (lang, translate) => {
   }
   showError(errorKey); render();
 }});
-state = read(); render();
+if (remote) connectRoom();
+else state = read();
+render();
 window.addEventListener('storage', event => {
+  if (remote) return;
   if (event.key === key || event.key === null) { state = read(); render(); }
 });
 if (display) {
@@ -88,12 +121,32 @@ if (display) {
     } catch { showError('fullscreenError'); }
   });
 } else {
+  $('create-room').addEventListener('click', async () => {
+    if (creatingRoom || state?.status === 'running') return;
+    creatingRoom = true; render();
+    try {
+      const credentials = await createRoom();
+      remote = {...credentials, valid: true};
+      const hash = new URLSearchParams({room: remote.room, control: remote.token});
+      history.replaceState(null, '', '#' + hash);
+      releaseLocal?.(); connectRoom();
+    } catch { showError('roomUnavailable'); }
+    finally { creatingRoom = false; render(); }
+  });
+  $('copy-link').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('room-link').value); $('share-feedback').textContent = t('roomCopied'); }
+    catch { $('room-link').focus(); $('room-link').select(); $('share-feedback').textContent = t('roomCopyManual'); }
+  });
   for (const action of ['correct', 'pass', 'pause', 'resume']) $(action).addEventListener('click', () => act(action));
   $('setup').addEventListener('submit', event => {
     event.preventDefault();
-    if (!ownsControl) return;
+    if (!canControl()) return;
     if (state && ['running', 'paused'].includes(state.status) && !window.confirm(t('confirmReset'))) return;
     const names = [$('one').value.trim() || t('playerOne'), $('two').value.trim() || t('playerTwo')];
+    if (remote) {
+      connection.command({action: 'prepare', names, seconds: Number($('duration').value)});
+      $('room-sharing').open = false; render(); return;
+    }
     publish(createGame(names, Number($('duration').value), shuffle(cards.map((_, i) => i))));
   });
   document.addEventListener('keydown', event => {
@@ -107,17 +160,18 @@ if (display) {
   }
   // Hold a browser-managed exclusive lock for this document's lifetime.
   // A second controller stays read-only; closing this tab releases the lock.
-  if (!navigator.locks) showError('storageError');
-  else navigator.locks.request(key + '.controller', {ifAvailable: true}, async lock => {
+  if (!remote && !navigator.locks) showError('storageError');
+  else if (!remote) navigator.locks.request(key + '.controller', {ifAvailable: true}, async lock => {
+    if (remote) return;
     if (!lock) { showError('locked'); return; }
     try {
       localStorage.setItem(key + '.probe', '1'); localStorage.removeItem(key + '.probe');
     } catch { showError('storageError'); return; }
     ownsControl = true; state = read(); render();
-    await new Promise(() => {});
+    await new Promise(resolve => { releaseLocal = resolve; });
   }).catch(() => showError('storageError'));
 }
 setInterval(() => {
-  if (ownsControl && state?.status === 'running' && Date.now() >= state.deadline) act('tick');
+  if (!remote && ownsControl && state?.status === 'running' && Date.now() >= state.deadline) act('tick');
   else render();
 }, 50);

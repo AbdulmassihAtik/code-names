@@ -35,12 +35,22 @@
 <h1 data-t="title">ذا فلور</h1>
 </div>
 <div>
-<a class="display-link" href="./display.html" target="_blank" rel="noopener" data-t="openDisplay">فتح شاشة العرض ↗</a>
-<p class="muted" data-t="connection">افتح العرض في نافذة على نفس المتصفّح والجهاز، ثم انقلها إلى الشاشة الثانية.</p>
+<a id="presentation-link" class="display-link" href="./display.html" target="_blank" rel="noopener" data-t="openDisplay">فتح شاشة العرض ↗</a>
+<p id="connection-hint" class="muted" data-t="connection">افتح العرض في نافذة على نفس المتصفّح والجهاز، ثم انقلها إلى الشاشة الثانية.</p>
+<button id="create-room" type="button" data-t="createRoom"></button>
 </div>
 </div>
 <p id="error" role="alert" hidden>
 </p>
+<p id="room-status" class="room-status" role="status" hidden></p>
+<details id="room-sharing" class="room-sharing" hidden open>
+<summary data-t="roomSharing"></summary>
+<label for="room-link" data-t="roomLink"></label>
+<div class="share-row"><input id="room-link" type="url" readonly dir="ltr"><button id="copy-link" type="button" data-t="copyLink"></button></div>
+<p id="share-feedback" role="status"></p>
+<p class="muted" data-t="roomPrivacy"></p>
+<a href="./" data-t="localMode"></a>
+</details>
 <div class="workspace">
 <section class="arena" aria-label="The Floor">
 <div class="arena-top">

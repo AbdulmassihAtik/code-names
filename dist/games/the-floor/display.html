@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111c36">
+<title>The Floor</title>
+<script src="../../shared/theme.js">
+</script>
+<link rel="icon" href="../../shared/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="presentation">
+<header class="top">
+<div class="top-inner">
+<a class="brand library-link" href="../../" data-t="allGames">كل الألعاب</a>
+<div class="nav-actions">
+<button class="nav-btn" id="language" type="button">Deutsch</button>
+<label class="theme-picker">
+<span data-t="appearance">المظهر</span>
+<select id="appearance" data-label="appearance">
+<option value="system" data-t="system">حسب الجهاز</option>
+<option value="light" data-t="light">فاتح</option>
+<option value="dark" data-t="dark">داكن</option>
+</select>
+</label>
+</div>
+</div>
+</header>
+<main>
+<div class="intro">
+<div>
+<p class="eyebrow" data-t="demo">نسخة تجريبية · مواجهة الأعلام</p>
+<h1 data-t="title">ذا فلور</h1>
+</div>
+<div>
+<button id="fullscreen" data-t="fullscreen">ملء الشاشة</button>
+</div>
+</div>
+<p id="error" role="alert" hidden>
+</p>
+<section class="arena" aria-label="The Floor">
+<div class="arena-top">
+<span data-t="flags">أعلام العالم</span>
+<span id="round" dir="ltr">
+</span>
+</div>
+<div class="scoreboard">
+<article class="player" id="player-0">
+<span id="name-0">
+</span>
+<strong id="clock-0" dir="ltr">60.0</strong>
+<span class="turn-marker" aria-hidden="true">&#9679;</span>
+</article>
+<div class="versus" aria-hidden="true">VS</div>
+<article class="player" id="player-1">
+<span id="name-1">
+</span>
+<strong id="clock-1" dir="ltr">60.0</strong>
+<span class="turn-marker" aria-hidden="true">&#9679;</span>
+</article>
+</div>
+<div class="picture">
+<img id="picture" hidden data-label="imageLabel" alt="">
+<div id="picture-message">
+</div>
+</div>
+<p id="status" role="status" aria-live="polite">
+</p>
+</section>
+<p class="muted" data-t="displayHint">شاشة العرض · التحكّم من نافذة المقدّم</p>
+</main>
+<script type="module" src="./app.mjs">
+</script>
+</body>
+</html>

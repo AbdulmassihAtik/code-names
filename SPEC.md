@@ -13,6 +13,7 @@ checks, and change history.
 | Game | Code | Game specification |
 |---|---|---|
 | Codenames | [dist/games/codenames/](dist/games/codenames/) | [docs/games/codenames.md](docs/games/codenames.md) |
+| The Floor | [dist/games/the-floor/](dist/games/the-floor/) | [docs/games/the-floor.md](docs/games/the-floor.md) |
 | Memory | [dist/games/memory/](dist/games/memory/) | [docs/games/memory.md](docs/games/memory.md) |
 | Quiz | [dist/games/quiz/](dist/games/quiz/) | [docs/games/quiz.md](docs/games/quiz.md) |
 | Tic-tac-toe | [dist/games/tic-tac-toe/](dist/games/tic-tac-toe/) | [docs/games/tic-tac-toe.md](docs/games/tic-tac-toe.md) |
@@ -251,3 +252,7 @@ The manual acceptance checks are:
 - 2026-12-11T21:48:39Z - Split game-specific rules, state, code maps, acceptance checks,
   and planned behavior into docs/games/. Added the game directory and scoped
   agent documentation updates so game-only work does not edit shared history.
+
+- 2026-12-12T17:41:25Z - Registered The Floor as a playable picture-duel demo
+  with game-owned controller and presentation pages, local flag artwork, and
+  Arabic/German metadata.

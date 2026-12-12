@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111c36">
+<title>The Floor</title>
+<script src="../../shared/theme.js">
+</script>
+<link rel="icon" href="../../shared/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top">
+<div class="top-inner">
+<a class="brand library-link" href="../../" data-t="allGames">كل الألعاب</a>
+<div class="nav-actions">
+<button class="nav-btn" id="language" type="button">Deutsch</button>
+<label class="theme-picker">
+<span data-t="appearance">المظهر</span>
+<select id="appearance" data-label="appearance">
+<option value="system" data-t="system">حسب الجهاز</option>
+<option value="light" data-t="light">فاتح</option>
+<option value="dark" data-t="dark">داكن</option>
+</select>
+</label>
+</div>
+</div>
+</header>
+<main>
+<div class="intro">
+<div>
+<p class="eyebrow" data-t="demo">نسخة تجريبية · مواجهة الأعلام</p>
+<h1 data-t="title">ذا فلور</h1>
+</div>
+<div>
+<a class="display-link" href="./display.html" target="_blank" rel="noopener" data-t="openDisplay">فتح شاشة العرض ↗</a>
+<p class="muted" data-t="connection">افتح العرض في نافذة على نفس المتصفّح والجهاز، ثم انقلها إلى الشاشة الثانية.</p>
+</div>
+</div>
+<p id="error" role="alert" hidden>
+</p>
+<div class="workspace">
+<section class="arena" aria-label="The Floor">
+<div class="arena-top">
+<span data-t="flags">أعلام العالم</span>
+<span id="round" dir="ltr">
+</span>
+</div>
+<div class="scoreboard">
+<article class="player" id="player-0">
+<span id="name-0">
+</span>
+<strong id="clock-0" dir="ltr">60.0</strong>
+<span class="turn-marker" aria-hidden="true">&#9679;</span>
+</article>
+<div class="versus" aria-hidden="true">VS</div>
+<article class="player" id="player-1">
+<span id="name-1">
+</span>
+<strong id="clock-1" dir="ltr">60.0</strong>
+<span class="turn-marker" aria-hidden="true">&#9679;</span>
+</article>
+</div>
+<div class="picture">
+<img id="picture" hidden data-label="imageLabel" alt="">
+<div id="picture-message">
+</div>
+</div>
+<p id="status" role="status" aria-live="polite">
+</p>
+</section>
+<aside class="console">
+<p class="eyebrow" data-t="control">لوحة المقدّم</p>
+<div class="answer-box">
+<span data-t="answer">الإجابة · للمقدّم فقط</span>
+<strong id="answer">&mdash;</strong>
+</div>
+<div class="controls">
+<button id="correct" class="correct" data-t="correct" disabled>إجابة صحيحة ↔</button>
+<button id="pass" data-t="pass" disabled>تجاوز · ٣ ثوانٍ</button>
+<button id="resume" class="primary" data-t="resume" disabled>بدء / متابعة</button>
+<button id="pause" data-t="pause" disabled>إيقاف مؤقت</button>
+</div>
+<p class="muted" data-t="shortcuts">اختصارات: ← صحيح · → تجاوز · مسافة إيقاف/متابعة</p>
+<form id="setup">
+<h2 data-t="setup">إعداد المواجهة</h2>
+<label for="one" data-t="playerOne">اللاعب الأول</label>
+<input id="one" maxlength="32" autocomplete="off">
+<label for="two" data-t="playerTwo">اللاعب الثاني</label>
+<input id="two" maxlength="32" autocomplete="off">
+<label for="duration" data-t="duration">وقت كل لاعب</label>
+<select id="duration">
+<option value="60" data-t="seconds60">٦٠ ثانية</option>
+<option value="45" data-t="seconds45">٤٥ ثانية</option>
+</select>
+<button id="new-game" type="submit" data-t="newGame" disabled>تجهيز مواجهة جديدة</button>
+</form>
+</aside>
+</div>
+<details>
+<summary data-t="rulesTitle">طريقة اللعب</summary>
+<p data-t="rules">يبدأ اللاعب الأول. لكل لاعب وقته الخاص؛ ينقص وقت صاحب الدور فقط. الإجابة الصحيحة تنقل الدور وتظهر علماً جديداً. الخطأ لا يغيّر شيئاً والوقت يستمر. التجاوز يبقي الدور نفسه ويخفي الصورة التالية ٣ ثوانٍ بينما يستمر الوقت. من ينفد وقته يخسر. المقدّم وحده يحكم الإجابات.</p>
+<p data-t="scope">عرض تجريبي مستقل مستوحى من البرنامج: ٢٤ علماً تتكرر بعد انتهاء المجموعة، دون خريطة أراضٍ أو لعب عبر الشبكة.</p>
+</details>
+</main>
+<script type="module" src="./app.mjs">
+</script>
+</body>
+</html>

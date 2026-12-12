@@ -19,10 +19,12 @@ checks, and change history.
 
 ## Shared architecture
 
-`dist/` contains the editable, deployable source. There is no build step,
-package installation, backend, or automatic directory scanning. The site
-remains deployable as static assets with the existing Wrangler configuration,
-including its `previews` block for `wrangler preview`.
+`dist/` contains editable static frontend source. There is no frontend build
+step or automatic directory scanning. `worker/index.mjs` is the Cloudflare
+backend that checks access before serving assets through its `ASSETS` binding.
+Wrangler is required for full local runtime testing and deployment; the existing
+`previews` block remains. Direct static hosting bypasses access control and is
+only suitable for local game/visual development.
 
 The boundaries support independent work on different games:
 
@@ -30,6 +32,8 @@ The boundaries support independent work on different games:
 dist/
   index.html, library.mjs, library.css, library-strings.mjs
   catalog.mjs
+  access/
+    index.html, access.css, access.mjs, strings.mjs
   shared/
     base.css, theme.js, i18n.mjs, strings.mjs, icons.mjs
     placeholder.mjs, placeholder.css
@@ -42,6 +46,9 @@ docs/games/
 scripts/
   check-site.mjs
   source-tokens.mjs, check-site.test.mjs
+  access.test.mjs
+worker/
+  index.mjs
 ```
 
 - Each game owns its code, state, translations, styles, assets, and manifest.
@@ -67,6 +74,62 @@ module imports; they contain bilingual metadata and optional local artwork.
 
 These boundaries reduce merge conflicts; they do not replace separate working
 folders when agents work simultaneously.
+
+## Site access
+
+All pages, game data and assets are protected centrally by the Worker, with
+`assets.run_worker_first: true`. Games require no authentication edits; future
+game URLs are protected by default. Only `/access/`, its canonical HTML alias,
+and the exact login CSS/JS, language/theme helpers, icon and font dependencies
+are public. Other shared modules remain protected. `/access` redirects to the
+canonical login page. Anonymous GET/HEAD requests redirect to login with a
+same-site return path, preserving queries. The enhanced login flow preserves
+the browser's fragment, including legacy display links.
+
+The login interface supports Arabic/German, RTL/LTR, shared appearance
+preferences, password masking, a numeric keyboard, accessible labels and inline
+error feedback. POST `/auth/login` checks `SITE_PIN` (6–12 ASCII digits) and
+returns a signed, seven-day `__Host-site-access` cookie with `HttpOnly`, `Secure`,
+`SameSite=Lax`, and `Path=/`. JavaScript requests receive a JSON destination;
+native form submissions receive a redirect. Native form failures display a
+bilingual HTML message and retry link; enhanced submissions receive JSON.
+Return URLs are checked after URL normalization to reject protocol-relative
+destinations and authentication loops. Incorrect PINs return 401, rate
+limits return 429 with Retry-After, and unavailable configuration returns 503.
+PINs are never sent in URLs or included in frontend code. POST `/auth/logout`
+clears the cookie and redirects to login; the library header supplies the action.
+Both auth endpoints require an exact same-origin Origin header and reject GET.
+
+Cookies use Web Crypto HMAC-SHA-256 and server-checked expiry. The issuing-clock
+upper bound allows 60 seconds of skew without extending the signed expiry.
+The signature is
+bound to the configured PIN, so rotating either `SITE_PIN` or `SESSION_SECRET`
+invalidates existing sessions. `SESSION_SECRET` must be at least 32 characters;
+use 32 cryptographically random bytes encoded as hex. No production secrets or
+defaults are committed. Local `.dev.vars` is ignored; production uses Cloudflare
+secrets. Missing secrets, bindings, or infrastructure failures fail closed.
+
+Login bodies are limited to 1 KiB. Cloudflare's rate-limit binding allows five
+attempts per IPv4 address or canonical IPv6 /64 network per 60 seconds;
+these are approximate per-location limits, not
+global lockout or botnet protection. Prefer a random 12-digit PIN. The shared
+PIN is suitable for casual private access, not individual identity or sensitive
+account data. Anyone knowing it can share it. Stateless logout deletes the
+browser cookie; a copied cookie remains usable until expiry or secret rotation.
+
+Responses use private/no-store caching, nosniff, same-origin referrers,
+frame denial, and a policy blocking external form actions, objects and base
+overrides. The login page additionally restricts resource loads to this origin.
+HTTPS responses enable HSTS; non-local HTTP requests redirect to HTTPS.
+Protected material already downloaded, public GitHub source, and independent
+static deployments are outside this gate's protection. Do not publish a second
+ungated copy of `dist/`.
+
+Access validation includes Node regression tests for cookie tampering/expiry,
+secret rotation, direct asset access, origin checks, return destinations,
+throttling, fail-closed behavior, and mandatory Worker-first configuration.
+Use the local Wrangler runtime to verify actual routing, cookies, login/logout
+and bilingual responsive layout; the static server cannot validate security.
 
 ## Language, appearance, and saved progress
 
@@ -223,6 +286,9 @@ The manual acceptance checks are:
 |---|---|
 | dist/index.html, dist/library.css, dist/library.mjs, dist/library-strings.mjs | Library presentation, reusable card template, metadata rendering, and library text |
 | dist/catalog.mjs | Manifest registration and display order |
+| worker/index.mjs, wrangler.jsonc | Central access gate, signed sessions, rate-limit and asset bindings |
+| dist/access/ | Public bilingual PIN page and its interface assets |
+| scripts/access.test.mjs | Access-control and deployment configuration regression tests |
 | dist/shared/base.css, dist/shared/theme.js | Common styling, appearance controls, and preferences |
 | dist/shared/i18n.mjs, dist/shared/strings.mjs | Language helpers and shared interface text |
 | dist/shared/icons.mjs, shared fonts and icon | Reusable visual assets |
@@ -251,3 +317,11 @@ The manual acceptance checks are:
 - 2026-12-11T21:48:39Z - Split game-specific rules, state, code maps, acceptance checks,
   and planned behavior into docs/games/. Added the game directory and scoped
   agent documentation updates so game-only work does not edit shared history.
+
+- 2026-12-12T15:13:04Z - Added central Worker PIN access for all pages/assets,
+  signed expiring sessions, login/logout, throttling and fail-closed handling;
+  documented secret setup, security limits, verification and agent conventions.
+
+- 2026-12-12T15:21:13Z - Addressed independent review: reject normalized external
+  redirects, group IPv6 attempt budgets, tolerate issuing-clock skew, provide
+  native form error pages, preserve return fragments, and isolate login imports.

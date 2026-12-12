@@ -42,6 +42,7 @@ function boundary(from, target, kind) {
   const source = owner(from), dependency = owner(target);
   let allowed;
   if (source[0] === 'shared') allowed = dependency[0] === 'shared';
+  else if (source[0] === 'access') allowed = dependency[0] === 'access' || dependency[0] === 'shared';
   else if (source[0] === 'games') allowed = dependency[0] === 'shared' || (dependency[0] === 'games' && dependency[1] === source[1]);
   else if (source[0] === 'catalog.mjs') allowed = kind === 'module' && /^games\/[^/]+\/manifest\.mjs$/.test(display(target));
   else allowed = dependency[0] !== 'games';
@@ -131,6 +132,7 @@ for (const file of allFiles) {
 const {games} = await import(new URL('catalog.mjs', root));
 const {labels: sharedLabels} = await import(new URL('shared/strings.mjs', root));
 const {labels: libraryLabels} = await import(new URL('library-strings.mjs', root));
+const {labels: accessLabels} = await import(new URL('access/strings.mjs', root));
 const {iconNames} = await import(new URL('shared/icons.mjs', root));
 assert.ok(Array.isArray(games), 'Catalog must export a games array');
 const ids = new Set(), gameLabels = new Map();
@@ -169,6 +171,7 @@ for (const file of allFiles.filter(url => /(?:^|\/)(?:library-strings|strings)\.
 function labelsFor(file) {
   const location = owner(file);
   if (location[0] === 'games') return {...sharedLabels, ...gameLabels.get(location[1])};
+  if (location[0] === 'access') return {...sharedLabels, ...accessLabels};
   return location[0] === 'shared' ? sharedLabels : {...sharedLabels, ...libraryLabels};
 }
 for (const {file, tokens} of scripts.values()) {

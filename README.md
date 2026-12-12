@@ -18,13 +18,64 @@ See [SPEC.md](SPEC.md) for the architecture, manifest format, and game directory
 Memory, Quiz, and Tic-tac-toe are empty, labeled placeholder pages for testing
 the catalog's links and navigation back to the library.
 
-From this repository's root folder, serve the editable static files locally with:
+The deployed site is protected by a shared PIN checked by a Cloudflare Worker.
+All game pages and assets pass through the gate; individual games need no auth
+code. The library header includes **Abmelden / خروج** to sign out.
+
+## Local development and deployment
+
+For the full site, create an ignored `.dev.vars` file in the repository root:
+
+```dotenv
+SITE_PIN="your-6-to-12-digit-PIN"
+SESSION_SECRET="your-random-signing-key-at-least-32-characters"
+```
+
+Replace both placeholders. Prefer a randomly generated 12-digit PIN; do not use
+a birthday or repeated digits. Generate a signing key locally with
+`node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+Never paste real secrets into source files, command-line flags, or chat.
+
+Run the Cloudflare runtime (requires Node.js and Wrangler via npx):
+
+```powershell
+npx wrangler dev --local
+```
+
+Open the localhost URL Wrangler prints. `.dev.vars` is for local development
+only and is excluded from Git. Configure production secrets using Wrangler's
+interactive prompts, then deploy:
+
+```powershell
+npx wrangler secret put SITE_PIN
+npx wrangler secret put SESSION_SECRET
+npx wrangler deploy
+```
+
+Secret values belong in Cloudflare's secret storage, never `wrangler.jsonc`.
+Missing or invalid configuration returns HTTP 503 rather than exposing assets.
+For a new Worker, configure both secrets before treating its deployment as ready.
+Changing either secret invalidates existing seven-day sessions.
+Run `npx wrangler deploy --dry-run` to validate packaging without publishing.
+
+For visual/game-only work without the access gate, the static server still works:
 
 ```powershell
 py -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Open `http://localhost:8000/`. There is no build or dependency installation step.
+Open `http://localhost:8000/`. This bypasses authentication and cannot test login
+or logout. Do not publish `dist/` directly or expose another static deployment:
+only the Worker deployment provides protection. There is no frontend build step.
+
+The PIN controls access to the hosted site, not public repository contents or
+copies already downloaded. Cloudflare's per-IP rate limiter allows five login
+attempts per minute per location (IPv6 addresses share a /64 network budget);
+it is approximate and does not provide a
+global botnet-resistant lockout. Use a random long PIN. Shared-PIN access does
+not identify people; logout clears that browser's cookie, while secret rotation
+revokes all sessions, including copied cookies. There is no individual session
+revocation database.
 
 Run the lightweight structural checks with Node.js:
 
@@ -42,3 +93,15 @@ regression cases with Node's built-in runner:
 ```powershell
 node --test scripts/check-site.test.mjs
 ```
+
+For access-control changes, also run:
+
+```powershell
+node --test scripts/access.test.mjs
+```
+
+Verify with `wrangler dev`: anonymous deep links and game assets redirect;
+incorrect PINs fail; correct login returns to the requested page; logout locks
+it again; throttling returns 429. Check the PIN page on mobile and desktop in
+Arabic/German and light/dark themes. Production HTTPS and secret configuration
+must also be checked after deployment.

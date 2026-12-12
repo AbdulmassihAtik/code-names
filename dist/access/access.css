@@ -1,0 +1,13 @@
+main{min-height:calc(100svh - 71px);display:grid;place-items:center;padding:32px 18px}
+.access-card{width:100%;max-width:440px;padding:clamp(24px,6vw,42px);border:1px solid var(--line);border-radius:24px;background:var(--surface,#fff);box-shadow:0 12px 40px #19192c0a}
+.access-symbol{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--lilac);color:var(--purple);font-size:30px}
+h1{font-size:clamp(1.5rem,5vw,1.9rem);line-height:1.35;margin:24px 0 12px}
+.intro,.hint{color:var(--muted)}
+.intro{margin:0 0 28px}
+form label{display:block;font-weight:700;margin-bottom:8px}
+input{width:100%;min-height:52px;border:1px solid var(--line);border-radius:10px;background:var(--page);color:var(--ink);font:inherit;font-size:1.3rem;letter-spacing:.25em;padding:10px 14px}
+input:focus-visible{outline:3px solid var(--purple);outline-offset:3px}
+.hint{font-size:.85rem;margin:12px 0 24px}
+.error{color:#a12738;background:#fff0f2;border-radius:8px;padding:12px;font-size:.95rem}
+[data-theme="dark"] .error{color:#ffb6bf;background:#422630}
+.primary{min-height:48px}

@@ -23,6 +23,7 @@ if (new URLSearchParams(location.search).get('view') === 'display') {
   <div class="top-inner">
     <a class="brand" href="./" aria-current="page"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-t="libraryBrand">ليلة الألعاب</span></a>
     <div class="nav-actions">
+      <form method="post" action="/auth/logout"><button type="submit" class="nav-btn" data-t="signOut">خروج</button></form>
       <button type="button" class="nav-btn language" id="language">Deutsch</button>
       <label class="theme-picker" data-title="appearance" title="المظهر">
         <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>

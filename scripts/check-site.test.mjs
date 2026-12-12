@@ -41,6 +41,9 @@ test('structural checker accepts the site and rejects reported regressions', asy
     const page = 'dist/games/codenames/index.html';
     const manifest = 'dist/games/codenames/manifest.mjs';
     const cases = [
+      ['access imports protected library', append('dist/access/access.mjs', "import '../library.mjs';"), /Forbidden dependency/],
+      ['missing access translation', replace('dist/access/index.html', 'data-t="accessHeading"', 'data-t="accessMissing"'), /accessMissing/],
+      ['access label incomplete', replace('dist/access/strings.mjs', '  accessPin:', '  accessPin: ["Only one language"], ignoredOldPin:'), /:accessPin/],
       ['shared imports game', append('dist/shared/icons.mjs', "import '../games/codenames/boards.mjs';"), /Forbidden dependency/],
       ['shared imports library', append('dist/shared/icons.mjs', "import '../library.mjs';"), /Forbidden dependency/],
       ['game loads sibling CSS', replace('dist/games/memory/index.html', '</head>', '<link href="../codenames/style.css" rel="stylesheet"></head>'), /Forbidden dependency/],

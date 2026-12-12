@@ -195,7 +195,8 @@ storage clearing. This is a mistake-prevention check, not a security sandbox.
 
    Replace the ellipses with real Arabic text. `id`, `name`, `category`,
    `description`, and `playLabel` are required. All text values are bilingual
-   pairs; they are not keys into a global translation file. `details` is
+   pairs; they are not keys into a global translation file. `demo` is an
+   optional boolean (`demo: true` marks a playable demo). `details` is
    optional; each detail needs a bilingual `label` and may have an icon name
    from `shared/icons.mjs`. `artwork` is optional and points to a game-local
    image. The library treats artwork as decorative, using the card text for
@@ -204,9 +205,13 @@ storage clearing. This is a mistake-prevention check, not a security sandbox.
    must resolve to an existing image file in that game directory, with exact
    filename casing. Detail icon names must exist in the shared icon registry.
 3. Import the manifest in `dist/catalog.mjs` and add it to the `games` array
-   in the desired display order. The library generates `/games/<id>/` links.
-   No shared translations, card markup, library styling, or renderer changes
-   are needed for ordinary registrations or artwork changes.
+   in the desired display order. The library generates `/games/<id>/` links,
+   marks manifests with `demo: true` using the shared bilingual demo badge
+   (`.demo-badge` / `demoBadge`) and dashed card styling, and automatically
+   places demo games at the bottom of the games list (preserving catalog order
+   within full games and within demo games). No shared translations, card
+   markup, library styling, or renderer changes are needed for ordinary
+   registrations or artwork changes.
 4. Add an **All games** link to `../../`. Load common assets using paths such
    as `../../shared/base.css` and `../../shared/theme.js`, followed by the
    game's own stylesheet. Module imports resolve from the importing module,
@@ -215,11 +220,13 @@ storage clearing. This is a mistake-prevention check, not a security sandbox.
 5. Choose a separate save-data namespace for a new game; never clear another
    game's progress. Keep game metadata separate from runtime state and data.
 6. Every listed game must have an existing entry page. Include unfinished
-   games only when placeholders are explicitly requested, and label them
-   clearly as unavailable. The current placeholders own their manifests and
-   entry scripts; their scripts call `initPlaceholder(game)` from
-   `shared/placeholder.mjs`. To implement one, replace its game-local files
-   without changing the library or another game's code.
+   games only when placeholders or demos are explicitly requested, and label
+   them clearly. Placeholder pages may call `initPlaceholder(game)` from
+   `shared/placeholder.mjs`. Playable demos set `demo: true` in their manifest
+   and display the shared demo badge on their game page as well as in the
+   library. To replace a placeholder or demo with a full game, update its
+   game-local files and remove `demo: true` from its manifest without changing
+   the library or another game's code.
 
 Library language changes update cards in place, preserving focused links.
 New game-specific translations or behavior should stay in the game's directory.
@@ -232,7 +239,8 @@ the available width on narrow phones.
 ## Validation at the current scale
 
 `node scripts/check-site.mjs` is a dependency-free structural check. It verifies
-unique game IDs and their registered default manifests, valid detail icons and
+unique game IDs and their registered default manifests, optional boolean `demo`
+flags, valid detail icons and
 artwork files, every exported translation pair, literal `t('key')` calls and
 HTML translation references, exact local path casing, links/assets, HTML IDs
 and label references, literal module and asset dependencies, the documented
@@ -270,8 +278,9 @@ folder can cause 404s; use the full path to `dist` in that case.
 The manual acceptance checks are:
 
 - Follow every library link, refresh each game directly, and return using
-  **All games**. Check cards stay in catalog order and missing artwork uses
-  the generic icon.
+  **All games**. Check full games appear before `demo: true` games (preserving
+  catalog order within each group), demo cards and demo pages show the demo
+  badge, and missing artwork uses the generic icon.
 - Switch languages on the home page and game pages. Confirm saved language,
   RTL/LTR direction, and updates between open tabs.
 - Check desktop/mobile layouts, keyboard navigation, and light/dark/system
@@ -325,3 +334,8 @@ The manual acceptance checks are:
 - 2026-12-12T15:21:13Z - Addressed independent review: reject normalized external
   redirects, group IPv6 attempt budgets, tolerate issuing-clock skew, provide
   native form error pages, preserve return fragments, and isolate login imports.
+
+- 2026-12-12T19:13:52Z - Added optional boolean `demo` manifest flag, shared
+  bilingual `.demo-badge` / `demoBadge` indicator, demo card styling, automatic
+  bottom-of-list ordering for demo games in the library, and checker validation
+  for `demo`.

@@ -19,9 +19,10 @@ Starting a new round returns to setup with the previous selections.
 
 ## Code and state
 
-`manifest.mjs` supplies the playable demo's library copy. `index.html` and
-`style.css` provide the shared header and appearance controls and the Quiz
-interface. `strings.mjs` holds the Arabic/German labels and question sets.
+`manifest.mjs` supplies the playable demo's library copy and sets `demo: true`
+so the library marks the card as a demo and places it at the bottom of the
+games list. `index.html` and `style.css` provide the shared header, appearance
+controls, demo badge beside the title, and the Quiz interface. `strings.mjs` holds the Arabic/German labels and question sets.
 `app.mjs` keeps the shuffled questions, turn, selected answer, and points in
 memory. It uses the shared language preference to translate the current screen in
 place. Reloading resets gameplay. Quiz has no save key or synchronization
@@ -52,3 +53,6 @@ channel.
 - 2026-12-11T22:31:26Z - Replaced the Quiz placeholder with a bilingual local
   demo for two to four players with age-group questions, feedback, scores,
   and results.
+
+- 2026-12-12T19:13:52Z - Marked the manifest with `demo: true`, cleaned up the
+  category label, and added the shared bilingual demo badge to the game heading.

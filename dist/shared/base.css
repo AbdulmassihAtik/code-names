@@ -75,6 +75,9 @@ main{padding:13px 7px 20px}
 [data-theme="dark"] :is(button,a,summary):focus-visible,[data-theme="dark"] .theme-picker:focus-within{outline-color:var(--focus)}
 .nav-btn.language{font-family:system-ui,Arabic,sans-serif;}
 .library-link{text-decoration:none;}
+.demo-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;border:1px solid #d49b3a;background:#fff4dc;color:#7a4b00;font-size:.78rem;font-weight:750;line-height:1.4;letter-spacing:.01em;white-space:nowrap}
+[data-theme="dark"] .demo-badge{border-color:#9b732e;background:#3a2c16;color:#ffd88a}
+@media(forced-colors:active){.demo-badge{border-color:CanvasText}}
 :lang(de) body{font-family:system-ui,Arial,sans-serif;}
 @media (max-width:740px){
 .top-inner{flex-wrap:wrap; padding-block:6px; gap:6px;}

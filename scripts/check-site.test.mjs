@@ -67,6 +67,7 @@ test('structural checker accepts the site and rejects reported regressions', asy
       ['artwork directory', replace(manifest, "new URL('./cover.svg'", "new URL('./'"), /Expected a file/],
       ['invalid artwork URL', replace(manifest, "new URL('./cover.svg', import.meta.url).href", "'./cover.svg'"), /Invalid artwork URL for codenames/],
       ['unknown detail icon', replace(manifest, '"icon":"teams"', '"icon":"teamz"'), /Unknown detail icon/],
+      ['invalid demo flag', replace('dist/games/memory/manifest.mjs', 'demo: true', 'demo: "yes"'), /Invalid demo flag for memory/],
       ['manifest ID differs from folder', replace('dist/games/memory/manifest.mjs', 'id: "memory"', 'id: "quiz"'), /folder's default manifest/],
       ['catalog clones manifest', replace('dist/catalog.mjs', '[codenames, memory, quiz, ticTacToe]', '[codenames, {...memory}, quiz, ticTacToe]'), /folder's default manifest/],
       ['global storage clearing', append(memory, 'localStorage.clear();'), /saved data/],

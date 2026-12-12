@@ -8,5 +8,6 @@ export const labels = {
   language: ["تغيير اللغة إلى الألمانية","Sprache auf Arabisch umstellen"],
   nextLanguage: ["Deutsch","العربية"],
   placeholder: ["صفحة تجريبية","Platzhalter"],
-  placeholderPageTitle: ["{game} · صفحة تجريبية","{game} · Platzhalter"]
+  placeholderPageTitle: ["{game} · صفحة تجريبية","{game} · Platzhalter"],
+  demoBadge: ["نسخة تجريبية","Demo"]
 };

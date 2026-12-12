@@ -31,9 +31,11 @@ synchronization channel. The shared helpers manage the website's language and
 appearance preferences. Switching language updates the metadata, controls,
 scores, status, and card labels in place while preserving play and focus.
 
-`manifest.mjs` owns the bilingual library copy, `strings.mjs` owns the
-game's Arabic and German strings, and `memory.css` styles the responsive
-board and controls. Hidden cards have numbered accessible names. Revealed
+`manifest.mjs` owns the bilingual library copy and sets `demo: true` so the
+library marks the card as a demo and places it at the bottom of the games list.
+The game page also shows the shared bilingual demo badge beside the heading.
+`strings.mjs` owns the game's Arabic and German strings, and `memory.css` styles
+the responsive board and controls. Hidden cards have numbered accessible names. Revealed
 cards also announce the picture, and matched cards leave the keyboard tab
 order. The turn, mismatch, and result messages use a live status region.
 
@@ -59,3 +61,6 @@ order. The turn, mismatch, and result messages use a live status region.
 
 - 2026-12-11T22:34:53Z - Replaced the placeholder with a bilingual pass-and-play
   matching demo for two to four players, with age-based decks and round scoring.
+
+- 2026-12-12T19:13:52Z - Marked the manifest with `demo: true` and added the
+  shared bilingual demo badge to the game page heading.

@@ -28,7 +28,9 @@ and whose turn it is. Columns follow the document's reading direction.
 
 `app.mjs` owns the round and interface updates. `strings.mjs` owns game labels,
 `style.css` owns the responsive board, and `manifest.mjs` supplies bilingual
-catalog copy and the page description.
+catalog copy, the page description, and `demo: true` so the library marks the
+card as a demo and places it at the bottom of the games list. The game page
+displays the shared bilingual demo badge beside its heading.
 
 ## Acceptance checks
 
@@ -53,3 +55,6 @@ catalog copy and the page description.
 - 2026-12-11T22:31:02Z - Replaced the placeholder with a bilingual local demo
   for two to four people, with rotating teammates, classic wins and draws,
   and in-memory rounds.
+
+- 2026-12-12T19:13:52Z - Marked the manifest with `demo: true` and added the
+  shared bilingual demo badge to the game page heading.

@@ -5,11 +5,22 @@ import {games} from './catalog.mjs';
 
 const list = document.getElementById('games');
 const template = document.getElementById('game-card-template');
-const cards = games.map(game => {
+const orderedGames = [
+  ...games.filter(game => !game.demo),
+  ...games.filter(game => game.demo)
+];
+const cards = orderedGames.map(game => {
   const item = template.content.firstElementChild.cloneNode(true);
+  const article = item.querySelector('article');
   const heading = item.querySelector('h3');
   heading.id = game.id + '-title';
-  item.querySelector('article').setAttribute('aria-labelledby', heading.id);
+  article.setAttribute('aria-labelledby', heading.id);
+  if (game.demo) {
+    article.classList.add('is-demo');
+    article.dataset.demo = 'true';
+  } else {
+    item.querySelector('.demo-badge')?.remove();
+  }
   item.querySelector('.play-game').href = './games/' + game.id + '/';
   const details = (game.details ?? []).map(detail => {
     const tag = document.createElement('li');

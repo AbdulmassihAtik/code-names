@@ -10,6 +10,8 @@ export const labels = {
   board: ["اللوحة {n}","Spielbrett {n}"],
   select: ["اختيار اللوحة","Spielbrett wählen"],
   words: ["لوحة الكلمات","Wortkarten"],
+  controls: ['إدارة الجولة','Zur Runde'],
+  backToBoard: ['العودة إلى اللوحة','Zum Spielbrett'],
   teams: ["نتائج الفرق","Teamstände"],
   key: ["مفتاح القادة","Geheimschlüssel"],
   keyTitle: ["مفتاح القادة · اللوحة {n}","Geheimschlüssel · Spielbrett {n}"],

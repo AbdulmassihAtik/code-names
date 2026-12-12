@@ -9,3 +9,8 @@
 [data-theme="dark"] .placeholder-page .primary{color:var(--on-action)}
 @media(max-width:740px){.placeholder-main{padding:38px 20px 26px}.placeholder-intro{margin-bottom:36px}}
 @media(max-width:470px){.placeholder-page .top-inner{padding-inline:16px;gap:10px}.placeholder-page .nav-actions{margin-inline-start:0}.placeholder-page .brand{white-space:normal;min-width:0}.placeholder-main{padding-inline:16px}.placeholder-page .primary{width:100%}}
+.placeholder-main{text-align:center}
+.placeholder-intro{margin:28px auto;padding:32px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.placeholder-description{margin:auto}
+[data-design=arcade] .placeholder-intro{box-shadow:5px 5px var(--line)}
+[data-design=index] .placeholder-intro{border-width:1px 0;background:none}

@@ -35,13 +35,11 @@ if (new URLSearchParams(location.search).get('view') === 'display') {
   </div>
 </header>
 <main class="library-main">
-  <section class="library-intro" aria-labelledby="library-heading">
-    <p class="library-eyebrow" data-t="libraryEyebrow">وقت اللعب معًا</p>
-    <h1 id="library-heading" data-t="libraryHeading">لعبة تجمعنا.</h1>
-    <p class="library-lead" data-t="libraryIntro">اجمع الأصدقاء، اختر لعبتك، ودع التحدّي يبدأ.</p>
-  </section>
+  <div class="library-intro">
+    <h1 id="games-heading" data-t="allGames">كل الألعاب</h1>
+    <label id="design"></label>
+  </div>
   <section aria-labelledby="games-heading">
-    <h2 class="games-heading" id="games-heading" data-t="allGames">كل الألعاب</h2>
     <ul class="game-list" id="games"></ul>
     <noscript><p>فعّل جافاسكربت لعرض قائمة الألعاب. · Aktiviere JavaScript, um die Spieleliste zu sehen.</p><a href="./games/codenames/">الأسماء الحركية · Codenames</a></noscript>
     <template id="game-card-template">
@@ -50,7 +48,7 @@ if (new URLSearchParams(location.search).get('view') === 'display') {
           <div class="game-art" aria-hidden="true"><span class="generic-game-icon" data-i="grid"></span></div>
           <div class="game-info">
             <p class="game-category"></p>
-            <h3></h3>
+            <h2></h2>
             <p class="game-description"></p>
             <ul class="game-details"></ul>
             <a class="primary play-game"></a>

@@ -1,3 +1,4 @@
+import {initDesign} from '../../shared/design.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
 import {boards} from './boards.mjs';
 import {teams,icons,fresh,view,reduce,restore} from './game.mjs';
@@ -5,6 +6,7 @@ import {translator} from './strings.mjs';
 import {icon} from './icons.mjs';
 
 const $=id=>document.getElementById(id);
+const design=initDesign();
 const viewer=new URL(location.href).searchParams.get('view')==='display';
 const storageKey='asmaa.plus.game.v2';
 const langKey=languageKey;
@@ -116,6 +118,7 @@ function setLanguage(value){
 }
 function localize(){
   localizeDocument(language,t);
+  design(t);
   document.title=t('pageTitle');document.querySelector('meta[name="description"]').content=t('description');
 }
 function render(){
@@ -127,7 +130,7 @@ function render(){
   const format=b.size+' × '+b.size;
   $('turn').innerHTML='<bdi dir="ltr">'+format+'</bdi> · '+(v.done?t('finished'):t('turn',{n:v.turn,max:b.limit}));
   $('total').textContent=t('revealed',{n:v.cards.size,max:b.cards.length});
-  $('tabs').innerHTML=boards.map((item,i)=>'<button class="tab" aria-label="'+t('board',{n:i+1})+' · '+item.size+' × '+item.size+'" aria-pressed="'+(i===index)+'" data-board="'+i+'">'+(i+1)+'</button>').join('');
+  $('tabs').innerHTML=boards.map((item,i)=>'<button class="tab" aria-label="'+t('board',{n:i+1})+' · '+item.size+' × '+item.size+'" aria-pressed="'+(i===index)+'" data-board="'+i+'">'+(i+1)+'<small>'+item.size+'×'+item.size+'</small></button>').join('');
   const fragment=document.createDocumentFragment();
   for(const [id,entry] of b.cards.entries()){
     const role=entry.role,shown=v.cards.has(id),card=document.createElement('button');
@@ -181,7 +184,7 @@ $('help').onclick=()=>{
   const b=boards[state.active],vars={target:b.target,neutral:b.cards.filter(c=>c.role==='N').length,max:b.limit};
   openModal({title:t('help'),mark:'help',body:'<ul>'+['rule1','rule2','rule3','rule4','rule5'].map(k=>'<li>'+t(k,vars)+'</li>').join('')+'</ul>'+(viewer?'':'<p>'+t('projectInfo')+'</p>')});
 };
-$('project').onclick=()=>{const url=new URL(location.href);url.searchParams.set('view','display');const w=window.open(url.href,'asmaa_plus_projector');if(w)w.focus();else message(t('popups'));};
+$('project').onclick=()=>{const url=new URL(location.href);url.hash='';url.searchParams.set('view','display');const w=window.open(url.href,'asmaa_plus_projector');if(w)w.focus();else message(t('popups'));};
 $('full').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{message(t('fullError'));}};
 if(!document.documentElement.requestFullscreen)$('full').remove();
 localize();render();

@@ -35,7 +35,7 @@ dist/
   access/
     index.html, access.css, access.mjs, strings.mjs
   shared/
-    base.css, theme.js, i18n.mjs, strings.mjs, icons.mjs
+    base.css, theme.js, design.mjs, i18n.mjs, strings.mjs, icons.mjs
     placeholder.mjs, placeholder.css
     fonts, font license, site icon
   games/<id>/
@@ -146,6 +146,18 @@ shared labels. `initPage({labels, onLanguageChange})` handles the language
 button, cross-tab preference updates, and initial localization for simple pages.
 Games with additional language-change effects can use the lower-level helpers
 and handle their own rendering or dialog lifecycle.
+
+Layout direction and reading direction are separate. Navigation, catalog order,
+artwork and controls stay in place when switching languages. Text follows the
+language's direction, including inside direction-stable layout containers.
+
+Protected pages use `shared/design.mjs` with a localized three-stop range input.
+Studio (default) features playable games above previews, Arcade uses equal tiles,
+and Index uses compact rows. The design key `asmaa.plus.design` stores `studio`,
+`arcade` or `index` independently of appearance and game saves. Changes sync across
+tabs and still work in memory when storage is unavailable. A manifest's optional
+bilingual `preview` teaser marks an unplayable entry; library actions then say
+Preview instead of Play. Remove it when the game becomes playable.
 
 The language key remains `asmaa.plus.language`. Appearance remains
 `asmaa.appearance.v1`, with system, light, and dark options. Pages using
@@ -325,3 +337,5 @@ The manual acceptance checks are:
 - 2026-12-12T15:21:13Z - Addressed independent review: reject normalized external
   redirects, group IPv6 attempt budgets, tolerate issuing-clock skew, provide
   native form error pages, preserve return fragments, and isolate login imports.
+
+- 2026-12-12T23:27:06Z - Added three synchronized library designs, preview cards and stable bilingual navigation.

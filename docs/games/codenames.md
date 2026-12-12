@@ -73,6 +73,15 @@ and BroadcastChannel; the display cannot perform host actions and hides the
    library and back. Check `/?view=display` and `/index.html?view=display`
    still reach the player display with query parameters and hash preserved.
 
+## Layout and controls
+
+Studio puts scores and round actions on the right on wide screens; Arcade puts
+those panels on the left. Index places scores above the board and round actions
+below. Narrow screens stack the panels and provide links between the board and
+round controls. Board tabs show dimensions. Changing language keeps the board,
+tabs and scores in the same order. The player display follows the saved design
+without showing the host slider. Switching designs never changes match state.
+
 ## Planned behavior
 
 A friend can host an independent match using the Cloudflare URL while the owner's computer is off. Later, for shared rooms, a phone can host while a separate laptop spectates. Reloading either device restores the same room. Duplicate submissions have a single effect, spectators cannot reveal tiles, and spectator responses contain no unrevealed roles.
@@ -83,3 +92,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
   SPEC.md without changing gameplay. Added its code map and documented the
   existing save/display compatibility contracts. Earlier shared history
   remains in the global specification.
+
+- 2026-12-12T23:27:06Z - Documented host layouts, stable board controls and mobile round navigation.

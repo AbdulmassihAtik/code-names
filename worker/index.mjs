@@ -10,7 +10,9 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/the-floor/')) return env.ASSETS.fetch(request);
     if (!['GET', 'POST'].includes(request.method)) return json({error: 'method'}, 405);
-    if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) return json({error: 'origin'}, 403);
+    const upgrade = request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
+    if ((request.method === 'POST' || upgrade) && request.headers.get('Origin') !== url.origin) return json({error: 'origin'}, 403);
+    if (upgrade && request.method !== 'GET') return json({error: 'method'}, 405);
     if (!env.FLOOR_ROOMS) return json({error: 'unavailable'}, 503);
     if (url.pathname === prefix && request.method === 'POST') {
       const room = crypto.randomUUID();

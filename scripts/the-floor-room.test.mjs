@@ -10,21 +10,36 @@ const origin = 'https://example.test';
 const token = 'test-controller-capability';
 function fixture() {
   const data = new Map(); let queue = Promise.resolve();
+  const sockets = [];
+  const makeSocket = () => {
+    const ws = {
+      sent: [], closed: null,
+      send(message) { this.sent.push(message); },
+      close(code, reason) { this.closed = {code, reason}; }
+    };
+    sockets.push(ws);
+    return ws;
+  };
   const storage = {
     get: async key => structuredClone(data.get(key)),
     put: async (key, value) => { data.set(key, structuredClone(value)); },
     setAlarm: async value => { data.set('alarm', value); },
     deleteAll: async () => { data.clear(); }
   };
-  const room = new FloorRoom({storage, blockConcurrencyWhile(fn) {
-    const result = queue.then(fn); queue = result.catch(() => {}); return result;
-  }});
+  const room = new FloorRoom({
+    storage,
+    getWebSockets: () => sockets.filter(ws => !ws.closed),
+    acceptWebSocket: ws => sockets.push(ws),
+    blockConcurrencyWhile(fn) {
+      const result = queue.then(fn); queue = result.catch(() => {}); return result;
+    }
+  });
   const get = () => room.fetch(new Request(origin + '/api/the-floor/rooms/id'));
   const post = (body, capability = token) => room.fetch(new Request(origin + '/api/the-floor/rooms/id', {
     method: 'POST', headers: {Authorization: 'Bearer ' + capability}, body: JSON.stringify(body)
   }));
   const initialize = () => room.fetch(new Request(origin + '/initialize', {method: 'POST', body: JSON.stringify({token})}));
-  return {data, room, get, post, initialize};
+  return {data, room, sockets, makeSocket, get, post, initialize};
 }
 const prepare = {action: 'prepare', revision: 0, names: ['Phone', 'Tablet'], seconds: 45};
 
@@ -95,10 +110,50 @@ test('router enforces same-origin writes, isolates API paths, and falls back to 
   assert.equal(await (await worker.fetch(new Request(origin + '/games/the-floor/'), env)).text(), 'asset');
   assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms', {method: 'POST'}), env)).status, 403);
   assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms', {method: 'POST', headers: {Origin: 'https://evil.test'}}), env)).status, 403);
+  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms/11111111-1111-1111-1111-111111111111', {
+    headers: {Upgrade: 'websocket', Origin: 'https://evil.test'}
+  }), env)).status, 403);
+  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms/11111111-1111-1111-1111-111111111111', {
+    method: 'POST', headers: {Upgrade: 'websocket', Origin: origin}
+  }), env)).status, 405);
   assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms', {method: 'DELETE'}), env)).status, 405);
   assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms/not-a-room'), env)).status, 404);
   assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/initialize'), env)).status, 404);
   assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms'), {})).status, 503);
+});
+test('WebSocket commands verify capability, broadcast to peers, handle conflicts, and close on expiry', async () => {
+  const f = fixture(); await f.initialize();
+  const controller = f.makeSocket(), display = f.makeSocket();
+  f.room.webSocketMessage(controller, 'ping');
+  assert.deepEqual(controller.sent.pop(), 'pong');
+  await f.room.webSocketMessage(display, JSON.stringify({type: 'sync', id: 1}));
+  const synced = JSON.parse(display.sent.pop());
+  assert.equal(synced.type, 'state'); assert.equal(synced.id, 1); assert.equal(synced.revision, 0);
+  assert.equal(JSON.stringify(synced).includes(token), false);
+  await f.room.webSocketMessage(display, JSON.stringify({type: 'command', id: 2, ...prepare}));
+  const denied = JSON.parse(display.sent.pop());
+  assert.equal(denied.type, 'ack'); assert.equal(denied.status, 403);
+  assert.equal(controller.sent.length, 0);
+  await f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 3, token, ...prepare}));
+  const ack = JSON.parse(controller.sent.pop());
+  const push = JSON.parse(display.sent.pop());
+  assert.equal(ack.type, 'ack'); assert.equal(ack.id, 3); assert.equal(ack.status, 200); assert.equal(ack.revision, 1);
+  assert.equal(push.type, 'state'); assert.equal(push.revision, 1); assert.equal(push.state.status, 'ready');
+  await f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 4, token, action: 'resume', revision: 1}));
+  controller.sent.pop(); display.sent.pop();
+  await Promise.all([
+    f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 5, token, action: 'correct', revision: 2})),
+    f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 6, token, action: 'correct', revision: 2}))
+  ]);
+  const [first, second] = controller.sent.splice(0).map(m => JSON.parse(m));
+  assert.deepEqual([first.status, second.status], [200, 409]);
+  assert.equal(display.sent.length, 1);
+  assert.equal(JSON.parse(display.sent.pop()).revision, 3);
+  await f.room.webSocketMessage(controller, 'x'.repeat(2500));
+  assert.equal(JSON.parse(controller.sent.pop()).status, 400);
+  await f.room.alarm();
+  assert.equal(controller.closed?.code, 4004); assert.equal(display.closed?.code, 4004);
+  assert.equal(f.data.size, 0);
 });
 test('wrangler config binds FLOOR_ROOMS for both production and preview deployments', () => {
   const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));

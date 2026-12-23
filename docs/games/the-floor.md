@@ -76,26 +76,40 @@ Multiple displays can read one room. Room links expire 24 hours after creation.
 Return to local mode to create a fresh room after expiry. Room creation failure
 leaves the local game available. Device language and theme remain independent.
 
-`worker/floor-room.mjs` stores the authoritative state in a Durable Object.
-GET returns `state`, `revision`, `serverNow`, and `expires`; POST requires the
-controller's Bearer capability, the last observed revision, and either
-`prepare` with names/seconds or `correct`, `pass`, `pause`, or `resume`.
-The server validates input, shuffles its deck, applies transitions using server
-time, and serializes requests including storage I/O. It never trusts a client
-deadline or full state. A stale revision returns 409 and the latest snapshot;
-the client updates the view and does not replay the command. Expiry is derived
-in both clients and persisted by the server on the next request.
+`worker/floor-room.mjs` stores the authoritative state in a Durable Object and
+uses the Cloudflare WebSocket Hibernation API to push updates to connected
+controllers and displays immediately. Connecting over WebSocket delivers the
+current snapshot (`state`, `revision`, `serverNow`, `expires`) immediately and
+never carries the controller capability in the URL; commands over WebSocket
+include the controller capability in the message payload alongside the last
+observed revision and either `prepare` with names/seconds or `correct`, `pass`,
+`pause`, or `resume`. Equivalent `GET` and `POST` HTTP endpoints remain
+supported (with Bearer authorization on `POST`). The server validates input,
+shuffles its deck, applies transitions using server time, serializes requests
+including storage I/O, and broadcasts state changes to all other sockets in the
+room. It never trusts a client deadline or full state. A stale revision returns
+409 and the latest snapshot; the client updates the view and does not replay the
+command. Expiry is derived in both clients and persisted by the server on the
+next interaction.
 
-Clients poll every 500 ms after each response, backing off to 1.5 seconds after
-failure, with a four-second request timeout. Timers interpolate with a monotonic
-client clock calibrated to server timestamps and half the request round-trip;
+Clients keep a single WebSocket open with a 10-second `ping`/`pong` heartbeat
+handled via Durable Object WebSocket auto-response (avoiding wakeups and
+continuous polling requests), reconnecting with capped backoff (`400 ms` to
+`2000 ms`) and on page wake/online events, with a four-second ack/pong timeout.
+Both screens preload the 24 flag SVGs so flag transitions render without image
+fetch delay. On remote judging actions (`correct`, `pass`, `pause`, `resume`),
+the controller applies an optimistic local preview immediately so the host can
+read the next flag and answer without waiting for the round-trip, then
+reconciles to the authoritative server ack (or rolls back on 409 conflict or
+disconnect). Timers interpolate with a monotonic client clock calibrated to
+server timestamps and half the round-trip on connect sync and command acks;
 different device wall clocks do not change game time. Commands take effect at
 server receipt, so network latency still affects live judging. Offline clients
 hide stale pictures/clocks and disable judging; they retry and load the latest
 snapshot on reconnect. A failed command is not automatically resent because
 the server may already have applied it. Clocks continue through disconnection
-or closure: pause before leaving. Expired/invalid room responses stop retries.
-One room cannot read or modify another room's state.
+or closure: pause before leaving. Expired/invalid room responses (`4004`/404,
+`4003`/403) stop retries. One room cannot read or modify another room's state.
 
 ## State and localization
 
@@ -165,3 +179,8 @@ Focused acceptance checks:
 - 2026-12-12T18:02:24Z - Added phone/tablet rooms with read-only presentation
   links, server-authoritative timing, controller capabilities, refresh and
   disconnect recovery, compact phone controls, and room regression tests.
+
+- 2026-12-23T14:28:08Z - Switched remote room sync from 500 ms HTTP polling to
+  Durable Object Hibernation WebSockets with auto-response `ping`/`pong`,
+  added flag SVG preloading on both screens, and added controller optimistic UI
+  with server-ack reconciliation to reduce latency and Cloudflare usage.

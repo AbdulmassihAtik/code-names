@@ -88,11 +88,15 @@ deleted by an alarm. The Floor specification owns protocol and game rules.
 
 Room creation returns separate unguessable room and controller capabilities.
 Presentation links grant read access; state-changing commands require the
-controller capability in an Authorization header. POST requests require an
-exact same-origin Origin header. API responses are never cached, request bodies
-are bounded, and clients cannot replace authoritative state. This is a demo
-capability model, not site-wide authentication, player accounts, or hidden
-answer protection. There is no public room index or room search.
+controller capability (in an Authorization header for HTTP POST or in the
+message payload for WebSocket commands, never in the URL). POST requests and
+WebSocket upgrades require an exact same-origin Origin header. Rooms use
+Durable Object Hibernation WebSockets with edge auto-response heartbeats to push
+updates without continuous polling. API responses are never cached, request and
+WebSocket message bodies are bounded, and clients cannot replace authoritative
+state. This is a demo capability model, not site-wide authentication, player
+accounts, or hidden answer protection. There is no public room index or room
+search.
 
 Run `npx wrangler dev` for room development and `npx wrangler deploy --dry-run`
 to validate bindings and bundle changes. Test independent browser profiles to
@@ -297,3 +301,7 @@ The manual acceptance checks are:
 - 2026-12-23T13:27:36Z - Bound `FLOOR_ROOMS` under `previews.durable_objects`
   in `wrangler.jsonc` so Cloudflare Worker preview deployments expose the
   Durable Object binding instead of returning 503 on room creation.
+
+- 2026-12-23T14:28:08Z - Added same-origin WebSocket upgrades and Durable Object
+  Hibernation WebSocket room broadcasts with auto-response heartbeats to replace
+  continuous room polling.

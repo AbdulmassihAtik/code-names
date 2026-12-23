@@ -7,7 +7,13 @@ import {RoomConnection, roomFromLocation, createRoom, presentationURL} from './r
 const key = 'asmaa.game.the-floor.v1';
 const display = document.body.classList.contains('presentation');
 const $ = id => document.getElementById(id);
-let state = null, ownsControl = false, language, t, errorKey = null;
+const preloadedFlags = cards.map(card => {
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = card.image;
+  return image;
+});
+let state = null, optimisticState = null, ownsControl = false, language, t, errorKey = null;
 let remote = roomFromLocation(display), connection = null, releaseLocal = null, creatingRoom = false;
 const gameNow = () => connection ? connection.now() : Date.now();
 const canControl = () => ownsControl && (!remote || (connection?.healthy() && !connection.pending && !connection.stopped));
@@ -39,15 +45,21 @@ function publish(next) {
 }
 function act(action) {
   if (!canControl() || !state) return;
-  if (remote) { connection.command({action}); render(); return; }
+  if (remote) {
+    const preview = advance(state, action, gameNow());
+    if (connection.command({action})) optimisticState = preview;
+    render();
+    return;
+  }
   publish(advance(state, action, Date.now()));
 }
 function render() {
   if (!t) return;
   const now = gameNow();
   const disconnected = remote && !connection?.healthy();
+  const current = (!display && optimisticState) ? optimisticState : state;
   // Both screens derive expiry from the same deadline, even if a background tab is throttled.
-  const view = state ? advance(state, 'tick', now) : null;
+  const view = current ? advance(current, 'tick', now) : null;
   const times = view ? timeLeft(view, now) : [60000, 60000];
   const blocked = view?.status === 'running' && now < view.blockedUntil;
   const card = view ? cards[view.deck[view.cursor]] : null;
@@ -83,7 +95,7 @@ function render() {
   $('new-game').disabled = !canControl();
 }
 function connectRoom() {
-  state = null; ownsControl = !display;
+  state = null; optimisticState = null; ownsControl = !display;
   if (!remote.valid || (!display && !remote.token)) { ownsControl = false; showError('roomForbidden'); render(); return; }
   if (!display) {
     document.body.classList.add('room-controller');
@@ -91,13 +103,14 @@ function connectRoom() {
     $('presentation-link').href = url; $('room-link').value = url;
   }
   connection = new RoomConnection(remote, next => {
+    optimisticState = null;
     state = valid(next) ? next : null;
     if (!display && state && !$('one').value && !$('two').value) {
       $('one').value = state.names[0]; $('two').value = state.names[1];
     }
     render();
-  }, message => { showError(message); render(); });
-  connection.poll();
+  }, message => { if (message) optimisticState = null; showError(message); render(); });
+  connection.connect();
 }
 initPage({labels, onLanguageChange: (lang, translate) => {
   language = lang; t = translate; document.title = `${t('title')} · ${t(display ? 'displayHint' : 'control')}`;

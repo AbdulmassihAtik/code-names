@@ -80,7 +80,10 @@ access control. `/api/the-floor/rooms` creates a room, and a room-specific path
 reads or commands one. These API paths run the Worker before static assets via
 `assets.run_worker_first`. Other games and their saves remain independent.
 The `FLOOR_ROOMS` Durable Object binding and `floor-rooms-v1` SQLite migration
-provide persistent, serialized game state. Rooms expire after 24 hours and are
+provide persistent, serialized game state. Because Cloudflare Worker Previews do
+not inherit top-level Durable Object bindings, `wrangler.jsonc` also declares
+`FLOOR_ROOMS` under `previews.durable_objects.bindings` so branch previews get
+their own isolated room storage. Rooms expire after 24 hours and are
 deleted by an alarm. The Floor specification owns protocol and game rules.
 
 Room creation returns separate unguessable room and controller capabilities.
@@ -290,3 +293,7 @@ The manual acceptance checks are:
 - 2026-12-12T18:02:24Z - Added the optional Cloudflare room runtime, SQLite
   Durable Object binding/migration, controller capabilities, and independent
   browser-profile verification for cross-device The Floor presentation.
+
+- 2026-12-23T13:27:36Z - Bound `FLOOR_ROOMS` under `previews.durable_objects`
+  in `wrangler.jsonc` so Cloudflare Worker preview deployments expose the
+  Durable Object binding instead of returning 503 on room creation.

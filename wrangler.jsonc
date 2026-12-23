@@ -12,5 +12,9 @@
     "bindings": [{"name": "FLOOR_ROOMS", "class_name": "FloorRoom"}]
   },
   "migrations": [{"tag": "floor-rooms-v1", "new_sqlite_classes": ["FloorRoom"]}],
-  "previews": {}
+  "previews": {
+    "durable_objects": {
+      "bindings": [{"name": "FLOOR_ROOMS", "class_name": "FloorRoom"}]
+    }
+  }
 }

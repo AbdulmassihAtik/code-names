@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import worker from '../worker/index.mjs';
 import {FloorRoom} from '../worker/floor-room.mjs';
 import {cards} from '../dist/games/the-floor/deck.mjs';
@@ -98,4 +99,11 @@ test('router enforces same-origin writes, isolates API paths, and falls back to 
   assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms/not-a-room'), env)).status, 404);
   assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/initialize'), env)).status, 404);
   assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms'), {})).status, 503);
+});
+test('wrangler config binds FLOOR_ROOMS for both production and preview deployments', () => {
+  const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  const expected = [{name: 'FLOOR_ROOMS', class_name: 'FloorRoom'}];
+  assert.deepEqual(config.durable_objects?.bindings, expected);
+  assert.deepEqual(config.previews?.durable_objects?.bindings, expected);
+  assert.ok(config.migrations?.some(m => m.new_sqlite_classes?.includes('FloorRoom')));
 });

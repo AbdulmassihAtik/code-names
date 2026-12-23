@@ -1,5 +1,5 @@
 import {createGame, advance, shuffle} from '../dist/games/the-floor/engine.mjs';
-import {cardCount} from '../dist/games/the-floor/config.mjs';
+import {normalizeTopic, selectDeckIndices} from '../dist/games/the-floor/config.mjs';
 
 const lifetime = 24 * 60 * 60 * 1000;
 const UNLOADED = Symbol('unloaded');
@@ -90,7 +90,17 @@ export class FloorRoom {
         !body.names.every(n => typeof n === 'string' && n.trim() && n.length <= 32)) {
         return {status: 400, body: {error: 'setup'}, changed: false, expiredTick};
       }
-      nextState = createGame(body.names.map(n => n.trim()), body.seconds, shuffle(Array.from({length: cardCount}, (_, i) => i)));
+      const rawTopic = body.topic !== undefined
+        ? body.topic
+        : (body.category !== undefined || body.subcategories !== undefined || body.difficulty !== undefined)
+          ? {category: body.category, subcategories: body.subcategories, difficulty: body.difficulty}
+          : null;
+      const topic = normalizeTopic(rawTopic);
+      const indices = topic ? selectDeckIndices(topic) : [];
+      if (!topic || !indices.length) {
+        return {status: 400, body: {error: 'setup'}, changed: false, expiredTick};
+      }
+      nextState = createGame(body.names.map(n => n.trim()), body.seconds, shuffle(indices), topic);
     } else {
       if (!['correct', 'pass', 'pause', 'resume'].includes(body.action) || !room.state) {
         return {status: 400, body: {error: 'action'}, changed: false, expiredTick};

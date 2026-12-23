@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import worker from '../worker/index.mjs';
 import {FloorRoom} from '../worker/floor-room.mjs';
 import {cards} from '../dist/games/the-floor/deck.mjs';
-import {cardCount} from '../dist/games/the-floor/config.mjs';
+import {cardCount, defaultTopic, selectDeckIndices} from '../dist/games/the-floor/config.mjs';
 
 const origin = 'https://example.test';
 const token = 'test-controller-capability';
@@ -62,24 +62,45 @@ test('presentation and incorrect capabilities cannot prepare or change the game'
   for (const secret of ['', 'wrong']) assert.equal((await f.post(prepare, secret)).status, 403);
   assert.equal((await (await f.get()).json()).revision, 0);
 });
-test('server validates names, duration, actions, and bounded request size', async () => {
+test('server validates names, duration, topic filters, actions, and bounded request size', async () => {
   const f = fixture(); await f.initialize();
-  for (const body of [null, {...prepare, names: ['a']}, {...prepare, names: ['a', ' ']},
-    {...prepare, names: ['a'.repeat(33), 'b']}, {...prepare, seconds: 120}, {...prepare, action: 'replaceState'}]) {
+  for (const body of [
+    null,
+    {...prepare, names: ['a']},
+    {...prepare, names: ['a', ' ']},
+    {...prepare, names: ['a'.repeat(33), 'b']},
+    {...prepare, seconds: 120},
+    {...prepare, topic: {category: 'unknown', subcategories: ['europe'], difficulty: 2}},
+    {...prepare, topic: {category: 'flags', subcategories: [], difficulty: 2}},
+    {...prepare, topic: {category: 'flags', subcategories: ['cars'], difficulty: 2}},
+    {...prepare, topic: {category: 'brands', subcategories: ['cars'], difficulty: 9}},
+    {...prepare, action: 'replaceState'}
+  ]) {
     assert.ok([400, 409].includes((await f.post(body)).status));
   }
   assert.equal((await f.post({...prepare, padding: 'x'.repeat(3000)})).status, 400);
 });
-test('commands use server time and cannot replace state; stale/concurrent commands apply once', async () => {
+test('commands use server time, filter decks by category/subcategories/difficulty, and apply once', async () => {
   const f = fixture(); await f.initialize();
-  let packet = await (await f.post({...prepare, state: {winner: 1}})).json();
-  assert.equal(packet.state.status, 'ready'); assert.equal(packet.state.deck.length, cardCount);
+  const topic = {category: 'brands', subcategories: ['cars', 'tech'], difficulty: 3};
+  const expected = new Set(selectDeckIndices(topic));
+  let packet = await (await f.post({...prepare, topic, state: {winner: 1}})).json();
+  assert.equal(packet.state.status, 'ready');
+  assert.deepEqual(packet.state.topic, topic);
+  assert.equal(packet.state.deck.length, expected.size);
+  assert.ok(packet.state.deck.every(i => expected.has(i)));
   packet = await (await f.post({action: 'resume', revision: packet.revision, now: -100000})).json();
   assert.ok(Math.abs(packet.state.deadline - packet.serverNow - 45000) < 1000);
   const responses = await Promise.all([f.post({action: 'correct', revision: 2}), f.post({action: 'correct', revision: 2})]);
   assert.deepEqual(responses.map(r => r.status), [200, 409]);
   packet = await (await f.get()).json();
   assert.equal(packet.state.active, 1); assert.equal(packet.state.cursor, 1); assert.equal(packet.revision, 3);
+});
+test('prepare without explicit topic falls back to defaultTopic', async () => {
+  const f = fixture(); await f.initialize();
+  const packet = await (await f.post(prepare)).json();
+  assert.deepEqual(packet.state.topic, defaultTopic);
+  assert.equal(packet.state.deck.length, selectDeckIndices(defaultTopic).length);
 });
 test('pass and pause remain authoritative across room instance recreation', async () => {
   const f = fixture(); await f.initialize(); await f.post(prepare);
@@ -142,11 +163,14 @@ test('WebSocket commands verify capability, broadcast to peers, handle conflicts
   const denied = JSON.parse(display.sent.pop());
   assert.equal(denied.type, 'ack'); assert.equal(denied.status, 403);
   assert.equal(controller.sent.length, 0);
-  await f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 3, token, ...prepare}));
+  const wsTopic = {category: 'maps', subcategories: ['europe'], difficulty: 4};
+  await f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 3, token, ...prepare, topic: wsTopic}));
   const ack = JSON.parse(controller.sent.pop());
   const push = JSON.parse(display.sent.pop());
   assert.equal(ack.type, 'ack'); assert.equal(ack.id, 3); assert.equal(ack.status, 200); assert.equal(ack.revision, 1);
   assert.equal(push.type, 'state'); assert.equal(push.revision, 1); assert.equal(push.state.status, 'ready');
+  assert.deepEqual(push.state.topic, wsTopic);
+  assert.equal(push.state.deck.length, selectDeckIndices(wsTopic).length);
   await f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 4, token, action: 'resume', revision: 1}));
   controller.sent.pop(); display.sent.pop();
   await Promise.all([

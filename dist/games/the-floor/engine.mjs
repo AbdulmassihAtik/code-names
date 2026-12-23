@@ -1,6 +1,6 @@
-export function createGame(names, seconds, deck) {
+export function createGame(names, seconds, deck, topic = null) {
   return {version: 1, names, remaining: [seconds * 1000, seconds * 1000], active: 0,
-    status: 'ready', deadline: null, blockedUntil: 0, penaltyLeft: 0, deck, cursor: 0, winner: null};
+    status: 'ready', deadline: null, blockedUntil: 0, penaltyLeft: 0, deck, cursor: 0, winner: null, topic};
 }
 export function timeLeft(state, now) {
   const times = [...state.remaining];

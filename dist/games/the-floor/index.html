@@ -32,7 +32,7 @@
 <main>
 <div class="intro">
 <div>
-<p class="eyebrow" data-t="demo">نسخة تجريبية · مواجهة الأعلام</p>
+<p class="eyebrow" data-t="demo">نسخة تجريبية · مواجهة الصور</p>
 <h1 data-t="title">ذا فلور</h1>
 </div>
 <div>
@@ -55,7 +55,7 @@
 <div class="workspace">
 <section class="arena" aria-label="The Floor">
 <div class="arena-top">
-<span data-t="flags">أعلام العالم</span>
+<span id="topic-label"></span>
 <span id="round" dir="ltr">
 </span>
 </div>
@@ -106,14 +106,29 @@
 <option value="60" data-t="seconds60">٦٠ ثانية</option>
 <option value="45" data-t="seconds45">٤٥ ثانية</option>
 </select>
+<label for="category" data-t="category">الفئة</label>
+<select id="category"></select>
+<div class="setup-group" role="group" aria-labelledby="subcategories-label">
+<div class="setup-group-head">
+<span id="subcategories-label" class="group-label" data-t="subcategories">الفئات الفرعية</span>
+<button id="select-all-subs" class="text-btn" type="button" data-t="selectAll">تحديد الكل</button>
+</div>
+<div id="subcategories" class="chip-grid"></div>
+</div>
+<div class="setup-group" role="group" aria-labelledby="difficulty-label">
+<span id="difficulty-label" class="group-label" data-t="difficulty">مستوى الصعوبة</span>
+<div id="difficulty" class="difficulty-bar" role="radiogroup" aria-labelledby="difficulty-label"></div>
+<p id="difficulty-note" class="muted difficulty-note"></p>
+</div>
+<p id="pool-summary" class="pool-summary" role="status"></p>
 <button id="new-game" type="submit" data-t="newGame" disabled>تجهيز مواجهة جديدة</button>
 </form>
 </aside>
 </div>
 <details>
 <summary data-t="rulesTitle">طريقة اللعب</summary>
-<p data-t="rules">يبدأ اللاعب الأول. لكل لاعب وقته الخاص؛ ينقص وقت صاحب الدور فقط. الإجابة الصحيحة تنقل الدور وتظهر علماً جديداً. الخطأ لا يغيّر شيئاً والوقت يستمر. التجاوز يبقي الدور نفسه ويخفي الصورة التالية ٣ ثوانٍ بينما يستمر الوقت. من ينفد وقته يخسر. المقدّم وحده يحكم الإجابات.</p>
-<p data-t="scope">عرض تجريبي مستقل مستوحى من البرنامج: ٢٤ علماً تتكرر بعد انتهاء المجموعة، دون خريطة أراضٍ أو لعب عبر الشبكة.</p>
+<p data-t="rules"></p>
+<p data-t="scope"></p>
 </details>
 </main>
 <script type="module" src="./app.mjs">

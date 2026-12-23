@@ -8,18 +8,46 @@ Controller: `/games/the-floor/`. Presentation: `/games/the-floor/display.html`.
 
 An independent demo inspired by The Floor's timed identification duel. Two
 players identify pictures aloud; a third person controls and judges the game.
-There is no speech recognition. The demo supplies 24 locally drawn SVG country
-flags, with Arabic and German answers. These are identification illustrations,
-not photographs or official production assets. Some proportions are normalized
-for the display. Brands, more categories, territory ownership, a tournament
-board and sound cues are not implemented. Remote-device rooms are available
-through the Cloudflare Worker in addition to the original local mode.
+There is no speech recognition. The demo supplies local SVG identification cards
+across five categories (**Flags**, **Maps**, **Brands**, **Landmarks**, and
+**Symbols & Signs**), each divided into selectable subcategories, with Arabic
+and German answers. Cards use anonymous numeric filenames (`cards/001.svg`, etc.)
+without embedded metadata tags so filenames and accessible labels never reveal
+answers. These are identification illustrations, not photographs or official
+production assets. Territory ownership, a tournament board, and sound cues are
+not implemented. Remote-device rooms are available through the Cloudflare Worker
+in addition to the original local mode.
+
+## Categories, subcategories, and difficulty
+
+- **Categories and multi-select subcategories**:
+  - **Flags**: Europe, Asia, Africa, Americas, Oceania.
+  - **Maps**: Europe, Asia & Oceania, Africa, Americas (country outlines
+    highlighted against subtle neighboring landmass context).
+  - **Brands**: Cars, Technology & Apps, Fashion & Sports, Food & Everyday
+    (wordless brand emblems/marks so text does not reveal the answer).
+  - **Landmarks**: Europe, Middle East & Africa, Asia & Oceania, Americas.
+  - **Symbols & Signs**: Traffic Signs, Currencies, Science & Hazard, Music &
+    Culture.
+- **Smooth 5-level difficulty (plus All)**:
+  - Levels `1` (Very easy) through `5` (Expert), plus `all` (mixed pool).
+  - Each card stores an inclusive difficulty span `[minLevel, maxLevel]` within
+    `1..5` calibrated to everyday familiarity (household items span `[1, 2]`,
+    widely known staples `[1, 3]` or `[2, 3]`, general knowledge `[2, 4]`,
+    harder items `[3, 5]`, and deep cuts `[4, 5]` or `[5, 5]`).
+  - A card belongs to level `L` whenever `minLevel <= L <= maxLevel`. Adjacent
+    levels overlap smoothly while Level 1 and Level 5 stay disjoint, keeping
+    even narrow single-subcategory pools playable at every difficulty.
+  - The setup form shows a live matching card count and prevents preparing an
+    empty deck when no subcategories are checked.
 
 ## Rules
 
-- The controller enters two names (up to 32 characters) and selects 45 or 60
-  seconds per player. Preparing a duel shuffles the deck and waits for Start.
-  Player 1 starts. Setup edits apply only when preparing the next duel.
+- The controller enters two names (up to 32 characters), chooses 45 or 60
+  seconds per player, selects a category, one or more subcategories, and a
+  difficulty level (`1`–`5` or `all`). Preparing a duel filters and shuffles the
+  matching deck and waits for Start. Player 1 starts. Setup edits apply only
+  when preparing the next duel.
 - Only the active player's clock runs. Correct moves to the next picture and
   switches players immediately. Wrong guesses need no action: the player can
   keep guessing while their clock runs.
@@ -30,8 +58,9 @@ through the Cloudflare Worker in addition to the original local mode.
   Resume restores both. The answer remains available to the controller.
 - Zero time ends the duel and declares the other player the winner. Expiry takes
   precedence over any button pressed at the deadline. Finished games cannot resume.
-- After all 24 pictures, the same shuffled deck repeats. This limitation is
-  disclosed in the on-page rules. Preparing another duel reshuffles the deck.
+- After all cards in the selected deck, the same shuffled order repeats. This
+  limitation is disclosed in the on-page rules. Preparing another duel reshuffles
+  the deck.
 - Preparing a new duel while running or paused asks before replacing progress.
   There is no undo. Keyboard shortcuts outside interactive controls: Left =
   Correct, Right = Pass, Space = Pause/Resume; key repeats are ignored.
@@ -83,11 +112,12 @@ to connected controllers and displays immediately. Connecting over WebSocket
 delivers the current snapshot (`state`, `revision`, `serverNow`, `expires`)
 immediately and never carries the controller capability in the URL; commands
 over WebSocket include the controller capability in the message payload
-alongside the last observed revision and either `prepare` with names/seconds or
-`correct`, `pass`, `pause`, or `resume`. Equivalent `GET` and `POST` HTTP
+alongside the last observed revision and either `prepare` with names/seconds/topic
+or `correct`, `pass`, `pause`, or `resume`. Equivalent `GET` and `POST` HTTP
 endpoints remain supported (with Bearer authorization on `POST` and bounded body
-parsing outside the concurrency lock). The server validates input, shuffles its
-deck, applies transitions using server time, serializes mutations with storage
+parsing outside the concurrency lock). The server validates input (including
+category, subcategories, and difficulty against the shared catalog), filters and
+shuffles its deck, applies transitions using server time, serializes mutations with storage
 I/O, skips redundant writes/broadcasts for semantically ineffective actions
 (such as judging during a pass penalty), and broadcasts state changes to all
 other sockets in the room even if the sender socket drops. It never trusts a
@@ -103,9 +133,9 @@ attempts only after a valid snapshot arrives, pause while offline, and reconnect
 promptly on `online` and page wake events, with a four-second ack/pong timeout.
 The render timer runs only while a duel is actively running and avoids redundant
 DOM writes; state and status updates are coalesced into one render per message.
-Both screens connect first and then preload/decode the upcoming flags in the
-deck (skipping preloads on narrow remote controllers where the duplicate flag
-preview is hidden). On remote judging actions (`correct`, `pass`, `pause`,
+Both screens connect first and then preload/decode only the upcoming cards in
+the active duel's deck (skipping preloads on narrow remote controllers where the
+duplicate picture preview is hidden). On remote judging actions (`correct`, `pass`, `pause`,
 `resume`), the controller applies an optimistic local preview immediately so the
 host can read the next flag and answer without waiting for the round-trip, then
 reconciles to the authoritative server ack (or rolls back on 409 conflict or
@@ -127,7 +157,8 @@ Game namespace and snapshot key: `asmaa.game.the-floor.v1`. The same prefix owns
 the `.controller` Web Lock and transient `.probe` storage capability check.
 No other game's state is read or cleared. Snapshots contain `version`, `names`,
 `remaining` (milliseconds per player), `active`, `status`, `deadline` (epoch ms),
-`blockedUntil`, `penaltyLeft`, `deck` (card indices), `cursor`, and `winner`.
+`blockedUntil`, `penaltyLeft`, `deck` (filtered card indices), `cursor`,
+`winner`, and `topic` (`{category, subcategories, difficulty}` or `null`).
 The game validates loaded snapshots and ignores malformed or incompatible data.
 There is one duel per browser profile/origin. State transitions persist to local
 storage, and storage events update other windows. Both pages calculate visible
@@ -147,9 +178,11 @@ filenames and accessible image labels do not reveal answers in the presentation.
 - `engine.mjs`: pure duel transitions, deadline calculations, and shuffling.
 - `app.mjs`: controller/presentation rendering, storage sync, exclusive ownership.
 - `room.mjs`: remote credentials, share URLs, polling, clock calibration, commands.
-- `config.mjs`: server/client deck size contract, checked against the visual deck.
+- `config.mjs`: server/client catalog metadata, topic normalization, and smooth
+  difficulty deck filtering, aligned with the visual deck.
 - `worker/floor-room.mjs`: room storage, authorization, command validation, expiry.
-- `deck.mjs`, `flags/`: bilingual answers and local visual prompts.
+- `deck.mjs`, `cards/`, `asset-licenses.txt`: bilingual answers, local visual
+  prompts across all categories, and open-asset attribution.
 - `index.html`, `display.html`, `style.css`, `strings.mjs`: game-owned UI.
 - `manifest.mjs`, `cover.svg`: catalog metadata and decorative artwork.
 - `scripts/the-floor.test.mjs`: timer, pass, pause, expiry, recovery, deck tests.
@@ -201,3 +234,9 @@ Focused acceptance checks:
   filtered RTT calibration, adaptive active/idle heartbeats, connection-first
   deck-prioritized flag preloading/decoding, modulepreload, DO instance room
   cache, no-op write/broadcast skipping, and guarded sender acks.
+
+- 2026-12-23T15:16:01Z - Added multi-category question setup (Flags, Maps,
+  Brands, Landmarks, Symbols & Signs) with multi-select subcategories, smooth
+  5-level overlapping difficulty (plus All), live pool counts, localized arena
+  topic headers, 437 anonymized local SVG cards, active-deck-scoped preloading,
+  server-authoritative topic filtering in `FloorRoom`, and catalog/room tests.

@@ -1,6 +1,7 @@
 import {initPage, localized} from '../../shared/i18n.mjs';
 import {labels} from './strings.mjs';
 import {cards} from './deck.mjs';
+import {categories, difficulties, defaultTopic, findCategory, normalizeTopic, selectDeckIndices} from './config.mjs';
 import {createGame, advance, timeLeft, shuffle} from './engine.mjs';
 import {RoomConnection, roomFromLocation, createRoom, presentationURL} from './room.mjs';
 
@@ -14,10 +15,13 @@ const narrowQuery = window.matchMedia('(max-width: 760px)');
 const preloaded = new Map();
 let state = null, optimisticState = null, ownsControl = false, language, t, errorKey = null;
 let remote = roomFromLocation(display), connection = null, releaseLocal = null, creatingRoom = false;
-let tickTimer = null, idlePreloadScheduled = false;
+let tickTimer = null, idlePreloadScheduled = false, warmedDeckKey = '';
+let draftTopic = {category: defaultTopic.category, subcategories: [...defaultTopic.subcategories], difficulty: defaultTopic.difficulty};
+let draftTouched = false;
 const gameNow = () => connection ? connection.now() : Date.now();
 const canControl = () => ownsControl && (!remote || (connection?.healthy() && !connection.pending && !connection.stopped));
 const pictureVisible = () => display || !(document.body.classList.contains('room-controller') && narrowQuery.matches);
+
 function warmCard(index, eager = false) {
   if (!pictureVisible() || index < 0 || index >= cards.length) return;
   let img = preloaded.get(index);
@@ -30,18 +34,19 @@ function warmCard(index, eager = false) {
   if (eager && img.decode) img.decode().catch(() => {});
 }
 function warmDeck(view) {
-  if (!pictureVisible()) return;
-  if (view?.deck?.length) {
-    const count = Math.min(4, view.deck.length);
-    for (let i = 0; i < count; i++) warmCard(view.deck[(view.cursor + i) % view.deck.length], true);
-  }
-  if (idlePreloadScheduled || preloaded.size >= cards.length) return;
+  if (!pictureVisible() || !view?.deck?.length) return;
+  const deck = view.deck;
+  const count = Math.min(4, deck.length);
+  for (let i = 0; i < count; i++) warmCard(deck[(view.cursor + i) % deck.length], true);
+  const deckKey = deck.join(',');
+  if (idlePreloadScheduled || warmedDeckKey === deckKey) return;
   idlePreloadScheduled = true;
   const schedule = window.requestIdleCallback || (fn => setTimeout(fn, 250));
   schedule(() => {
     idlePreloadScheduled = false;
     if (!pictureVisible()) return;
-    for (let i = 0; i < cards.length; i++) warmCard(i, false);
+    warmedDeckKey = deckKey;
+    for (const idx of deck) warmCard(idx, false);
   });
 }
 function syncTicker(running) {
@@ -67,10 +72,11 @@ function valid(s) {
     [0, 1].includes(s.active) && ['ready', 'running', 'paused', 'finished'].includes(s.status) &&
     (s.status !== 'running' || Number.isFinite(s.deadline)) &&
     Number.isFinite(s.blockedUntil) && Number.isFinite(s.penaltyLeft) &&
-    Array.isArray(s.deck) && s.deck.length === cards.length && new Set(s.deck).size === cards.length &&
+    Array.isArray(s.deck) && s.deck.length > 0 && s.deck.length <= cards.length && new Set(s.deck).size === s.deck.length &&
     s.deck.every(i => Number.isInteger(i) && i >= 0 && i < cards.length) &&
     Number.isInteger(s.cursor) && s.cursor >= 0 && s.cursor < s.deck.length &&
-    (s.status !== 'finished' || [0, 1].includes(s.winner));
+    (s.status !== 'finished' || [0, 1].includes(s.winner)) &&
+    (s.topic == null || normalizeTopic(s.topic) !== null);
 }
 function read() {
   try { const s = JSON.parse(localStorage.getItem(key)); return valid(s) ? s : null; }
@@ -91,6 +97,109 @@ function act(action) {
   }
   publish(advance(state, action, Date.now()));
 }
+function hydrateTopicFromState(nextState) {
+  if (display || draftTouched || !nextState?.topic) return;
+  const normalized = normalizeTopic(nextState.topic);
+  if (normalized) {
+    draftTopic = normalized;
+    renderSetup();
+  }
+}
+function formatTopic(topic) {
+  const normalized = topic ? normalizeTopic(topic) : null;
+  if (!normalized) return t('topicDefault');
+  const cat = findCategory(normalized.category);
+  if (!cat) return t('topicDefault');
+  const diff = difficulties.find(d => d.id === normalized.difficulty);
+  const parts = [localized(cat.label, language)];
+  if (normalized.subcategories.length < cat.subcategories.length) {
+    const sep = language === 'ar' ? '، ' : ', ';
+    const names = normalized.subcategories
+      .map(id => cat.subcategories.find(s => s.id === id))
+      .filter(Boolean)
+      .map(s => localized(s.label, language));
+    if (names.length) parts.push(names.join(sep));
+  }
+  if (diff) parts.push(localized(diff.label, language));
+  return parts.join(' · ');
+}
+function promptAltFor(card, topic) {
+  const catId = card?.category || topic?.category;
+  const cat = catId ? findCategory(catId) : null;
+  return cat ? localized(cat.promptLabel, language) : t('imageLabel');
+}
+function renderSetup() {
+  if (display || !t) return;
+  const catSelect = $('category');
+  const currentCat = findCategory(draftTopic.category) ?? categories[0];
+  if (catSelect.options.length !== categories.length) {
+    catSelect.textContent = '';
+    for (const cat of categories) {
+      const opt = document.createElement('option');
+      opt.value = cat.id;
+      catSelect.appendChild(opt);
+    }
+  }
+  for (let i = 0; i < categories.length; i++) {
+    setText(catSelect.options[i], localized(categories[i].label, language));
+  }
+  if (catSelect.value !== currentCat.id) catSelect.value = currentCat.id;
+
+  const selectedSet = new Set(draftTopic.subcategories);
+  const subContainer = $('subcategories');
+  subContainer.textContent = '';
+  for (const sub of currentCat.subcategories) {
+    const checked = selectedSet.has(sub.id);
+    const label = document.createElement('label');
+    label.className = 'chip' + (checked ? ' selected' : '');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = sub.id;
+    box.checked = checked;
+    box.addEventListener('change', () => {
+      draftTouched = true;
+      const set = new Set(draftTopic.subcategories);
+      if (box.checked) set.add(sub.id);
+      else set.delete(sub.id);
+      draftTopic.subcategories = currentCat.subcategories.map(s => s.id).filter(id => set.has(id));
+      renderSetup();
+      render();
+    });
+    const span = document.createElement('span');
+    span.textContent = localized(sub.label, language);
+    label.append(box, span);
+    subContainer.appendChild(label);
+  }
+  setDisabled($('select-all-subs'), draftTopic.subcategories.length >= currentCat.subcategories.length);
+
+  const diffContainer = $('difficulty');
+  diffContainer.textContent = '';
+  const orderedDiffs = [...difficulties.filter(d => d.id !== 'all'), difficulties.find(d => d.id === 'all')];
+  for (const diff of orderedDiffs) {
+    const active = draftTopic.difficulty === diff.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'diff-btn' + (active ? ' active' : '');
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', String(active));
+    btn.setAttribute('aria-label', localized(diff.label, language));
+    btn.textContent = localized(diff.short, language);
+    btn.addEventListener('click', () => {
+      draftTouched = true;
+      draftTopic.difficulty = diff.id;
+      renderSetup();
+      render();
+    });
+    diffContainer.appendChild(btn);
+  }
+  const activeDiff = difficulties.find(d => d.id === draftTopic.difficulty) ?? difficulties[0];
+  setText($('difficulty-note'), localized(activeDiff.label, language));
+
+  const count = selectDeckIndices(draftTopic).length;
+  const summary = $('pool-summary');
+  summary.classList.toggle('empty', count === 0);
+  setText(summary, count > 0 ? t('poolCount', {count}) : t('poolEmpty'));
+}
 function render() {
   if (!t) return;
   const now = gameNow();
@@ -109,6 +218,11 @@ function render() {
   const times = view ? timeLeft(view, now) : [60000, 60000];
   const blocked = running && now < view.blockedUntil;
   const card = view ? cards[view.deck[view.cursor]] : null;
+  const activeTopic = view?.topic ?? (display ? null : draftTopic);
+  setText($('topic-label'), formatTopic(activeTopic));
+  const draftCount = display ? 0 : selectDeckIndices(draftTopic).length;
+  const totalDeck = view ? view.deck.length : (draftCount || selectDeckIndices(defaultTopic).length);
+  setText($('round'), view ? `${view.cursor + 1} / ${totalDeck}` : `— / ${totalDeck}`);
   for (let i = 0; i < 2; i++) {
     setText($('name-' + i), view?.names[i] || t(i === 0 ? 'playerOne' : 'playerTwo'));
     setText($('clock-' + i), disconnected ? '—' : (times[i] / 1000).toFixed(1));
@@ -119,13 +233,14 @@ function render() {
   const disconnectKey = connection?.stopReason || (connection?.stopped ? 'roomExpired' : 'roomReconnecting');
   const showPicture = running && !blocked;
   setHidden($('picture'), !showPicture);
+  const alt = promptAltFor(card, activeTopic);
+  if ($('picture').alt !== alt) $('picture').alt = alt;
   if (showPicture && $('picture').getAttribute('src') !== card.image) $('picture').src = card.image;
   setHidden($('picture-message'), showPicture);
   setText($('picture-message'), disconnected ? t(disconnectKey) : blocked ? t('penalty', {seconds: Math.ceil((view.blockedUntil - now) / 1000)}) :
     view?.status === 'finished' ? t('finished', {name: view.names[view.winner]}) : t('hiddenPicture'));
   const status = disconnected ? t(disconnectKey) : !view ? t('waiting') : t(view.status, {name: view.names[view.status === 'finished' ? view.winner : view.active]});
   setText($('status'), status);
-  setText($('round'), view ? `${view.cursor + 1} / ${cards.length}` : `— / ${cards.length}`);
   setHidden($('room-status'), !remote);
   setText($('room-status'), remote ? t(disconnected ? disconnectKey : 'roomConnected') : '');
   if (display) return;
@@ -139,7 +254,7 @@ function render() {
   setDisabled($('pass'), judgingDisabled);
   setDisabled($('pause'), !canControl() || view?.status !== 'running');
   setDisabled($('resume'), !canControl() || !['ready', 'paused'].includes(view?.status));
-  setDisabled($('new-game'), !canControl());
+  setDisabled($('new-game'), !canControl() || draftCount === 0);
 }
 function connectRoom() {
   state = null; optimisticState = null; ownsControl = !display;
@@ -156,6 +271,7 @@ function connectRoom() {
       if (!display && state && !$('one').value && !$('two').value) {
         $('one').value = state.names[0]; $('two').value = state.names[1];
       }
+      hydrateTopicFromState(state);
     } else if (status) {
       optimisticState = null;
     }
@@ -169,11 +285,12 @@ initPage({labels, onLanguageChange: (lang, translate) => {
   $('picture').alt = t('imageLabel');
   if (!display) {
     $('one').placeholder = t('playerOne'); $('two').placeholder = t('playerTwo');
+    renderSetup();
   }
   showError(errorKey); render();
 }});
 if (remote) connectRoom();
-else { state = read(); warmDeck(state); }
+else { state = read(); hydrateTopicFromState(state); warmDeck(state); }
 render();
 narrowQuery.addEventListener('change', () => warmDeck((!display && optimisticState) ? optimisticState : state));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
@@ -189,6 +306,26 @@ if (display) {
     } catch { showError('fullscreenError'); }
   });
 } else {
+  $('category').addEventListener('change', event => {
+    const cat = findCategory(event.target.value);
+    if (!cat) return;
+    draftTouched = true;
+    draftTopic = {
+      category: cat.id,
+      subcategories: cat.subcategories.map(s => s.id),
+      difficulty: draftTopic.difficulty
+    };
+    renderSetup();
+    render();
+  });
+  $('select-all-subs').addEventListener('click', () => {
+    const cat = findCategory(draftTopic.category);
+    if (!cat) return;
+    draftTouched = true;
+    draftTopic.subcategories = cat.subcategories.map(s => s.id);
+    renderSetup();
+    render();
+  });
   $('create-room').addEventListener('click', async () => {
     if (creatingRoom || state?.status === 'running') return;
     creatingRoom = true; render();
@@ -209,17 +346,20 @@ if (display) {
   $('setup').addEventListener('submit', event => {
     event.preventDefault();
     if (!canControl()) return;
+    const topic = normalizeTopic(draftTopic);
+    const matching = topic ? selectDeckIndices(topic) : [];
+    if (!topic || !matching.length) return;
     if (state && ['running', 'paused'].includes(state.status) && !window.confirm(t('confirmReset'))) return;
     const names = [$('one').value.trim() || t('playerOne'), $('two').value.trim() || t('playerTwo')];
     if (remote) {
-      connection.command({action: 'prepare', names, seconds: Number($('duration').value)});
+      connection.command({action: 'prepare', names, seconds: Number($('duration').value), topic});
       $('room-sharing').open = false; render(); return;
     }
-    publish(createGame(names, Number($('duration').value), shuffle(cards.map((_, i) => i))));
+    publish(createGame(names, Number($('duration').value), shuffle(matching), topic));
   });
   document.addEventListener('keydown', event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
-      event.target.closest('input, select, textarea, button, a, summary')) return;
+      event.target.closest('input, select, textarea, button, a, summary, label')) return;
     const action = {ArrowLeft: 'correct', ArrowRight: 'pass', ' ': state?.status === 'running' ? 'pause' : 'resume'}[event.key];
     if (action) { event.preventDefault(); act(action); }
   });
@@ -235,7 +375,7 @@ if (display) {
     try {
       localStorage.setItem(key + '.probe', '1'); localStorage.removeItem(key + '.probe');
     } catch { showError('storageError'); return; }
-    ownsControl = true; state = read(); render();
+    ownsControl = true; state = read(); hydrateTopicFromState(state); render();
     await new Promise(resolve => { releaseLocal = resolve; });
   }).catch(() => showError('storageError'));
 }

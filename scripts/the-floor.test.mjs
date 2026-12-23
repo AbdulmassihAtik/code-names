@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {createGame, advance, timeLeft, shuffle} from '../dist/games/the-floor/engine.mjs';
+import {categories, difficulties, defaultTopic, cardMeta, cardCount, normalizeTopic, selectDeckIndices} from '../dist/games/the-floor/config.mjs';
+import {cards} from '../dist/games/the-floor/deck.mjs';
 
 const ready = () => createGame(['A', 'B'], 60, [0, 1, 2]);
 test('only active clock runs; a correct answer changes player and picture', () => {
@@ -57,4 +61,76 @@ test('deck cycles safely and shuffle preserves every card without mutating its i
   const mixed = shuffle(source, () => 0);
   assert.deepEqual([...mixed].sort(), source);
   assert.notDeepEqual(mixed, source);
+});
+test('catalog metadata aligns with visual deck and keeps bilingual labels valid', () => {
+  assert.equal(cardCount, cards.length);
+  assert.equal(cardMeta.length, cards.length);
+  const subByCat = new Map(categories.map(c => [c.id, new Set(c.subcategories.map(s => s.id))]));
+  for (const cat of categories) {
+    assert.equal(cat.label.length, 2);
+    assert.equal(cat.promptLabel.length, 2);
+    assert.ok(cat.subcategories.length >= 4);
+    for (const sub of cat.subcategories) assert.equal(sub.label.length, 2);
+  }
+  for (const diff of difficulties) {
+    assert.equal(diff.label.length, 2);
+    assert.equal(diff.short.length, 2);
+  }
+  for (let i = 0; i < cards.length; i++) {
+    const card = cards[i];
+    const [cat, sub, minL, maxL] = cardMeta[i];
+    assert.equal(card.category, cat);
+    assert.equal(card.subcategory, sub);
+    assert.deepEqual(card.levels, [minL, maxL]);
+    assert.ok(subByCat.get(cat)?.has(sub), `Unknown subcategory ${cat}/${sub}`);
+    assert.ok(Number.isInteger(minL) && Number.isInteger(maxL) && minL >= 1 && minL <= maxL && maxL <= 5);
+    assert.equal(card.answer.length, 2);
+    assert.ok(card.answer.every(text => typeof text === 'string' && text.trim().length > 0));
+  }
+});
+test('every subcategory covers all 5 smooth difficulty levels with gradual overlap', () => {
+  for (const cat of categories) {
+    for (const sub of cat.subcategories) {
+      const levelSets = [1, 2, 3, 4, 5].map(level => new Set(selectDeckIndices({category: cat.id, subcategories: [sub.id], difficulty: level})));
+      for (let i = 0; i < 5; i++) {
+        assert.ok(levelSets[i].size >= 4, `${cat.id}/${sub.id} level ${i + 1} has too few cards (${levelSets[i].size})`);
+      }
+      // Adjacent levels overlap smoothly; Level 1 and Level 5 stay separated.
+      const l1l2Overlap = [...levelSets[0]].filter(id => levelSets[1].has(id)).length;
+      const l1l5Overlap = [...levelSets[0]].filter(id => levelSets[4].has(id)).length;
+      assert.ok(l1l2Overlap > 0, `Expected smooth L1/L2 overlap in ${cat.id}/${sub.id}`);
+      assert.equal(l1l5Overlap, 0, `Expected L1 and L5 not to overlap in ${cat.id}/${sub.id}`);
+      const allCount = selectDeckIndices({category: cat.id, subcategories: [sub.id], difficulty: 'all'}).length;
+      assert.ok(allCount > levelSets[0].size);
+    }
+  }
+});
+test('normalizeTopic validates, deduplicates, and rejects invalid selections', () => {
+  assert.deepEqual(normalizeTopic(null), defaultTopic);
+  assert.deepEqual(
+    normalizeTopic({category: 'brands', subcategories: ['cars', 'tech', 'cars'], difficulty: 3}),
+    {category: 'brands', subcategories: ['cars', 'tech'], difficulty: 3}
+  );
+  for (const bad of [
+    'flags',
+    {category: 'unknown', subcategories: ['europe'], difficulty: 2},
+    {category: 'flags', subcategories: [], difficulty: 2},
+    {category: 'flags', subcategories: ['cars'], difficulty: 2},
+    {category: 'flags', subcategories: ['europe'], difficulty: 0},
+    {category: 'flags', subcategories: ['europe'], difficulty: 6},
+    {category: 'flags', subcategories: ['europe'], difficulty: 2.5},
+    {category: 'flags', subcategories: ['europe'], difficulty: 'hard'},
+  ]) {
+    assert.equal(normalizeTopic(bad), null);
+    assert.deepEqual(selectDeckIndices(bad), []);
+  }
+});
+test('card SVG assets do not leak answers in filenames or metadata tags', () => {
+  for (const card of cards) {
+    assert.match(card.image, /\/cards\/\d{3}\.svg$/);
+    const svg = readFileSync(fileURLToPath(card.image), 'utf8');
+    assert.ok(svg.startsWith('<svg'));
+    assert.equal(/<(?:title|desc|metadata)\b/i.test(svg), false, `Metadata tag found in ${card.image}`);
+    assert.equal(/flag-icons-/i.test(svg), false, `Unstripped flag-icons id found in ${card.image}`);
+  }
 });

@@ -1,0 +1,22 @@
+The Floor visual prompt cards (./cards/*.svg) are local identification
+illustrations built from the following open/public-domain sources and custom
+original SVG artwork:
+
+1. Country Flag SVGs
+   Source: flag-icons (https://github.com/lipis/flag-icons)
+   License: MIT License (Copyright (c) 2013 Panayiotis Lipiridis)
+
+2. Country Map Outlines
+   Source: Natural Earth 1:50m & 1:110m Admin 0 Countries
+   (https://www.naturalearthdata.com/)
+   License: Public Domain
+
+3. Brand Emblem Marks
+   Source: Simple Icons (https://github.com/simple-icons/simple-icons) and
+   original geometric identification illustrations.
+   License: CC0 1.0 Universal (Public Domain Dedication) for icon vector data.
+   All brand names and trademarks are the property of their respective owners
+   and are used solely for non-commercial trivia identification.
+
+4. Landmarks, Traffic Signs, Currencies, and Symbols
+   Original geometric SVG illustrations created for this project.

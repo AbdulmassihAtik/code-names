@@ -100,22 +100,42 @@ test('every subcategory covers all 5 smooth difficulty levels with gradual overl
       const l1l5Overlap = [...levelSets[0]].filter(id => levelSets[4].has(id)).length;
       assert.ok(l1l2Overlap > 0, `Expected smooth L1/L2 overlap in ${cat.id}/${sub.id}`);
       assert.equal(l1l5Overlap, 0, `Expected L1 and L5 not to overlap in ${cat.id}/${sub.id}`);
-      const allCount = selectDeckIndices({category: cat.id, subcategories: [sub.id], difficulty: 'all'}).length;
+      const allCount = selectDeckIndices({category: cat.id, subcategories: [sub.id], difficulties: [1, 2, 3, 4, 5]}).length;
       assert.ok(allCount > levelSets[0].size);
+      const combo12 = selectDeckIndices({category: cat.id, subcategories: [sub.id], difficulties: [1, 2]});
+      const expectedUnion = new Set([...levelSets[0], ...levelSets[1]]);
+      assert.equal(combo12.length, expectedUnion.size);
+      assert.ok(combo12.every(id => expectedUnion.has(id)));
+      const combo234 = selectDeckIndices({category: cat.id, subcategories: [sub.id], difficulties: [2, 3, 4]});
+      const expected234 = new Set([...levelSets[1], ...levelSets[2], ...levelSets[3]]);
+      assert.equal(combo234.length, expected234.size);
+      assert.ok(combo234.length >= levelSets[2].size);
     }
   }
 });
-test('normalizeTopic validates, deduplicates, and rejects invalid selections', () => {
+test('normalizeTopic validates, deduplicates, sorts difficulties, supports legacy single difficulty, and rejects invalid selections', () => {
   assert.deepEqual(normalizeTopic(null), defaultTopic);
   assert.deepEqual(
-    normalizeTopic({category: 'brands', subcategories: ['cars', 'tech', 'cars'], difficulty: 3}),
-    {category: 'brands', subcategories: ['cars', 'tech'], difficulty: 3}
+    normalizeTopic({category: 'brands', subcategories: ['cars', 'tech', 'cars'], difficulties: [4, 2, 3, 2]}),
+    {category: 'brands', subcategories: ['cars', 'tech'], difficulties: [2, 3, 4]}
+  );
+  assert.deepEqual(
+    normalizeTopic({category: 'brands', subcategories: ['cars'], difficulty: 3}),
+    {category: 'brands', subcategories: ['cars'], difficulties: [3]}
+  );
+  assert.deepEqual(
+    normalizeTopic({category: 'brands', subcategories: ['cars'], difficulty: 'all'}),
+    {category: 'brands', subcategories: ['cars'], difficulties: [1, 2, 3, 4, 5]}
   );
   for (const bad of [
     'flags',
-    {category: 'unknown', subcategories: ['europe'], difficulty: 2},
-    {category: 'flags', subcategories: [], difficulty: 2},
-    {category: 'flags', subcategories: ['cars'], difficulty: 2},
+    {category: 'unknown', subcategories: ['europe'], difficulties: [2]},
+    {category: 'flags', subcategories: [], difficulties: [2]},
+    {category: 'flags', subcategories: ['cars'], difficulties: [2]},
+    {category: 'flags', subcategories: ['europe'], difficulties: []},
+    {category: 'flags', subcategories: ['europe'], difficulties: [0, 2]},
+    {category: 'flags', subcategories: ['europe'], difficulties: [2, 6]},
+    {category: 'flags', subcategories: ['europe'], difficulties: [2.5]},
     {category: 'flags', subcategories: ['europe'], difficulty: 0},
     {category: 'flags', subcategories: ['europe'], difficulty: 6},
     {category: 'flags', subcategories: ['europe'], difficulty: 2.5},

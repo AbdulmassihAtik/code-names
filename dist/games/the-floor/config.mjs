@@ -283,10 +283,12 @@ export const difficulties = [
   }
 ];
 
+export const allDifficultyLevels = [1, 2, 3, 4, 5];
+
 export const defaultTopic = {
   category: 'flags',
   subcategories: categories[0].subcategories.map(s => s.id),
-  difficulty: 2
+  difficulties: [2]
 };
 
 // Compact per-card metadata aligned by index with deck.mjs: [category, subcategory, minLevel, maxLevel]
@@ -737,7 +739,13 @@ export function findCategory(id) {
 }
 
 export function normalizeTopic(input) {
-  if (input == null) return {...defaultTopic, subcategories: [...defaultTopic.subcategories]};
+  if (input == null) {
+    return {
+      category: defaultTopic.category,
+      subcategories: [...defaultTopic.subcategories],
+      difficulties: [...defaultTopic.difficulties]
+    };
+  }
   if (typeof input !== 'object') return null;
   const cat = findCategory(input.category);
   if (!cat) return null;
@@ -749,21 +757,35 @@ export function normalizeTopic(input) {
     if (typeof sub !== 'string' || !validSubs.has(sub)) return null;
     if (!seen.has(sub)) { seen.add(sub); subcategories.push(sub); }
   }
-  const difficulty = input.difficulty;
-  if (difficulty !== 'all' && !(Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= 5)) return null;
-  return {category: cat.id, subcategories, difficulty};
+  let levels;
+  if (input.difficulties !== undefined) {
+    if (!Array.isArray(input.difficulties) || input.difficulties.length === 0) return null;
+    const seenLevels = new Set();
+    for (const lv of input.difficulties) {
+      if (!Number.isInteger(lv) || lv < 1 || lv > 5) return null;
+      seenLevels.add(lv);
+    }
+    levels = [...seenLevels].sort((a, b) => a - b);
+  } else if (input.difficulty === 'all') {
+    levels = [...allDifficultyLevels];
+  } else if (Number.isInteger(input.difficulty) && input.difficulty >= 1 && input.difficulty <= 5) {
+    levels = [input.difficulty];
+  } else {
+    return null;
+  }
+  return {category: cat.id, subcategories, difficulties: levels};
 }
 
 export function selectDeckIndices(topic) {
   const normalized = normalizeTopic(topic);
   if (!normalized) return [];
   const subs = new Set(normalized.subcategories);
-  const diff = normalized.difficulty;
+  const levels = normalized.difficulties;
   const indices = [];
   for (let i = 0; i < cardMeta.length; i++) {
     const [cat, sub, minL, maxL] = cardMeta[i];
     if (cat !== normalized.category || !subs.has(sub)) continue;
-    if (diff === 'all' || (diff >= minL && diff <= maxL)) indices.push(i);
+    if (levels.some(lv => lv >= minL && lv <= maxL)) indices.push(i);
   }
   return indices;
 }

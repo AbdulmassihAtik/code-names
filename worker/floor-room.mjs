@@ -92,8 +92,8 @@ export class FloorRoom {
       }
       const rawTopic = body.topic !== undefined
         ? body.topic
-        : (body.category !== undefined || body.subcategories !== undefined || body.difficulty !== undefined)
-          ? {category: body.category, subcategories: body.subcategories, difficulty: body.difficulty}
+        : (body.category !== undefined || body.subcategories !== undefined || body.difficulties !== undefined || body.difficulty !== undefined)
+          ? {category: body.category, subcategories: body.subcategories, difficulties: body.difficulties, difficulty: body.difficulty}
           : null;
       const topic = normalizeTopic(rawTopic);
       const indices = topic ? selectDeckIndices(topic) : [];

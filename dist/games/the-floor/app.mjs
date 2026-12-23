@@ -1,7 +1,7 @@
 import {initPage, localized} from '../../shared/i18n.mjs';
 import {labels} from './strings.mjs';
 import {cards} from './deck.mjs';
-import {categories, difficulties, defaultTopic, findCategory, normalizeTopic, selectDeckIndices} from './config.mjs';
+import {categories, difficulties, allDifficultyLevels, defaultTopic, findCategory, normalizeTopic, selectDeckIndices} from './config.mjs';
 import {createGame, advance, timeLeft, shuffle} from './engine.mjs';
 import {RoomConnection, roomFromLocation, createRoom, presentationURL} from './room.mjs';
 
@@ -16,7 +16,7 @@ const preloaded = new Map();
 let state = null, optimisticState = null, ownsControl = false, language, t, errorKey = null;
 let remote = roomFromLocation(display), connection = null, releaseLocal = null, creatingRoom = false;
 let tickTimer = null, idlePreloadScheduled = false, warmedDeckKey = '';
-let draftTopic = {category: defaultTopic.category, subcategories: [...defaultTopic.subcategories], difficulty: defaultTopic.difficulty};
+let draftTopic = {category: defaultTopic.category, subcategories: [...defaultTopic.subcategories], difficulties: [...defaultTopic.difficulties]};
 let draftTouched = false;
 const gameNow = () => connection ? connection.now() : Date.now();
 const canControl = () => ownsControl && (!remote || (connection?.healthy() && !connection.pending && !connection.stopped));
@@ -105,12 +105,36 @@ function hydrateTopicFromState(nextState) {
     renderSetup();
   }
 }
+function formatDifficulties(levels, verbose = false) {
+  if (!Array.isArray(levels) || !levels.length) return '';
+  if (levels.length === allDifficultyLevels.length) return t('allDifficulties');
+  const findDiff = lv => difficulties.find(d => d.id === lv);
+  if (levels.length === 1) {
+    const d = findDiff(levels[0]);
+    return d ? localized(d.label, language) : '';
+  }
+  const contiguous = levels.every((v, i) => i === 0 || v === levels[i - 1] + 1);
+  if (contiguous) {
+    const first = findDiff(levels[0]);
+    const last = findDiff(levels[levels.length - 1]);
+    const base = t('difficultyRange', {
+      from: localized(first.short, language),
+      to: localized(last.short, language)
+    });
+    if (!verbose) return base;
+    const firstWord = localized(first.label, language).split(' · ')[1];
+    const lastWord = localized(last.label, language).split(' · ')[1];
+    return firstWord && lastWord ? `${base} · ${firstWord} – ${lastWord}` : base;
+  }
+  const sep = language === 'ar' ? '، ' : ', ';
+  const list = levels.map(lv => localized(findDiff(lv).short, language)).join(sep);
+  return t('difficultyList', {list});
+}
 function formatTopic(topic) {
   const normalized = topic ? normalizeTopic(topic) : null;
   if (!normalized) return t('topicDefault');
   const cat = findCategory(normalized.category);
   if (!cat) return t('topicDefault');
-  const diff = difficulties.find(d => d.id === normalized.difficulty);
   const parts = [localized(cat.label, language)];
   if (normalized.subcategories.length < cat.subcategories.length) {
     const sep = language === 'ar' ? '، ' : ', ';
@@ -120,7 +144,8 @@ function formatTopic(topic) {
       .map(s => localized(s.label, language));
     if (names.length) parts.push(names.join(sep));
   }
-  if (diff) parts.push(localized(diff.label, language));
+  const diffText = formatDifficulties(normalized.difficulties, false);
+  if (diffText) parts.push(diffText);
   return parts.join(' · ');
 }
 function promptAltFor(card, topic) {
@@ -172,33 +197,41 @@ function renderSetup() {
   }
   setDisabled($('select-all-subs'), draftTopic.subcategories.length >= currentCat.subcategories.length);
 
+  const diffSet = new Set(draftTopic.difficulties);
   const diffContainer = $('difficulty');
   diffContainer.textContent = '';
-  const orderedDiffs = [...difficulties.filter(d => d.id !== 'all'), difficulties.find(d => d.id === 'all')];
-  for (const diff of orderedDiffs) {
-    const active = draftTopic.difficulty === diff.id;
+  const levelDiffs = difficulties.filter(d => d.id !== 'all');
+  for (const diff of levelDiffs) {
+    const active = diffSet.has(diff.id);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'diff-btn' + (active ? ' active' : '');
-    btn.setAttribute('role', 'radio');
-    btn.setAttribute('aria-checked', String(active));
+    btn.setAttribute('aria-pressed', String(active));
     btn.setAttribute('aria-label', localized(diff.label, language));
     btn.textContent = localized(diff.short, language);
     btn.addEventListener('click', () => {
       draftTouched = true;
-      draftTopic.difficulty = diff.id;
+      const next = new Set(draftTopic.difficulties);
+      if (next.has(diff.id)) next.delete(diff.id);
+      else next.add(diff.id);
+      draftTopic.difficulties = allDifficultyLevels.filter(lv => next.has(lv));
       renderSetup();
       render();
     });
     diffContainer.appendChild(btn);
   }
-  const activeDiff = difficulties.find(d => d.id === draftTopic.difficulty) ?? difficulties[0];
-  setText($('difficulty-note'), localized(activeDiff.label, language));
+  setDisabled($('select-all-diffs'), draftTopic.difficulties.length >= allDifficultyLevels.length);
+  setText($('difficulty-note'), formatDifficulties(draftTopic.difficulties, true));
 
   const count = selectDeckIndices(draftTopic).length;
   const summary = $('pool-summary');
   summary.classList.toggle('empty', count === 0);
-  setText(summary, count > 0 ? t('poolCount', {count}) : t('poolEmpty'));
+  const emptyKey = !draftTopic.subcategories.length && !draftTopic.difficulties.length
+    ? 'poolEmptyBoth'
+    : !draftTopic.difficulties.length
+      ? 'poolEmptyDifficulty'
+      : 'poolEmpty';
+  setText(summary, count > 0 ? t('poolCount', {count}) : t(emptyKey));
 }
 function render() {
   if (!t) return;
@@ -313,7 +346,7 @@ if (display) {
     draftTopic = {
       category: cat.id,
       subcategories: cat.subcategories.map(s => s.id),
-      difficulty: draftTopic.difficulty
+      difficulties: [...draftTopic.difficulties]
     };
     renderSetup();
     render();
@@ -323,6 +356,12 @@ if (display) {
     if (!cat) return;
     draftTouched = true;
     draftTopic.subcategories = cat.subcategories.map(s => s.id);
+    renderSetup();
+    render();
+  });
+  $('select-all-diffs').addEventListener('click', () => {
+    draftTouched = true;
+    draftTopic.difficulties = [...allDifficultyLevels];
     renderSetup();
     render();
   });

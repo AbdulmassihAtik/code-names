@@ -21,7 +21,7 @@ h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1.1;margin:7px 0;letter-spacing:
 .chip input{width:auto;margin:0;padding:0;accent-color:var(--purple);cursor:pointer}
 .chip.selected{background:var(--floor-chip-bg);border-color:var(--floor-chip-border);color:var(--ink)}
 .chip:has(input:focus-visible){outline:3px solid #8273df;outline-offset:2px}
-.difficulty-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.difficulty-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .diff-btn{padding:8px 4px;border-radius:8px;font-size:.84rem;font-weight:700;background:var(--page);border:1px solid var(--line);color:var(--ink);text-align:center}
 .diff-btn.active{background:var(--purple);border-color:var(--purple);color:#fff}
 .difficulty-note{margin:0;font-size:.78rem}

@@ -70,9 +70,11 @@ test('server validates names, duration, topic filters, actions, and bounded requ
     {...prepare, names: ['a', ' ']},
     {...prepare, names: ['a'.repeat(33), 'b']},
     {...prepare, seconds: 120},
-    {...prepare, topic: {category: 'unknown', subcategories: ['europe'], difficulty: 2}},
-    {...prepare, topic: {category: 'flags', subcategories: [], difficulty: 2}},
-    {...prepare, topic: {category: 'flags', subcategories: ['cars'], difficulty: 2}},
+    {...prepare, topic: {category: 'unknown', subcategories: ['europe'], difficulties: [2]}},
+    {...prepare, topic: {category: 'flags', subcategories: [], difficulties: [2]}},
+    {...prepare, topic: {category: 'flags', subcategories: ['cars'], difficulties: [2]}},
+    {...prepare, topic: {category: 'brands', subcategories: ['cars'], difficulties: []}},
+    {...prepare, topic: {category: 'brands', subcategories: ['cars'], difficulties: [1, 9]}},
     {...prepare, topic: {category: 'brands', subcategories: ['cars'], difficulty: 9}},
     {...prepare, action: 'replaceState'}
   ]) {
@@ -82,13 +84,14 @@ test('server validates names, duration, topic filters, actions, and bounded requ
 });
 test('commands use server time, filter decks by category/subcategories/difficulty, and apply once', async () => {
   const f = fixture(); await f.initialize();
-  const topic = {category: 'brands', subcategories: ['cars', 'tech'], difficulty: 3};
+  const topic = {category: 'brands', subcategories: ['cars', 'tech'], difficulties: [2, 3, 4]};
   const expected = new Set(selectDeckIndices(topic));
   let packet = await (await f.post({...prepare, topic, state: {winner: 1}})).json();
   assert.equal(packet.state.status, 'ready');
   assert.deepEqual(packet.state.topic, topic);
   assert.equal(packet.state.deck.length, expected.size);
   assert.ok(packet.state.deck.every(i => expected.has(i)));
+  assert.ok(packet.state.deck.length > selectDeckIndices({category: 'brands', subcategories: ['cars', 'tech'], difficulties: [3]}).length);
   packet = await (await f.post({action: 'resume', revision: packet.revision, now: -100000})).json();
   assert.ok(Math.abs(packet.state.deadline - packet.serverNow - 45000) < 1000);
   const responses = await Promise.all([f.post({action: 'correct', revision: 2}), f.post({action: 'correct', revision: 2})]);
@@ -163,7 +166,7 @@ test('WebSocket commands verify capability, broadcast to peers, handle conflicts
   const denied = JSON.parse(display.sent.pop());
   assert.equal(denied.type, 'ack'); assert.equal(denied.status, 403);
   assert.equal(controller.sent.length, 0);
-  const wsTopic = {category: 'maps', subcategories: ['europe'], difficulty: 4};
+  const wsTopic = {category: 'maps', subcategories: ['europe'], difficulties: [1, 2]};
   await f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 3, token, ...prepare, topic: wsTopic}));
   const ack = JSON.parse(controller.sent.pop());
   const push = JSON.parse(display.sent.pop());

@@ -29,23 +29,27 @@ in addition to the original local mode.
   - **Landmarks**: Europe, Middle East & Africa, Asia & Oceania, Americas.
   - **Symbols & Signs**: Traffic Signs, Currencies, Science & Hazard, Music &
     Culture.
-- **Smooth 5-level difficulty (plus All)**:
-  - Levels `1` (Very easy) through `5` (Expert), plus `all` (mixed pool).
+- **Smooth 5-level multi-select difficulty**:
+  - Levels `1` (Very easy) through `5` (Expert) can be toggled independently
+    (e.g. `1` + `2`, `2` + `3` + `4`, or **Select all** for `1`–`5`) to expand
+    the active card pool.
   - Each card stores an inclusive difficulty span `[minLevel, maxLevel]` within
     `1..5` calibrated to everyday familiarity (household items span `[1, 2]`,
     widely known staples `[1, 3]` or `[2, 3]`, general knowledge `[2, 4]`,
     harder items `[3, 5]`, and deep cuts `[4, 5]` or `[5, 5]`).
-  - A card belongs to level `L` whenever `minLevel <= L <= maxLevel`. Adjacent
-    levels overlap smoothly while Level 1 and Level 5 stay disjoint, keeping
-    even narrow single-subcategory pools playable at every difficulty.
+  - A card matches whenever at least one selected level `L` satisfies
+    `minLevel <= L <= maxLevel`, producing a deduplicated union across selected
+    levels. Adjacent levels overlap smoothly while Level 1 and Level 5 stay
+    disjoint, keeping even narrow single-subcategory pools playable at every
+    difficulty.
   - The setup form shows a live matching card count and prevents preparing an
-    empty deck when no subcategories are checked.
+    empty deck when no subcategories or no difficulty levels are selected.
 
 ## Rules
 
 - The controller enters two names (up to 32 characters), chooses 45 or 60
-  seconds per player, selects a category, one or more subcategories, and a
-  difficulty level (`1`–`5` or `all`). Preparing a duel filters and shuffles the
+  seconds per player, selects a category, one or more subcategories, and one or
+  more difficulty levels (`1`–`5`). Preparing a duel filters and shuffles the
   matching deck and waits for Start. Player 1 starts. Setup edits apply only
   when preparing the next duel.
 - Only the active player's clock runs. Correct moves to the next picture and
@@ -158,7 +162,8 @@ the `.controller` Web Lock and transient `.probe` storage capability check.
 No other game's state is read or cleared. Snapshots contain `version`, `names`,
 `remaining` (milliseconds per player), `active`, `status`, `deadline` (epoch ms),
 `blockedUntil`, `penaltyLeft`, `deck` (filtered card indices), `cursor`,
-`winner`, and `topic` (`{category, subcategories, difficulty}` or `null`).
+`winner`, and `topic` (`{category, subcategories, difficulties}` or `null`,
+with legacy single `difficulty` payloads normalized into `difficulties`).
 The game validates loaded snapshots and ignores malformed or incompatible data.
 There is one duel per browser profile/origin. State transitions persist to local
 storage, and storage events update other windows. Both pages calculate visible
@@ -240,3 +245,8 @@ Focused acceptance checks:
   5-level overlapping difficulty (plus All), live pool counts, localized arena
   topic headers, 437 anonymized local SVG cards, active-deck-scoped preloading,
   server-authoritative topic filtering in `FloorRoom`, and catalog/room tests.
+
+- 2026-12-23T18:01:12Z - Changed difficulty selection from single-choice to
+  multi-select toggle levels (`1`–`5` with Select all), unioning cards across
+  all chosen levels in `config.mjs`, controller UI, and `FloorRoom` while
+  keeping legacy single-difficulty normalization compatible.

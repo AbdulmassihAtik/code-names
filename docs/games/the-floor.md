@@ -76,40 +76,50 @@ Multiple displays can read one room. Room links expire 24 hours after creation.
 Return to local mode to create a fresh room after expiry. Room creation failure
 leaves the local game available. Device language and theme remain independent.
 
-`worker/floor-room.mjs` stores the authoritative state in a Durable Object and
-uses the Cloudflare WebSocket Hibernation API to push updates to connected
-controllers and displays immediately. Connecting over WebSocket delivers the
-current snapshot (`state`, `revision`, `serverNow`, `expires`) immediately and
-never carries the controller capability in the URL; commands over WebSocket
-include the controller capability in the message payload alongside the last
-observed revision and either `prepare` with names/seconds or `correct`, `pass`,
-`pause`, or `resume`. Equivalent `GET` and `POST` HTTP endpoints remain
-supported (with Bearer authorization on `POST`). The server validates input,
-shuffles its deck, applies transitions using server time, serializes requests
-including storage I/O, and broadcasts state changes to all other sockets in the
-room. It never trusts a client deadline or full state. A stale revision returns
-409 and the latest snapshot; the client updates the view and does not replay the
-command. Expiry is derived in both clients and persisted by the server on the
-next interaction.
+`worker/floor-room.mjs` stores the authoritative state in a Durable Object
+(lazily cached per warm instance with copy-on-write persistence and alarm
+invalidation) and uses the Cloudflare WebSocket Hibernation API to push updates
+to connected controllers and displays immediately. Connecting over WebSocket
+delivers the current snapshot (`state`, `revision`, `serverNow`, `expires`)
+immediately and never carries the controller capability in the URL; commands
+over WebSocket include the controller capability in the message payload
+alongside the last observed revision and either `prepare` with names/seconds or
+`correct`, `pass`, `pause`, or `resume`. Equivalent `GET` and `POST` HTTP
+endpoints remain supported (with Bearer authorization on `POST` and bounded body
+parsing outside the concurrency lock). The server validates input, shuffles its
+deck, applies transitions using server time, serializes mutations with storage
+I/O, skips redundant writes/broadcasts for semantically ineffective actions
+(such as judging during a pass penalty), and broadcasts state changes to all
+other sockets in the room even if the sender socket drops. It never trusts a
+client deadline or full state. A stale revision returns 409 and the latest
+snapshot; the client updates the view and does not replay the command. Expiry is
+derived in both clients and persisted by the server on the next interaction.
 
-Clients keep a single WebSocket open with a 10-second `ping`/`pong` heartbeat
-handled via Durable Object WebSocket auto-response (avoiding wakeups and
-continuous polling requests), reconnecting with capped backoff (`400 ms` to
-`2000 ms`) and on page wake/online events, with a four-second ack/pong timeout.
-Both screens preload the 24 flag SVGs so flag transitions render without image
-fetch delay. On remote judging actions (`correct`, `pass`, `pause`, `resume`),
-the controller applies an optimistic local preview immediately so the host can
-read the next flag and answer without waiting for the round-trip, then
+Clients keep a single WebSocket open with an adaptive `ping`/`pong` heartbeat
+(`10 s` while a duel is running, `25 s` while idle/paused/finished) handled via
+Durable Object WebSocket auto-response (avoiding wakeups and continuous polling
+requests). Reconnects use jittered backoff (`400 ms` up to `20 s`), reset retry
+attempts only after a valid snapshot arrives, pause while offline, and reconnect
+promptly on `online` and page wake events, with a four-second ack/pong timeout.
+The render timer runs only while a duel is actively running and avoids redundant
+DOM writes; state and status updates are coalesced into one render per message.
+Both screens connect first and then preload/decode the upcoming flags in the
+deck (skipping preloads on narrow remote controllers where the duplicate flag
+preview is hidden). On remote judging actions (`correct`, `pass`, `pause`,
+`resume`), the controller applies an optimistic local preview immediately so the
+host can read the next flag and answer without waiting for the round-trip, then
 reconciles to the authoritative server ack (or rolls back on 409 conflict or
 disconnect). Timers interpolate with a monotonic client clock calibrated to
-server timestamps and half the round-trip on connect sync and command acks;
-different device wall clocks do not change game time. Commands take effect at
-server receipt, so network latency still affects live judging. Offline clients
-hide stale pictures/clocks and disable judging; they retry and load the latest
-snapshot on reconnect. A failed command is not automatically resent because
-the server may already have applied it. Clocks continue through disconnection
-or closure: pause before leaving. Expired/invalid room responses (`4004`/404,
-`4003`/403) stop retries. One room cannot read or modify another room's state.
+server timestamps and half the round-trip on connect sync and low-jitter command
+acks; different device wall clocks do not change game time. Commands take effect
+at server receipt, so network latency still affects live judging. Offline
+clients hide stale pictures/clocks and disable judging; they retry and load the
+latest snapshot on reconnect. A failed command is not automatically resent
+because the server may already have applied it. Clocks continue through
+disconnection or closure: pause before leaving. Expired/invalid room responses
+(`4004`/404, `4003`/403) stop retries and display their specific reason across
+status and presentation areas. One room cannot read or modify another room's
+state.
 
 ## State and localization
 
@@ -184,3 +194,10 @@ Focused acceptance checks:
   Durable Object Hibernation WebSockets with auto-response `ping`/`pong`,
   added flag SVG preloading on both screens, and added controller optimistic UI
   with server-ack reconciliation to reduce latency and Cloudflare usage.
+
+- 2026-12-23T14:41:46Z - Optimized client and Durable Object room efficiency:
+  event-driven rendering with minimal DOM writes, coalesced room callbacks,
+  jittered offline-aware reconnect backoff, accurate terminal stop reasons,
+  filtered RTT calibration, adaptive active/idle heartbeats, connection-first
+  deck-prioritized flag preloading/decoding, modulepreload, DO instance room
+  cache, no-op write/broadcast skipping, and guarded sender acks.

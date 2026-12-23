@@ -305,3 +305,7 @@ The manual acceptance checks are:
 - 2026-12-23T14:28:08Z - Added same-origin WebSocket upgrades and Durable Object
   Hibernation WebSocket room broadcasts with auto-response heartbeats to replace
   continuous room polling.
+
+- 2026-12-23T14:41:46Z - Added Durable Object instance-local room caching,
+  no-op command write/broadcast skipping, out-of-lock HTTP body parsing, and
+  guarded WebSocket sends.

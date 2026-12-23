@@ -11,6 +11,7 @@ const token = 'test-controller-capability';
 function fixture() {
   const data = new Map(); let queue = Promise.resolve();
   const sockets = [];
+  const counts = {reads: 0, writes: 0};
   const makeSocket = () => {
     const ws = {
       sent: [], closed: null,
@@ -21,25 +22,27 @@ function fixture() {
     return ws;
   };
   const storage = {
-    get: async key => structuredClone(data.get(key)),
-    put: async (key, value) => { data.set(key, structuredClone(value)); },
+    get: async key => { counts.reads++; return structuredClone(data.get(key)); },
+    put: async (key, value) => { counts.writes++; data.set(key, structuredClone(value)); },
     setAlarm: async value => { data.set('alarm', value); },
     deleteAll: async () => { data.clear(); }
   };
-  const room = new FloorRoom({
+  const ctx = {
     storage,
     getWebSockets: () => sockets.filter(ws => !ws.closed),
     acceptWebSocket: ws => sockets.push(ws),
     blockConcurrencyWhile(fn) {
       const result = queue.then(fn); queue = result.catch(() => {}); return result;
     }
-  });
+  };
+  let room = new FloorRoom(ctx);
+  const reload = () => { room = new FloorRoom(ctx); return room; };
   const get = () => room.fetch(new Request(origin + '/api/the-floor/rooms/id'));
   const post = (body, capability = token) => room.fetch(new Request(origin + '/api/the-floor/rooms/id', {
     method: 'POST', headers: {Authorization: 'Bearer ' + capability}, body: JSON.stringify(body)
   }));
   const initialize = () => room.fetch(new Request(origin + '/initialize', {method: 'POST', body: JSON.stringify({token})}));
-  return {data, room, sockets, makeSocket, get, post, initialize};
+  return {data, counts, get room() { return room; }, reload, sockets, makeSocket, get, post, initialize};
 }
 const prepare = {action: 'prepare', revision: 0, names: ['Phone', 'Tablet'], seconds: 45};
 
@@ -82,9 +85,12 @@ test('pass and pause remain authoritative across room instance recreation', asyn
   const f = fixture(); await f.initialize(); await f.post(prepare);
   await f.post({action: 'resume', revision: 1});
   await f.post({action: 'pass', revision: 2});
+  const writesBeforeNoop = f.counts.writes;
   let packet = await (await f.post({action: 'correct', revision: 3})).json();
+  assert.equal(packet.revision, 3); assert.equal(f.counts.writes, writesBeforeNoop);
   assert.equal(packet.state.active, 0); assert.equal(packet.state.cursor, 1);
-  packet = await (await f.post({action: 'pause', revision: 4})).json();
+  packet = await (await f.post({action: 'pause', revision: 3})).json();
+  assert.equal(packet.revision, 4);
   assert.equal(packet.state.status, 'paused'); assert.ok(packet.state.penaltyLeft > 0);
   const restored = new FloorRoom({storage: {get: async key => structuredClone(f.data.get(key))}, blockConcurrencyWhile: fn => fn()});
   const after = await (await restored.fetch(new Request(origin + '/state'))).json();
@@ -93,6 +99,7 @@ test('pass and pause remain authoritative across room instance recreation', asyn
 test('expired player clock is persisted and revision prevents a late correct command', async () => {
   const f = fixture(); await f.initialize(); await f.post(prepare); await f.post({action: 'resume', revision: 1});
   f.data.get('room').state.deadline = Date.now() - 1;
+  f.reload();
   const response = await f.post({action: 'correct', revision: 2});
   assert.equal(response.status, 409);
   const packet = await response.json();
@@ -102,6 +109,7 @@ test('expired player clock is persisted and revision prevents a late correct com
 test('expired and cleaned rooms cannot be read or changed', async () => {
   const f = fixture(); assert.equal((await f.get()).status, 404); await f.initialize();
   f.data.get('room').expires = Date.now() - 1;
+  f.reload();
   assert.equal((await f.get()).status, 404); assert.equal((await f.post(prepare)).status, 404);
   await f.room.alarm(); assert.equal(f.data.size, 0); assert.equal((await f.get()).status, 404);
 });
@@ -151,6 +159,17 @@ test('WebSocket commands verify capability, broadcast to peers, handle conflicts
   assert.equal(JSON.parse(display.sent.pop()).revision, 3);
   await f.room.webSocketMessage(controller, 'x'.repeat(2500));
   assert.equal(JSON.parse(controller.sent.pop()).status, 400);
+  // Warm instance cache avoids repeat storage.get calls; no-op resume does not write or broadcast.
+  const readsBefore = f.counts.reads, writesBefore = f.counts.writes;
+  await f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 7, token, action: 'resume', revision: 3}));
+  assert.equal(JSON.parse(controller.sent.pop()).revision, 3);
+  assert.equal(f.counts.reads, readsBefore); assert.equal(f.counts.writes, writesBefore);
+  assert.equal(display.sent.length, 0);
+  // A failing sender socket must not prevent broadcasting a persisted state change to displays.
+  controller.send = () => { throw new Error('dropped'); };
+  await f.room.webSocketMessage(controller, JSON.stringify({type: 'command', id: 8, token, action: 'pause', revision: 3}));
+  assert.equal(display.sent.length, 1);
+  assert.equal(JSON.parse(display.sent.pop()).state.status, 'paused');
   await f.room.alarm();
   assert.equal(controller.closed?.code, 4004); assert.equal(display.closed?.code, 4004);
   assert.equal(f.data.size, 0);

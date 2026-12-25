@@ -16,6 +16,7 @@
     }
   ],
   "previews": {
+    "vars": { "ACCESS_DIAGNOSTICS": "enabled" },
     "ratelimits": [
       {
         "name": "LOGIN_RATE_LIMITER",

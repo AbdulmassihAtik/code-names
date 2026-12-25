@@ -98,6 +98,8 @@ bilingual HTML message and retry link; enhanced submissions receive JSON.
 Return URLs are checked after URL normalization to reject protocol-relative
 destinations and authentication loops. Incorrect PINs return 401, rate
 limits return 429 with Retry-After, and unavailable configuration returns 503.
+Only previews enable `ACCESS_DIAGNOSTICS` to list missing or invalid setting
+names on that response. Secret values are never included.
 PINs are never sent in URLs or included in frontend code. POST `/auth/logout`
 clears the cookie and redirects to login; the library header supplies the action.
 Both auth endpoints require an exact same-origin Origin header and reject GET.
@@ -348,3 +350,5 @@ The manual acceptance checks are:
 - 2026-12-25T16:13:00Z - Added `LOGIN_RATE_LIMITER` to `previews.ratelimits`
   with a separate namespace in `wrangler.jsonc`, verified it in
   `scripts/access.test.mjs`, and documented separate Preview secret setup.
+
+- 2026-12-25T16:58:40Z - Added preview-only access configuration diagnostics.

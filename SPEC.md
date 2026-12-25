@@ -103,6 +103,12 @@ PINs are never sent in URLs or included in frontend code. POST `/auth/logout`
 clears the cookie and redirects to login; the library header supplies the action.
 Both auth endpoints require an exact same-origin Origin header and reject GET.
 
+The Worker also gates GET and POST at `/api/codenames/spy`. No access cookie
+returns 401 for this API. Publishing requires a same-origin request and a
+random host token. The read link carries only its digest. Snapshots expire
+after 12 hours and are removed by a Durable Object alarm. Static hosting
+cannot synchronize spy links.
+
 Cookies use Web Crypto HMAC-SHA-256 and server-checked expiry. The issuing-clock
 upper bound allows 60 seconds of skew without extending the signed expiry.
 The signature is
@@ -289,6 +295,7 @@ The manual acceptance checks are:
 |---|---|
 | dist/index.html, dist/library.css, dist/library.mjs, dist/library-strings.mjs | Library presentation, reusable card template, metadata rendering, and library text |
 | dist/catalog.mjs | Manifest registration and display order |
+| worker/spy.mjs | Authenticated Codenames spy snapshots via the SPY_BOARDS SQLite Durable Object binding in production and previews |
 | worker/index.mjs, wrangler.jsonc | Central access gate, signed sessions, rate-limit and asset bindings |
 | dist/access/ | Public bilingual PIN page and its interface assets |
 | scripts/access.test.mjs | Access-control and deployment configuration regression tests |
@@ -330,3 +337,5 @@ The manual acceptance checks are:
   native form error pages, preserve return fragments, and isolate login imports.
 
 - 2026-12-25T17:27:44Z - Bound the preview login rate limiter and added preview-only configuration diagnostics.
+
+- 2026-12-25T17:51:58Z - Added authenticated Codenames spy snapshots and separate preview and production Durable Object bindings.

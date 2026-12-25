@@ -15,7 +15,14 @@
       "simple": { "limit": 5, "period": 60 }
     }
   ],
+  "durable_objects": {
+    "bindings": [{"name": "SPY_BOARDS", "class_name": "SpyBoard"}]
+  },
+  "migrations": [{"tag": "spy-boards-v1", "new_sqlite_classes": ["SpyBoard"]}],
   "previews": {
+    "durable_objects": {
+      "bindings": [{"name": "SPY_BOARDS", "class_name": "SpyBoard"}]
+    },
     "vars": { "ACCESS_DIAGNOSTICS": "enabled" },
     "ratelimits": [
       {

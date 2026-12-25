@@ -206,3 +206,50 @@ test('HTTPS and browser security headers protect login without breaking game scr
   const gate = await request('/');
   assert.match(gate.headers.get('Content-Security-Policy'), /form-action 'self'/);
 });
+
+test('spy links require login and only the host token can publish to its board', async () => {
+  const {request,login,env}=setup();
+  const path='/api/codenames/spy';
+  assert.equal((await request(path)).status,401);
+  assert.equal((await request(path,{method:'POST'})).status,401);
+  const cookie=(await login()).headers.get('Set-Cookie').split(';')[0];
+  const {SpyBoard}=await import('../worker/spy.mjs');
+  const rooms=new Map();
+  env.SPY_BOARDS={
+    idFromName:id=>id,
+    get(id){
+      if(!rooms.has(id)){
+        const records=new Map();
+        const room=new SpyBoard({storage:{
+          get:key=>records.get(key),put:(key,value)=>records.set(key,value),
+          setAlarm:()=>{},deleteAll:()=>records.clear()
+        }});
+        rooms.set(id,{fetch:(url,init)=>room.fetch(new Request(url,init))});
+      }
+      return rooms.get(id);
+    }
+  };
+  const secret=crypto.randomUUID().replaceAll('-','').repeat(2);
+  const snapshot={index:0,rev:4,reset:0,revealed:[2]};
+  const post=(data,token=secret,site=origin)=>request(path,{
+    method:'POST',headers:{Origin:site,Cookie:cookie,'X-Spy-Host':token},body:JSON.stringify(data)
+  });
+  assert.equal((await post(snapshot,secret,'https://other.example')).status,403);
+  assert.equal((await post({...snapshot,revealed:[36]})).status,400);
+  const {id}=await (await post(snapshot)).json();
+  assert.match(id,/^[a-f0-9]{64}$/);
+  assert.notEqual(id,secret);
+  const read=()=>request(path+'?id='+id,{headers:{Cookie:cookie}});
+  assert.equal((await request(path+'?id='+id)).status,401);
+  assert.deepEqual(await (await read()).json(),snapshot);
+  await post({...snapshot,rev:3,revealed:[]});
+  await post({...snapshot,rev:5,revealed:[]},id);
+  assert.deepEqual(await (await read()).json(),snapshot);
+  const reset={...snapshot,rev:6,reset:6,revealed:[]};
+  await post(reset);
+  assert.deepEqual(await (await read()).json(),reset);
+  const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
+  for(const scope of [config,config.previews]){
+    assert.ok(scope.durable_objects.bindings.some(b=>b.name==='SPY_BOARDS' && b.class_name==='SpyBoard'));
+  }
+});

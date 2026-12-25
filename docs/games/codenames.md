@@ -63,7 +63,7 @@ boards, changing language or resetting reveals never rerolls the board.
 - At turn end, finish if a team reached the target or the turn limit was reached. Highest score wins and equal highest scores share the win.
 - Each board has its own action history. Undo removes the latest action on the active board. Reset clears that board. Switching boards preserves the others.
 - The browser stores game progress locally and synchronizes the admin and display tabs in the same browser profile and origin. Another device or hostname has independent progress.
-- The current static build delivers the role data to the browser. Display mode is for projection in a trusted game. Server-enforced secrecy and synchronized devices belong to the shared-room milestone.
+- The frontend delivers role data to the browser. Display mode is for projection in a trusted game. Only the spy page follows host reveals across devices. Server-enforced secrecy for players belongs to the shared-room milestone.
 
 ## Language, saved progress, and compatibility
 
@@ -86,11 +86,31 @@ same browser profile and origin, host and display synchronize through storage
 and BroadcastChannel; the display cannot perform host actions and hides the
 **All games** host link.
 
+## Spy links
+
+The host can copy or open a link to the current board from the leader key.
+Only share it with leaders. The link opens `?view=spy` with a read ID in
+the fragment after the normal site login. The bilingual map keeps numbered
+positions, role colors and labels, with horizontal scrolling on small screens.
+There are no game controls.
+
+Tapping a tile toggles a private X saved in this browser for this link.
+Official reveals lock the tile with a faded X for all spies. Undo restores
+the previous private mark. Reset clears marks. Visible pages check every
+three seconds and retry connection failures. Each link lasts 12 hours and
+stays with its board. Replacing a generated board requires a new link.
+
+The host saves a per-slot token under `asmaa.plus.codenames.spy.host.`
+and spies save marks under `asmaa.plus.codenames.spy.marks.` plus the read ID.
+Snapshots contain the board index, optional generation settings, revision,
+reset revision and revealed indices. Older updates cannot replace newer ones.
+
 ## Game code map
 
 | File in dist/games/codenames | Responsibility |
 |---|---|
 | index.html | Board, host controls, scores, dialogs, display controls, and return link |
+| entry.mjs, share.mjs, spy.mjs | Choose host/display or spy mode, publish snapshots and render private marks |
 | app.mjs | Input handling, rendering, confirmation dialogs, language updates, local persistence, and display synchronization |
 | game.mjs | Action validation, scoring, turns, undo, reset, and save restoration |
 | boards.mjs | Bilingual word lists, card positions, team roles, targets, and turn limits |
@@ -117,6 +137,10 @@ and BroadcastChannel; the display cannot perform host actions and hides the
    state checks. Create a custom board, check the key and projector, reload,
    cancel replacement, then replace it and check original progress.
 
+8. With Wrangler, sign in from a second browser using the spy link. Check
+   positions, colors, private marks after reload, host reveal, undo, reset,
+   and isolation from other boards and the projector.
+
 ## Planned behavior
 
 A friend can host an independent match using the Cloudflare URL while the owner's computer is off. Later, for shared rooms, a phone can host while a separate laptop spectates. Reloading either device restores the same room. Duplicate submissions have a single effect, spectators cannot reveal tiles, and spectator responses contain no unrevealed roles.
@@ -128,3 +152,4 @@ A friend can host an independent match using the Cloudflare URL while the owner'
   existing save/display compatibility contracts. Earlier shared history
   remains in the global specification.
 - 2026-12-25T17:00:11Z - Added seeded bilingual boards, adjustable team targets, association difficulty and custom-slot save compatibility.
+- 2026-12-25T17:52:05Z - Replaced the key list with a synced bilingual spy map and private X marks.

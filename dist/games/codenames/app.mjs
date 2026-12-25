@@ -1,3 +1,4 @@
+import {shareLink,syncSpies} from './share.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
 import {boards} from './boards.mjs';
 import {setupBoard} from './setup.mjs';
@@ -56,14 +57,16 @@ async function change(action, expected=snapshot()){
     const next=reduce(current,action);
     if(next===current)return false;
     if(durable){try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{durable=false;message(t('noSave'));}}
-    state=next;channel?.postMessage({state:next});render();return true;
+    state=next;channel?.postMessage({state:next});render();
+    if(['generate','reveal','undo','reset'].includes(action.type))
+      syncSpies(next,action.type,()=>message(t('spyFailed')));
+    return true;
   };
   if(navigator.locks?.request)return navigator.locks.request(storageKey,run);
   return run();
 }
 function openModal({title,body,mark='grid',ok,cancel,accept,track=true}){
   if(dialog.open)dialog.close();
-  dialog.classList.remove('key-modal');
   pending=track?snapshot():null;
   $('modal-title').textContent=title;$('modal-icon').innerHTML=icon(mark);
   $('modal-content').innerHTML=body;$('actions').replaceChildren();
@@ -163,22 +166,34 @@ function render(){
   }
   $('end').hidden=v.done;$('end').innerHTML=icon('check')+t('end');layout();
 }
-function showKey(){
+$('key').onclick=async()=>{
   if(viewer)return;
-  const b=currentBoard;
-  openModal({title:b.custom?t('key'):t('keyTitle',{n:state.active+1}),mark:'eye',body:'<div class="key-list">'+[...activeTeams(b),'N','X'].map(role=>{
-    const ids=b.cards.flatMap((c,i)=>c.role===role?[i]:[]);
-    return '<section class="key-group '+role+'"><h3>'+t(role)+' <small>('+ids.length+')</small></h3><ul>'+ids.map(id=>'<li><bdi>'+String(id+1)+'</bdi> '+word(id)+'</li>').join('')+'</ul></section>';
-  }).join('')+'</div>',cancel:t('close')});
-  if(b.custom){
+  openModal({title:t('key'),mark:'eye',body:'<p>'+t('keyWarning')+'</p><div id="spy-link" role="status"></div>',cancel:t('close')});
+  const box=$('spy-link');
+  if(currentBoard.custom){
     const settings=document.createElement('p');
-    settings.dir='auto';
+    settings.dir='auto';settings.className='spy-settings';
     settings.textContent=t(state.config.difficulty)+' · '+t('seed')+' · '+state.config.seed;
-    $('modal-content').prepend(settings);
+    box.before(settings);
   }
-  dialog.classList.add('key-modal');
-}
-$('key').onclick=()=>{if(!viewer)openModal({title:t('key'),body:'<p>'+t('keyWarning')+'</p>',mark:'eye',ok:t('openKey'),accept:showKey});};
+  box.textContent=t('spyLoading');
+  try{
+    const url=await shareLink(state);
+    const input=document.createElement('input');
+    input.readOnly=true;input.dir='ltr';input.value=url;input.setAttribute('aria-label',t('key'));
+    input.onclick=()=>input.select();
+    const copy=document.createElement('button');
+    copy.className='primary';copy.textContent=t('copyLink');
+    copy.onclick=async()=>{
+      try{await navigator.clipboard.writeText(url);copy.textContent=t('copied');}
+      catch{input.select();message(t('manualCopy'));}
+    };
+    const open=document.createElement('a');
+    open.className='alt';open.href=url;open.target='_blank';open.rel='noopener noreferrer';
+    open.textContent=t('openKey');
+    box.replaceChildren(input,copy,open);
+  }catch{box.textContent=t('spyFailed');}
+};
 $('language').onclick=()=>{
   const next=language==='ar'?'de':'ar';setLanguage(next);
   try{localStorage.setItem(langKey,next);}catch{}

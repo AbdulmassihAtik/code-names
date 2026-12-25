@@ -1,0 +1,56 @@
+import {boardAt,view} from './game.mjs';
+
+const endpoint='/api/codenames/spy';
+const slot=index=>'asmaa.plus.codenames.spy.host.'+index;
+const memory=new Map();
+let durable=true;
+function read(index) {
+  if(!durable) return memory.get(index);
+  try { return JSON.parse(localStorage.getItem(slot(index))); }
+  catch { return memory.get(index); }
+}
+function save(index,share) {
+  memory.set(index,share);
+  try {
+    if(share) localStorage.setItem(slot(index),JSON.stringify(share));
+    else localStorage.removeItem(slot(index));
+  } catch {durable=false;}
+}
+
+async function publish(s,share) {
+  const board=boardAt(s);
+  const response=await fetch(endpoint,{
+    method:'POST',headers:{'X-Spy-Host':share.token,'Content-Type':'application/json'},
+    body:JSON.stringify({index:s.active,config:board.custom?s.config:undefined,
+      rev:s.rev,reset:share.reset,revealed:[...view(board,s.logs[s.active]).cards]}),
+    signal:AbortSignal.timeout(8000)
+  });
+  if(!response.ok) throw new Error('Spy update failed');
+  return (await response.json()).id;
+}
+
+export async function syncSpies(s,action,onFailure) {
+  if(action==='generate'){save(s.active,null);return;}
+  const share=read(s.active);
+  if(!share || share.until<Date.now()) return;
+  if(action==='reset'){share.reset=s.rev;save(s.active,share);}
+  for(const delay of [0,1500,5000]){
+    if(delay) await new Promise(resolve=>setTimeout(resolve,delay));
+    try {await publish(s,share);return;} catch {}
+  }
+  onFailure();
+}
+
+export async function shareLink(s) {
+  let share=read(s.active);
+  if(!share || share.until<Date.now()){
+    const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+    share={token,reset:0,until:Date.now()+12*60*60*1000};
+    save(s.active,share);
+  }
+  const id=await publish(s,share);
+  const url=new URL('./',location.href);
+  url.searchParams.set('view','spy');
+  url.hash=id;
+  return url.href;
+}

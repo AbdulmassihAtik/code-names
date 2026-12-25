@@ -1,3 +1,5 @@
+import {spyRequest} from './spy.mjs';
+export {SpyBoard} from './spy.mjs';
 const COOKIE = '__Host-site-access';
 const MAX_AGE = 7 * 24 * 60 * 60;
 const encoder = new TextEncoder();
@@ -143,6 +145,10 @@ async function route(request, env) {
     const cookie = `${COOKIE}=${await createToken(env)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`;
     if (request.headers.get('Accept') === 'application/json') return Response.json({next}, {headers: {'Set-Cookie': cookie}});
     return redirect(next, cookie);
+  }
+  if (url.pathname === '/api/codenames/spy') {
+    if (!await authenticated(request, env)) return new Response(null, {status:401});
+    return spyRequest(request, env, boundedBody);
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', {status: 405, headers: {Allow: 'GET, HEAD'}});
   if (PUBLIC.has(url.pathname)) return env.ASSETS.fetch(request);

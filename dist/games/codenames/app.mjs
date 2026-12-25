@@ -1,6 +1,7 @@
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
 import {boards} from './boards.mjs';
-import {teams,icons,fresh,view,reduce,restore} from './game.mjs';
+import {setupBoard} from './setup.mjs';
+import {boardAt,activeTeams,icons,fresh,view,reduce,restore} from './game.mjs';
 import {translator} from './strings.mjs';
 import {icon} from './icons.mjs';
 
@@ -10,7 +11,8 @@ const storageKey='asmaa.plus.game.v2';
 const langKey=languageKey;
 let language=readLanguage();
 let t=translator(language);
-function word(id){return boards[state.active].cards[id][language];}
+let currentBoard;
+function word(id){return currentBoard.cards[id][language];}
 function names(list){return new Intl.ListFormat(language==='ar'?'ar':'de',{type:'conjunction'}).format(list.map(k=>t(k)));}
 // Mark natural breaks for long compounds on handheld boards.
 const germanBreaks = {
@@ -78,7 +80,7 @@ function openModal({title,body,mark='grid',ok,cancel,accept,track=true}){
 $('close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
 function reveal(id){
-  const {role}=boards[state.active].cards[id];
+  const {role}=currentBoard.cards[id];
   openModal({title:t('question'),mark:'eye',body:'<p>'+t('explainReveal')+'</p><div class="sample"><strong>'+word(id)+'</strong><span>'+t('number',{n:id+1})+'</span></div>',ok:t('confirm'),accept:async stamp=>{
     if(await change({type:'reveal',id},stamp)){
       message(t('notice',{word:word(id),team:t(role)}));
@@ -87,14 +89,14 @@ function reveal(id){
   }});
 }
 function trapForm(){
-  const v=view(boards[state.active],state.logs[state.active]);
+  const v=view(currentBoard,state.logs[state.active]);
   if(!v.trapThisTurn||v.done||viewer)return;
-  openModal({title:t('trapWho'),mark:'trap',body:'<p>'+t('trapInfo')+'</p><div class="checks">'+teams.map(k=>'<label class="'+k+'"><input type="checkbox" value="'+k+'" '+(v.hitTeams.includes(k)?'checked':'')+'>'+t(k)+'</label>').join('')+'</div>',ok:t('save'),cancel:t('later'),accept:(stamp,values)=>change({type:'trap',teams:values},stamp)});
+  openModal({title:t('trapWho'),mark:'trap',body:'<p>'+t('trapInfo')+'</p><div class="checks">'+activeTeams(currentBoard).map(k=>'<label class="'+k+'"><input type="checkbox" value="'+k+'" '+(v.hitTeams.includes(k)?'checked':'')+'>'+t(k)+'</label>').join('')+'</div>',ok:t('save'),cancel:t('later'),accept:(stamp,values)=>change({type:'trap',teams:values},stamp)});
   const sync=()=>{$('accept').disabled=!dialog.querySelector('input:checked');};
   dialog.querySelectorAll('input').forEach(el=>el.onchange=sync);sync();
 }
 function finishTurn(){
-  const b=boards[state.active],v=view(b,state.logs[state.active]);
+  const b=currentBoard,v=view(b,state.logs[state.active]);
   if(v.trapThisTurn&&!v.hitTeams.length){trapForm();return;}
   const ending=v.turn===b.limit || Math.max(...Object.values(v.scores))===b.target;
   openModal({title:t('endQuestion',{n:v.turn}),mark:'flag',body:'<p>'+t(v.count?'allLists':'pass')+'</p><p>'+(ending?t('finalCount'):t('next',{n:v.turn+1}))+'</p>',ok:t(ending?'approve':'end'),accept:stamp=>change({type:'end'},stamp)});
@@ -119,15 +121,24 @@ function localize(){
   document.title=t('pageTitle');document.querySelector('meta[name="description"]').content=t('description');
 }
 function render(){
-  const index=state.active,b=boards[index],events=state.logs[index],v=view(b,events);
+  currentBoard=boardAt(state);
+  const index=state.active,b=currentBoard,events=state.logs[index],v=view(b,events);
+  document.body.classList.toggle('generated',!!b.custom);
   document.body.dataset.size=b.size;
   document.documentElement.style.setProperty('--columns',b.size);
   document.documentElement.style.setProperty('--target',b.target);
-  $('title').textContent=t('board',{n:index+1});
+  $('title').textContent=b.custom?t('custom'):t('board',{n:index+1});
+  $('generate').textContent=t(state.config?'settings':'create');
   const format=b.size+' × '+b.size;
   $('turn').innerHTML='<bdi dir="ltr">'+format+'</bdi> · '+(v.done?t('finished'):t('turn',{n:v.turn,max:b.limit}));
   $('total').textContent=t('revealed',{n:v.cards.size,max:b.cards.length});
   $('tabs').innerHTML=boards.map((item,i)=>'<button class="tab" aria-label="'+t('board',{n:i+1})+' · '+item.size+' × '+item.size+'" aria-pressed="'+(i===index)+'" data-board="'+i+'">'+(i+1)+'</button>').join('');
+  if(state.config){
+    const tab=document.createElement('button');
+    tab.className='tab';tab.dataset.board=boards.length;
+    tab.textContent='★';tab.setAttribute('aria-label',t('custom'));
+    tab.setAttribute('aria-pressed',String(!!b.custom));$('tabs').append(tab);
+  }
   const fragment=document.createDocumentFragment();
   for(const [id,entry] of b.cards.entries()){
     const role=entry.role,shown=v.cards.has(id),card=document.createElement('button');
@@ -140,7 +151,7 @@ function render(){
   const prev=document.activeElement?.dataset.card;
   $('board').replaceChildren(fragment);
   if(prev!==undefined && !dialog.open)$('board').querySelector('[data-card="'+prev+'"]:not(:disabled)')?.focus({preventScroll:true});
-  $('scores').innerHTML=teams.map(k=>'<div class="team '+k+'"><div class="team-head"><span class="crest">'+icon(icons[k])+'</span><span class="team-name">'+t(k)+'</span><span class="score-val" aria-label="'+t('score',{n:v.scores[k],max:b.target})+'"><b>'+v.scores[k]+'</b><span>/</span>'+b.target+'</span></div><div class="meter" aria-hidden="true">'+Array.from({length:b.target},(_,j)=>'<span class="'+(j<v.scores[k]?'filled':'')+'"></span>').join('')+'</div>'+(v.restricted.includes(k)&&!v.done?'<small class="restriction">'+t('limited')+'</small>':'')+'</div>').join('');
+  $('scores').innerHTML=activeTeams(b).map(k=>'<div class="team '+k+'"><div class="team-head"><span class="crest">'+icon(icons[k])+'</span><span class="team-name">'+t(k)+'</span><span class="score-val" aria-label="'+t('score',{n:v.scores[k],max:b.target})+'"><b>'+v.scores[k]+'</b><span>/</span>'+b.target+'</span></div><div class="meter" aria-hidden="true">'+Array.from({length:b.target},(_,j)=>'<span class="'+(j<v.scores[k]?'filled':'')+'"></span>').join('')+'</div>'+(v.restricted.includes(k)&&!v.done?'<small class="restriction">'+t('limited')+'</small>':'')+'</div>').join('');
   $('hint').textContent=t(v.done?'counted':viewer?'adminReveals':'choose');
   $('undo').disabled=!events.length;$('reset').disabled=!events.length;
   $('round-title').textContent=t(v.done?'outcome':viewer?'current':'status');
@@ -154,11 +165,17 @@ function render(){
 }
 function showKey(){
   if(viewer)return;
-  const b=boards[state.active];
-  openModal({title:t('keyTitle',{n:state.active+1}),mark:'eye',body:'<div class="key-list">'+[...teams,'N','X'].map(role=>{
+  const b=currentBoard;
+  openModal({title:b.custom?t('key'):t('keyTitle',{n:state.active+1}),mark:'eye',body:'<div class="key-list">'+[...activeTeams(b),'N','X'].map(role=>{
     const ids=b.cards.flatMap((c,i)=>c.role===role?[i]:[]);
     return '<section class="key-group '+role+'"><h3>'+t(role)+' <small>('+ids.length+')</small></h3><ul>'+ids.map(id=>'<li><bdi>'+String(id+1)+'</bdi> '+word(id)+'</li>').join('')+'</ul></section>';
   }).join('')+'</div>',cancel:t('close')});
+  if(b.custom){
+    const settings=document.createElement('p');
+    settings.dir='auto';
+    settings.textContent=t(state.config.difficulty)+' · '+t('seed')+' · '+state.config.seed;
+    $('modal-content').prepend(settings);
+  }
   dialog.classList.add('key-modal');
 }
 $('key').onclick=()=>{if(!viewer)openModal({title:t('key'),body:'<p>'+t('keyWarning')+'</p>',mark:'eye',ok:t('openKey'),accept:showKey});};
@@ -170,15 +187,19 @@ $('layout-toggle').onclick=()=>{compact=!compact;layout();};
 smallScreen.addEventListener('change',layout);
 $('board').onclick=e=>{const card=e.target.closest('[data-card]');if(card&&!card.disabled&&!viewer)reveal(Number(card.dataset.card));};
 $('tabs').onclick=e=>{const btn=e.target.closest('[data-board]');if(btn)change({type:'switch',index:Number(btn.dataset.board)});};
+$('generate').onclick=()=>{
+  if(!viewer) setupBoard({t, openModal, config:state.config, hasProgress:!!state.logs[boards.length]?.length,
+    start:(config,stamp)=>change({type:'generate',config},stamp)});
+};
 $('end').onclick=finishTurn;
 $('undo').onclick=()=>{
   const e=state.logs[state.active].at(-1);if(!e)return;
   const desc=e.type==='reveal'?t('undoCard',{word:word(e.id)}):t(e.type==='trap'?'undoTrap':'undoTurn');
   openModal({title:t('undoTitle'),mark:'undo',body:'<p>'+desc+'</p>',ok:t('undoConfirm'),accept:stamp=>change({type:'undo'},stamp)});
 };
-$('reset').onclick=()=>openModal({title:t('resetTitle',{n:state.active+1}),mark:'turn',body:'<p>'+t('resetDesc')+'</p>',ok:t('resetConfirm'),accept:stamp=>change({type:'reset'},stamp)});
+$('reset').onclick=()=>openModal({title:currentBoard.custom?t('reset'):t('resetTitle',{n:state.active+1}),mark:'turn',body:'<p>'+t('resetDesc')+'</p>',ok:t('resetConfirm'),accept:stamp=>change({type:'reset'},stamp)});
 $('help').onclick=()=>{
-  const b=boards[state.active],vars={target:b.target,neutral:b.cards.filter(c=>c.role==='N').length,max:b.limit};
+  const b=currentBoard,vars={target:b.target,neutral:b.cards.filter(c=>c.role==='N').length,max:b.limit};
   openModal({title:t('help'),mark:'help',body:'<ul>'+['rule1','rule2','rule3','rule4','rule5'].map(k=>'<li>'+t(k,vars)+'</li>').join('')+'</ul>'+(viewer?'':'<p>'+t('projectInfo')+'</p>')});
 };
 $('project').onclick=()=>{const url=new URL(location.href);url.searchParams.set('view','display');const w=window.open(url.href,'asmaa_plus_projector');if(w)w.focus();else message(t('popups'));};

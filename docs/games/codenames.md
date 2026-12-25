@@ -9,7 +9,7 @@ this game, rather than separate library registrations.
 
 ## People and play
 
-About 20 people split into four teams. Each team uses a clue to associate multiple words on the same board. The host resolves guesses and reveals tiles. The projector displays the shared board. Leaders use the solved bilingual key. Team discussion and clue collection happen outside the app.
+The original boards serve about 20 people split into four teams. A custom board supports two to four teams. Each team uses a clue to associate multiple words on the same board. The host resolves guesses and reveals tiles. The projector displays the shared board. Leaders use the solved bilingual key. Team discussion and clue collection happen outside the app.
 
 ## Boards
 
@@ -20,6 +20,41 @@ About 20 people split into four teams. Each team uses a clue to associate multip
 | 5 | 8×8 | 12 | 15 | 1 | 14 |
 
 Roles in boards.mjs are R (Falcons), B (Wolves), G (Tigers), Y (Bears), N (neutral) and X (trap). Each card has one underlying position and role, with Arabic and German words. Its number starts at 1 in the top-right and advances across each row. Boards 4 and 5 offer harder associations. A leader PDF uses one 16:9 page per board, both languages per tile, and matching positions and roles.
+
+## Generated boards
+
+The host can create one custom board (★) alongside the five published boards.
+The leader key shows difficulty and seed. The host can reopen settings to
+retrieve or reroll the seed. A non-default target opens extra options. Creating a
+replacement requires confirmation if that slot has any actions. Switching
+boards, changing language or resetting reveals never rerolls the board.
+
+- Enter a case-sensitive seed (1–48 UTF-16 units after trimming), or use the
+  random suggestion. Choose 2–4 teams, a square side of 4–8, and difficulty.
+  Defaults are four teams, 6×6 and medium. Teams use R, B, G, Y in order.
+- The target defaults to round(0.76 × area / teams), matching the original
+  four-team targets. Changing size or team count restores this default.
+  Extra options contains a slider from 2 to floor((area − 2) / teams) and
+  an automatic reset. Keep one trap and at least one neutral. The turn
+  limit is target + 3. Only active teams appear in scores, traps, keys and ties.
+- Version 1 shuffles 128 curated contexts of ten Arabic–German pairs each.
+  Each deal draws from a new context without replacement. Easy partitions
+  each team's words into triples and pairs. Medium gives each team
+  floor(target / 3) pairs and fills the rest independently. Hard deals two
+  words to a team and a related third to a rival, rotating through the other teams
+  in shuffled order.
+  A remainder of two splits across rivals, one stands alone. Neutrals and
+  trap use separate contexts. Shuffle positions after dealing.
+- This controls opportunities for multi-word hints. Incidental associations,
+  ambiguous meanings and differences between languages still affect play.
+  For example, a tableware clue is riskier if a rival owns the fork alongside
+  your knife and spoon. The approach draws on [language graph and embedding
+  research](https://doi.org/10.1613/jair.1.12665) and [cross-cultural clue
+  research](https://aclanthology.org/2023.findings-acl.410/). No remote model
+  or external vocabulary service is required.
+- The NFC-normalized seed and all settings jointly determine the words, roles and positions.
+  Preserve version 1 bank size, order and generation logic for existing saves.
+  Introduce a separate generation version before changing either.
 
 ## Rules and state
 
@@ -40,7 +75,10 @@ preference applies to the host and player-display pages.
 The save key is `asmaa.plus.game.v2`, with the existing version-2 format and
 revision tracking. Its BroadcastChannel and navigator.locks namespace uses
 that same key. The language key is the shared `asmaa.plus.language` preference.
-Keep these published keys and the format unchanged when moving code.
+Existing saves retain their five logs. Creating a custom board adds an optional
+`config` (seed, size, count, difficulty, target) and a sixth log at index 5.
+Regenerate the cards from this configuration on restore and display sync.
+If the custom slot is damaged, retain the five valid original logs.
 
 The host opens a player-display window at the game's URL with `?view=display`.
 The global routing contract preserves older root-level display links. In the
@@ -56,6 +94,8 @@ and BroadcastChannel; the display cannot perform host actions and hides the
 | app.mjs | Input handling, rendering, confirmation dialogs, language updates, local persistence, and display synchronization |
 | game.mjs | Action validation, scoring, turns, undo, reset, and save restoration |
 | boards.mjs | Bilingual word lists, card positions, team roles, targets, and turn limits |
+| generator.mjs, words.mjs | Seeded dealing, constraints and grouped bilingual vocabulary |
+| setup.mjs | Host settings, quota preview and replacement confirmation |
 | strings.mjs | Game interface text with a translator using shared-label fallback |
 | style.css | Game-specific board, score, dialog, and responsive styling |
 | icons.mjs | Game-owned team and role icons extending the shared icon renderer |
@@ -73,6 +113,10 @@ and BroadcastChannel; the display cannot perform host actions and hides the
    library and back. Check `/?view=display` and `/index.html?view=display`
    still reach the player display with query parameters and hash preserved.
 
+7. Run `node --test scripts/codenames.test.mjs` for generation, overlap and
+   state checks. Create a custom board, check the key and projector, reload,
+   cancel replacement, then replace it and check original progress.
+
 ## Planned behavior
 
 A friend can host an independent match using the Cloudflare URL while the owner's computer is off. Later, for shared rooms, a phone can host while a separate laptop spectates. Reloading either device restores the same room. Duplicate submissions have a single effect, spectators cannot reveal tiles, and spectator responses contain no unrevealed roles.
@@ -83,3 +127,4 @@ A friend can host an independent match using the Cloudflare URL while the owner'
   SPEC.md without changing gameplay. Added its code map and documented the
   existing save/display compatibility contracts. Earlier shared history
   remains in the global specification.
+- 2026-12-25T17:00:11Z - Added seeded bilingual boards, adjustable team targets, association difficulty and custom-slot save compatibility.

@@ -205,3 +205,24 @@ aside{grid-template-columns:minmax(0,1fr);}
 .scores #scores{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:14px;}
 .scores .team{border-top:0; padding:6px 0;}
 }
+
+.switcher{flex-wrap:wrap;gap:8px}
+#generate{padding:7px 12px;font-size:.95rem}
+.setup{display:grid;gap:10px;font-weight:650}
+.setup>div,.setup details>div{display:flex;align-items:center;gap:10px}
+.setup label,.setup #seed{flex:1;min-width:0}
+.setup input:not([type=range]),.setup select{width:100%;font:inherit;color:var(--ink);background:var(--surface,#fff);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.setup select{display:block;margin-top:4px}
+.setup small{font-weight:500;line-height:1.45;color:var(--muted)}
+.setup summary{cursor:pointer;padding-block:6px}
+.setup strong{background:#8065cd18;padding:10px;border-radius:8px;text-align:center;font-size:.94rem}
+.setup input[type=range]{width:100%;accent-color:var(--action,var(--purple));padding:0}
+@media(max-width:940px){.intro{flex-wrap:wrap}.switch-label{display:none}}
+@media(max-width:520px){.switcher{width:100%;justify-content:space-between}.tab{padding-inline:5px;min-width:26px}}
+/* Allow rows to grow when a translated phrase wraps on narrow cards. */
+.generated .board .card{min-height:min-content;padding-block:17px;line-height:1.15}
+.generated .board .card-word{line-height:1.15;min-width:0}
+.generated .board .card-num{line-height:1.1}
+.generated .board .card-role{line-height:1.1}
+.generated .meter{gap:1px}
+.key-modal #modal-content>p{overflow-wrap:anywhere}

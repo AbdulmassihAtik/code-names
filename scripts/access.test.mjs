@@ -147,7 +147,11 @@ test('missing configuration and infrastructure failures fail closed', async () =
   for (const name of ['SITE_PIN', 'SESSION_SECRET', 'LOGIN_RATE_LIMITER', 'ASSETS']) {
     const {env, request, served} = setup();
     delete env[name];
-    assert.equal((await request('/')).status, 503);
+    const response = await request('/');
+    assert.equal(response.status, 503);
+    assert.ok(!(await response.text()).includes(name));
+    env.ACCESS_DIAGNOSTICS = 'enabled';
+    assert.ok((await (await request('/')).text()).endsWith(name + ' missing'));
     assert.equal(served.length, 0);
   }
   const {env, login} = setup();
@@ -155,12 +159,30 @@ test('missing configuration and infrastructure failures fail closed', async () =
   assert.equal((await login()).status, 503);
 });
 
+test('preview configuration errors never echo secret values', async () => {
+  const {env, request} = setup();
+  env.ACCESS_DIAGNOSTICS = 'enabled';
+  env.SITE_PIN = 'bad-pin';
+  env.SESSION_SECRET = 'short-secret';
+  const response = await request('/');
+  assert.equal(response.status, 503);
+  const body = await response.text();
+  assert.ok(body.endsWith('SITE_PIN invalid\nSESSION_SECRET invalid'));
+  assert.ok(!body.includes(env.SITE_PIN) && !body.includes(env.SESSION_SECRET));
+});
+
 test('deployment routes every asset through the Worker and configures rate limiting', () => {
   const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  assert.equal(config.vars?.ACCESS_DIAGNOSTICS, undefined);
+  assert.equal(config.previews.vars.ACCESS_DIAGNOSTICS, 'enabled');
   assert.equal(config.main, 'worker/index.mjs');
   assert.equal(config.assets.run_worker_first, true);
   assert.equal(config.assets.binding, 'ASSETS');
+  assert.equal(config.ratelimits[0].name, 'LOGIN_RATE_LIMITER');
   assert.deepEqual(config.ratelimits[0].simple, {limit: 5, period: 60});
+  assert.equal(config.previews.ratelimits[0].name, 'LOGIN_RATE_LIMITER');
+  assert.deepEqual(config.previews.ratelimits[0].simple, {limit: 5, period: 60});
+  assert.notEqual(config.previews.ratelimits[0].namespace_id, config.ratelimits[0].namespace_id);
 });
 
 test('JSON login sets the cookie without fetching the protected destination', async () => {

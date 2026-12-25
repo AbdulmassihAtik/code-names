@@ -160,7 +160,11 @@ test('deployment routes every asset through the Worker and configures rate limit
   assert.equal(config.main, 'worker/index.mjs');
   assert.equal(config.assets.run_worker_first, true);
   assert.equal(config.assets.binding, 'ASSETS');
+  assert.equal(config.ratelimits[0].name, 'LOGIN_RATE_LIMITER');
   assert.deepEqual(config.ratelimits[0].simple, {limit: 5, period: 60});
+  assert.equal(config.previews.ratelimits[0].name, 'LOGIN_RATE_LIMITER');
+  assert.deepEqual(config.previews.ratelimits[0].simple, {limit: 5, period: 60});
+  assert.notEqual(config.previews.ratelimits[0].namespace_id, config.ratelimits[0].namespace_id);
 });
 
 test('JSON login sets the cookie without fetching the protected destination', async () => {

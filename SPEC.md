@@ -22,8 +22,10 @@ checks, and change history.
 `dist/` contains editable static frontend source. There is no frontend build
 step or automatic directory scanning. `worker/index.mjs` is the Cloudflare
 backend that checks access before serving assets through its `ASSETS` binding.
-Wrangler is required for full local runtime testing and deployment; the existing
-`previews` block remains. Direct static hosting bypasses access control and is
+Wrangler is required for full local runtime testing and deployment; the
+`previews` block explicitly declares its own `LOGIN_RATE_LIMITER` binding with
+a separate rate-limit namespace because Worker Previews do not inherit top-level
+`ratelimits` bindings. Direct static hosting bypasses access control and is
 only suitable for local game/visual development.
 
 The boundaries support independent work on different games:
@@ -107,7 +109,10 @@ bound to the configured PIN, so rotating either `SITE_PIN` or `SESSION_SECRET`
 invalidates existing sessions. `SESSION_SECRET` must be at least 32 characters;
 use 32 cryptographically random bytes encoded as hex. No production secrets or
 defaults are committed. Local `.dev.vars` is ignored; production uses Cloudflare
-secrets. Missing secrets, bindings, or infrastructure failures fail closed.
+secrets, and Worker Previews require their own `SITE_PIN` and `SESSION_SECRET`
+configured on the Preview base config (or per preview) because previews do not
+inherit production secrets. Missing secrets, bindings, or infrastructure
+failures fail closed.
 
 Login bodies are limited to 1 KiB. Cloudflare's rate-limit binding allows five
 attempts per IPv4 address or canonical IPv6 /64 network per 60 seconds;
@@ -339,3 +344,7 @@ The manual acceptance checks are:
   bilingual `.demo-badge` / `demoBadge` indicator, demo card styling, automatic
   bottom-of-list ordering for demo games in the library, and checker validation
   for `demo`.
+
+- 2026-12-25T16:13:00Z - Added `LOGIN_RATE_LIMITER` to `previews.ratelimits`
+  with a separate namespace in `wrangler.jsonc`, verified it in
+  `scripts/access.test.mjs`, and documented separate Preview secret setup.

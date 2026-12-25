@@ -52,6 +52,16 @@ npx wrangler secret put SESSION_SECRET
 npx wrangler deploy
 ```
 
+For Cloudflare Worker Previews (branch previews), secrets are not inherited
+from production. Set `SITE_PIN` and `SESSION_SECRET` on the Preview base config
+in the Cloudflare Dashboard (**Settings → Variables and secrets → Previews
+Base**) or via Wrangler:
+
+```powershell
+npx wrangler preview base-config secret put SITE_PIN
+npx wrangler preview base-config secret put SESSION_SECRET
+```
+
 Secret values belong in Cloudflare's secret storage, never `wrangler.jsonc`.
 Missing or invalid configuration returns HTTP 503 rather than exposing assets.
 For a new Worker, configure both secrets before treating its deployment as ready.

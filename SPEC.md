@@ -157,7 +157,9 @@ Protected pages use `shared/design.mjs` with a localized three-stop range input.
 Studio (default) features playable games above previews, Arcade uses equal tiles,
 and Index uses compact rows. The design key `asmaa.plus.design` stores `studio`,
 `arcade` or `index` independently of appearance and game saves. Changes sync across
-tabs and still work in memory when storage is unavailable. A manifest's optional
+tabs and still work in memory when storage is unavailable. Protected pages opt
+into pre-paint restoration with `data-design="studio"` on the root element.
+The browser theme color follows the selected header. A manifest's optional
 bilingual `preview` teaser marks an unplayable entry; library actions then say
 Preview instead of Play. Remove it when the game becomes playable.
 
@@ -303,7 +305,7 @@ The manual acceptance checks are:
 | worker/index.mjs, wrangler.jsonc | Central access gate, signed sessions, rate-limit and asset bindings |
 | dist/access/ | Public bilingual PIN page and its interface assets |
 | scripts/access.test.mjs | Access-control and deployment configuration regression tests |
-| dist/shared/base.css, dist/shared/theme.js | Common styling, appearance controls, and preferences |
+| dist/shared/base.css, dist/shared/theme.js, dist/shared/design.mjs | Common styling, appearance and design controls, and preferences |
 | dist/shared/i18n.mjs, dist/shared/strings.mjs | Language helpers and shared interface text |
 | dist/shared/icons.mjs, shared fonts and icon | Reusable visual assets |
 | dist/shared/placeholder.mjs, dist/shared/placeholder.css | Reusable navigation-placeholder presentation |
@@ -345,3 +347,5 @@ The manual acceptance checks are:
 - 2026-12-12T23:53:27Z - Configured and tested the separate preview login rate limiter.
 
 - 2026-12-27T02:44:13Z - Validate optional bilingual preview teasers in the site checker.
+
+- 2026-12-27T02:50:13Z - Restore layouts before paint, retain all Arcade details and test slider synchronization.

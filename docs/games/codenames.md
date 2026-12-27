@@ -103,3 +103,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2026-12-27T00:52:09Z - Removed the board subtitle and aligned both titles to the left.
 
 - 2026-12-27T00:53:41Z - Linked the header logo and name to the library.
+
+- 2026-12-27T02:50:13Z - Stabilized tablet navigation and separated the design slider from board tabs.

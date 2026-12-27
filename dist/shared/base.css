@@ -87,17 +87,18 @@ main{padding:13px 7px 20px}
 :root{--reading:rtl;--surface:#fff;--action:#553bb0;--on-action:white;--radius:20px}
 :root[dir=ltr]{--reading:ltr}
 .top-inner,.nav-actions,.brand,.theme-picker{direction:ltr}
-.brand span[data-t],.nav-btn:not(.language),.theme-picker select,.theme-label{direction:var(--reading)}
+.brand[data-t],.brand span[data-t],.nav-btn:not(.language),.theme-picker select,.theme-label{direction:var(--reading)}
 .nav-actions{justify-content:flex-end}
-.nav-btn.language{min-width:82px;justify-content:center}
+.nav-btn.language{min-width:86px;justify-content:center}
 [data-design] .top{background:#201c38;border:0}
 [data-design] :is(.nav-btn,.theme-picker){min-height:40px;border-radius:12px;background:#ffffff0b;border-color:#ffffff30;color:white;justify-content:center}
 [data-design] :is(.nav-btn,.theme-picker):hover{background:#ffffff21}
 [data-design] .primary{background:var(--action);color:var(--on-action);border-radius:min(var(--radius),12px)}
-[data-design] .primary:hover{filter:brightness(1.12)}
+[data-design] .primary:hover{background:var(--action);filter:brightness(1.12)}
+#design input:focus-visible{outline:3px solid var(--purple);outline-offset:3px}
 #design{display:inline-flex;align-items:center;justify-content:center;direction:ltr;gap:12px;padding:4px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);font-size:.88rem;font-weight:650;color:var(--muted)}
 #design input{accent-color:var(--purple);width:105px;height:34px;margin:0;cursor:pointer}
-#design strong{color:var(--purple);text-align:center;min-width:4.7em}
+#design strong{color:var(--purple);text-align:center;min-width:5em}
 #design span,#design strong{direction:var(--reading)}
 :root[data-design=arcade]{--radius:14px;--page:#fff4db;--ink:#221e34;--muted:#594d59;--purple:#79319a;--action:#59268b;--line:#2b2039;--lilac:#f3ddff}
 :root[data-design=arcade][data-theme=dark]{--page:#20172e;--ink:#fff7dc;--muted:#dbcce2;--purple:#ffc775;--action:#ffd072;--line:#a088b3;--lilac:#453357}
@@ -119,4 +120,4 @@ main{padding:13px 7px 20px}
   [data-design] .theme-picker{min-width:154px}
 }
 [data-design] .nav-actions form .nav-btn{min-width:94px}
-#design span{min-width:3.5em;text-align:center}
+#design span{min-width:3.8em;text-align:center}

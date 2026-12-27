@@ -138,20 +138,47 @@ test('expired and cleaned rooms cannot be read or changed', async () => {
   await f.room.alarm(); assert.equal(f.data.size, 0); assert.equal((await f.get()).status, 404);
 });
 test('router enforces same-origin writes, isolates API paths, and falls back to assets', async () => {
-  const env = {ASSETS: {fetch: async () => new Response('asset')}, FLOOR_ROOMS: {}};
-  assert.equal(await (await worker.fetch(new Request(origin + '/games/the-floor/'), env)).text(), 'asset');
-  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms', {method: 'POST'}), env)).status, 403);
-  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms', {method: 'POST', headers: {Origin: 'https://evil.test'}}), env)).status, 403);
-  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms/11111111-1111-1111-1111-111111111111', {
+  const env = {
+    ASSETS: {fetch: async () => new Response('asset')}, FLOOR_ROOMS: {},
+    SITE_PIN: '123456', SESSION_SECRET: crypto.randomUUID(),
+    LOGIN_RATE_LIMITER: {limit: async () => ({success: true})}
+  };
+  for (const options of [{}, {method: 'POST'}, {headers: {Upgrade: 'websocket', Origin: origin}}]) {
+    const response = await worker.fetch(new Request(origin + '/api/the-floor/rooms', options), env);
+    assert.equal(response.status, 401);
+  }
+  const login = await worker.fetch(new Request(origin + '/auth/login', {
+    method: 'POST', headers: {Origin: origin}, body: new URLSearchParams({pin: env.SITE_PIN})
+  }), env);
+  const cookie = login.headers.get('Set-Cookie').split(';')[0];
+  const signed = (url, options) => {
+    const request = new Request(url, options);
+    request.headers.set('Cookie', cookie);
+    return request;
+  };
+  assert.equal(await (await worker.fetch(signed(origin + '/games/the-floor/'), env)).text(), 'asset');
+  assert.equal((await worker.fetch(signed(origin + '/api/the-floor/rooms', {method: 'POST'}), env)).status, 403);
+  assert.equal((await worker.fetch(signed(origin + '/api/the-floor/rooms', {method: 'POST', headers: {Origin: 'https://evil.test'}}), env)).status, 403);
+  assert.equal((await worker.fetch(signed(origin + '/api/the-floor/rooms/11111111-1111-1111-1111-111111111111', {
     headers: {Upgrade: 'websocket', Origin: 'https://evil.test'}
   }), env)).status, 403);
-  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms/11111111-1111-1111-1111-111111111111', {
+  assert.equal((await worker.fetch(signed(origin + '/api/the-floor/rooms/11111111-1111-1111-1111-111111111111', {
     method: 'POST', headers: {Upgrade: 'websocket', Origin: origin}
   }), env)).status, 405);
-  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms', {method: 'DELETE'}), env)).status, 405);
-  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms/not-a-room'), env)).status, 404);
-  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/initialize'), env)).status, 404);
-  assert.equal((await worker.fetch(new Request(origin + '/api/the-floor/rooms'), {})).status, 503);
+  assert.equal((await worker.fetch(signed(origin + '/api/the-floor/rooms', {method: 'DELETE'}), env)).status, 405);
+  assert.equal((await worker.fetch(signed(origin + '/api/the-floor/rooms/not-a-room'), env)).status, 404);
+  assert.equal((await worker.fetch(signed(origin + '/api/the-floor/initialize'), env)).status, 404);
+  const unavailable = await worker.fetch(signed(origin + '/api/the-floor/rooms'), {...env, FLOOR_ROOMS: undefined});
+  assert.equal(unavailable.status, 503);
+  assert.deepEqual(await unavailable.json(), {error: 'unavailable'});
+
+  // Node's Response constructor does not support Cloudflare's 101 extension.
+  const upgrade = {status: 101, webSocket: {}};
+  env.FLOOR_ROOMS = {idFromName: name => name, get: () => ({fetch: async () => upgrade})};
+  const socket = await worker.fetch(signed(origin + '/api/the-floor/rooms/11111111-1111-1111-1111-111111111111', {
+    headers: {Upgrade: 'websocket', Origin: origin}
+  }), env);
+  assert.equal(socket, upgrade);
 });
 test('WebSocket commands verify capability, broadcast to peers, handle conflicts, and close on expiry', async () => {
   const f = fixture(); await f.initialize();

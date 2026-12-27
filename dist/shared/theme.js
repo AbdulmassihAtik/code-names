@@ -5,11 +5,25 @@
   const themeColor = document.querySelector('meta[name="theme-color"]');
   let preference = 'system';
 
+  if (root.dataset.design) {
+    try {
+      const design = localStorage.getItem('asmaa.plus.design');
+      if (design === 'arcade' || design === 'index') root.dataset.design = design;
+    } catch {}
+    if (themeColor) {
+      const syncColor = () => {
+        themeColor.content = root.dataset.design === 'index' ? '#123a33' : '#201c38';
+      };
+      syncColor();
+      new MutationObserver(syncColor).observe(root, {attributeFilter: ['data-design']});
+    }
+  }
+
   function apply(value) {
     preference = value === 'dark' || value === 'light' ? value : 'system';
     const dark = preference === 'dark' || (preference === 'system' && system.matches);
     root.dataset.theme = dark ? 'dark' : 'light';
-    if (themeColor) themeColor.content = dark ? '#181b25' : '#1c1c30';
+    if (themeColor && !root.dataset.design) themeColor.content = dark ? '#181b25' : '#1c1c30';
     const picker = document.getElementById('appearance');
     if (picker) picker.value = preference;
   }

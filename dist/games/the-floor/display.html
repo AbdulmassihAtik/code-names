@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-design="studio">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -14,22 +14,21 @@
 </head>
 <body class="presentation">
 <header class="top">
-<div class="top-inner">
-<a class="brand library-link" href="../../" data-t="allGames">كل الألعاب</a>
-<div class="nav-actions">
-<button class="nav-btn" id="language" type="button">Deutsch</button>
-<label class="theme-picker">
-<span data-t="appearance">المظهر</span>
-<select id="appearance" data-label="appearance">
-<option value="system" data-t="system">حسب الجهاز</option>
-<option value="light" data-t="light">فاتح</option>
-<option value="dark" data-t="dark">داكن</option>
-</select>
-</label>
-</div>
-</div>
+  <div class="top-inner">
+    <a class="brand library-link" data-label="allGames" href="../../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-t="libraryBrand">ليلة الألعاب</span></a>
+    <div class="nav-actions">
+      <button type="button" class="nav-btn language" id="language">Deutsch</button>
+      <label class="theme-picker" data-title="appearance" title="المظهر">
+        <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>
+        <span data-t="appearance" class="theme-label" aria-hidden="true">المظهر</span>
+        <select id="appearance" data-label="appearance" aria-label="المظهر"><option data-t="system" value="system">حسب الجهاز</option><option data-t="light" value="light">فاتح</option><option data-t="dark" value="dark">داكن</option></select>
+        <svg class="theme-chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      </label>
+    </div>
+  </div>
 </header>
 <main>
+  <label id="design"></label>
 <div class="intro">
 <div>
 <p class="eyebrow" data-t="demo">نسخة تجريبية · مواجهة الصور</p>

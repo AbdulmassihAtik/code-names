@@ -218,6 +218,13 @@ Focused acceptance checks:
    reconnect and verify recovery. A viewer must receive 403 when sending a
    command without a controller token. Confirm rooms never share state.
 
+## Shared navigation
+
+The logo returns to the library. The localized design slider shares the
+Studio, Arcade and Index preference without resetting play.
+The presentation follows the saved design with the slider hidden.
+Sign in on both devices before creating or joining a remote room.
+
 ## Change history
 
 - 2026-12-12T17:41:25Z - Added the two-screen flag-duel demo, host judging,
@@ -250,3 +257,9 @@ Focused acceptance checks:
   multi-select toggle levels (`1`–`5` with Select all), unioning cards across
   all chosen levels in `config.mjs`, controller UI, and `FloorRoom` while
   keeping legacy single-difficulty normalization compatible.
+
+- 2026-12-27T02:57:59Z - Use the shared design slider and library navigation.
+
+- 2026-12-27T03:04:48Z - Keep the design control stable across languages. Hide it on the presentation.
+
+- 2026-12-27T03:11:24Z - Use theme action colors for selected difficulty contrast.

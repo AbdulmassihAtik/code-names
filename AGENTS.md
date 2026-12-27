@@ -22,5 +22,14 @@ not need a rerun. Use focused manual checks for affected visuals or gameplay.
 Also run `node --test scripts/check-site.test.mjs` when changing the checker or
 the shared theme/placeholder helpers.
 
+Access control belongs in `worker/`, never individual game folders. Keep
+`assets.run_worker_first: true`; every protected page and asset must pass the
+Worker. Public login dependencies use an exact allowlist: do not make all of
+`shared/` public. Store PIN/signing secrets only in Cloudflare secrets or ignored
+`.dev.vars`; never commit or log them. Test auth with `wrangler dev`, not the
+static Python server. For Worker, login, or auth configuration changes, run
+`node --test scripts/access.test.mjs` and `npx wrangler deploy --dry-run` in
+addition to the site checker. Preserve game isolation when adding auth features.
+
 When you discover a useful recurring convention or workflow for future agents,
 suggest a concise addition to this file to the user. Keep it project-specific.

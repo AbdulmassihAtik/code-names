@@ -1,3 +1,4 @@
+import {initDesign} from '../../shared/design.mjs';
 import {initPage, localized} from '../../shared/i18n.mjs';
 import {labels} from './strings.mjs';
 import {cards} from './deck.mjs';
@@ -313,7 +314,9 @@ function connectRoom() {
   });
   connection.connect();
 }
+const design = initDesign();
 initPage({labels, onLanguageChange: (lang, translate) => {
+  design(translate);
   language = lang; t = translate; document.title = `${t('title')} · ${t(display ? 'displayHint' : 'control')}`;
   $('picture').alt = t('imageLabel');
   if (!display) {

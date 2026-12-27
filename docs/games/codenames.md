@@ -46,7 +46,8 @@ The host opens a player-display window at the game's URL with `?view=display`.
 The global routing contract preserves older root-level display links. In the
 same browser profile and origin, host and display synchronize through storage
 and BroadcastChannel; the display cannot perform host actions and hides the
-**All games** host link.
+**All games** host link. On both views, the header logo and name form one
+link back to the game library.
 
 ## Game code map
 
@@ -100,3 +101,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2026-12-27T00:45:29Z - Fixed score and round heading icon placement across languages.
 
 - 2026-12-27T00:52:09Z - Removed the board subtitle and aligned both titles to the left.
+
+- 2026-12-27T00:53:41Z - Linked the header logo and name to the library.

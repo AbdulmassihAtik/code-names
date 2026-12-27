@@ -1,4 +1,4 @@
-import {recommended, maximum, valid, sizes, difficulties} from './generator.mjs';
+import {recommended, maximum, valid, edition, sizes, difficulties} from './generator.mjs';
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0].toString(36).padStart(7,'0');
 
@@ -11,7 +11,7 @@ export function setupBoard({t, openModal, config, hasProgress, start}) {
     <label for="seed">${t('seed')}</label>
     <div><input id="seed" dir="auto" maxlength="48" autocomplete="off" spellcheck="false">
       <button class="alt" id="roll">${t('roll')}</button></div>
-    <small>${t('repeat')}</small>
+    <small>${t(config && config.edition!==edition?'oldBank':'repeat')}</small>
     <div>${select('count','teamCount',[2,3,4])}${select('size','gridSize',sizes,n=>n+' × '+n)}</div>
     ${select('difficulty','difficulty',difficulties,v=>t(v))}
     <small id="level-hint"></small>

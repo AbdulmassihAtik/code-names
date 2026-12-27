@@ -9,6 +9,7 @@ export const labels = {
   custom: ["لوحة مخصصة","Eigenes Brett"],
   seed: ["رمز اللوحة","Seed"],
   roll: ["رمز عشوائي","Zufallswert"],
+  oldBank: ["هذه اللوحة من القائمة القديمة. عند إنشاء لوحة جديدة ستتغير الكلمات حتى مع نفس الرمز.","Dieses Brett nutzt die alte Wortliste. Beim Erstellen ändern sich die Wörter auch mit demselben Seed."],
   repeat: ["استخدم نفس الرمز والإعدادات لإعادة إنشاء اللوحة.","Gleicher Seed und gleiche Einstellungen ergeben dasselbe Brett."],
   teamCount: ["عدد الفرق","Teams"],
   gridSize: ["حجم اللوحة","Größe"],

@@ -1,8 +1,8 @@
 import {boards} from './boards.mjs';
-import {teams, generate, valid} from './generator.mjs';
+import {teams, generate, valid, edition} from './generator.mjs';
 export {teams};
 export const activeTeams = board => teams.slice(0,board.count ?? teams.length);
-export const boardAt = (s,i=s.active) => i===boards.length && s.config ? generate(s.config) : boards[i];
+export const boardAt = (s,i=s.active) => i===boards.length && s.config ? generate({...s.config,edition:s.config.edition ?? 1}) : boards[i];
 export const icons = {R:'falcon',B:'wolf',G:'tiger',Y:'bear',N:'neutral',X:'trap'};
 export function fresh() {return {version:2,rev:0,active:0,logs:boards.map(()=>[])};}
 
@@ -35,7 +35,7 @@ export function reduce(s, action) {
   if(action.type==='generate') {
     if(!valid(action.config)) return s;
     const {seed,count,size,difficulty,target}=action.config;
-    return {...s, config:{seed,count,size,difficulty,target}, active:boards.length, rev:s.rev+1,
+    return {...s, config:{seed,count,size,difficulty,target,edition}, active:boards.length, rev:s.rev+1,
       logs:[...s.logs.slice(0,boards.length), []]};
   }
   const i=s.active, board=boardAt(s), teams=activeTeams(board), v=view(board,s.logs[i]);

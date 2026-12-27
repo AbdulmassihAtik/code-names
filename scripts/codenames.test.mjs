@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generate, recommended, maximum, sizes, teams, difficulties} from '../dist/games/codenames/generator.mjs';
-import {groups} from '../dist/games/codenames/words.mjs';
+import {boards} from '../dist/games/codenames/boards.mjs';
+import {groups, subjects} from '../dist/games/codenames/words.mjs';
 import {fresh, reduce, restore, view, boardAt} from '../dist/games/codenames/game.mjs';
 
 const config = {size:6,count:4,seed:'ليلة-Ä',difficulty:'normal',target:7};
 test('bilingual bank and board constraints across every legal setting',()=>{
   for(const lang of ['de','ar']){
     const words=groups.flat().map(c=>c[lang]);
-    assert.ok(words.every(w=>w && w.trim()===w));
+    assert.ok(words.every(w=>/^\p{L}[\p{L}\p{M}]*$/u.test(w)));
+    const normalized=words.map(w=>w.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase());
+    assert.equal(new Set(normalized).size, words.length);
     assert.equal(new Set(words).size, words.length);
   }
   for(const size of sizes) for(const count of [2,3,4]) for(const difficulty of difficulties){
@@ -39,13 +42,14 @@ test('difficulty changes clean and contested associations equally for each team'
         if(own>=2 && own===members.length) clean+=own;
         if(own && own<members.length) contested+=own;
       }
-      assert.equal(clean,{easy:7,normal:4,hard:0}[difficulty]);
+      assert.equal(clean,{easy:7,normal:6,hard:0}[difficulty]);
       assert.equal(contested,difficulty==='hard'?6:0);
     }
   }
 });
 
-test('average overlap stays below 7% over consecutive seeds',()=>{
+test('overlap stays close to the expectation for the curated bank',()=>{
+  const bankSize=groups.flat().length;
   for(const size of sizes){
     let previous=new Set(), shared=0;
     for(let i=0;i<=1000;i++){
@@ -53,7 +57,8 @@ test('average overlap stays below 7% over consecutive seeds',()=>{
       shared+=cards.filter(c=>previous.has(c.de)).length;
       previous=new Set(cards.map(c=>c.de));
     }
-    assert.ok(shared/1000 < size**2*.07);
+    const expected=size**4/bankSize;
+    assert.ok(shared/1000 < expected*1.25);
   }
 });
 
@@ -77,9 +82,39 @@ test('restore, switch, reset, traps and zero-score ties respect the active teams
 });
 
 test('version 1 seed fixture protects saved card positions and roles',()=>{
-  const {cards}=generate({size:4,count:3,difficulty:'normal',seed:'test',target:4});
+  const saved={index:boards.length,config:{size:4,count:3,difficulty:'normal',seed:'test',target:4}};
+  const {cards}=boardAt(saved,saved.index);
   assert.equal(cards.map(c=>c.de+':'+c.role).join(' '),
     'Zaun:B Foto:G Laden:R Rabe:R Fliege:N Teich:B Zeitung:G Squash:B Fokus:G Pistazie:R Birne:N Zahn:G Faden:X Schwan:R Rasen:B Nebel:N');
+});
+
+test('new boards and spy snapshots use the new bank while unversioned games keep their words',()=>{
+  const options={size:4,count:3,difficulty:'normal',seed:'test',target:4};
+  const created=reduce(fresh(),{type:'generate',config:options});
+  assert.equal(created.config.edition,2);
+  const current=boardAt(created);
+  assert.deepEqual(boardAt({config:created.config},5),current);
+  assert.deepEqual(boardAt(restore(JSON.stringify(created))),current);
+  assert.equal(current.cards.map(c=>c.de+':'+c.role).join(' '),
+    'Delfin:B Schrank:N Krone:N Turm:R Ufer:B Sicht:R Laterne:G Pilot:G Kerze:G Socke:G Uhr:R Burg:R Brücke:B Mund:B Mehl:N Samen:X');
+  const old=restore(JSON.stringify({...created,config:options}));
+  assert.deepEqual(boardAt(old),generate({...options,edition:1}));
+  assert.notDeepEqual(boardAt(old),current);
+});
+
+test('each subject contributes before another is repeated, including on large boards',()=>{
+  const topic=new Map(subjects.flatMap((rows,i)=>rows.flat().map(c=>[c.de,i])));
+  assert.ok(subjects.every(rows=>rows.length>=Math.ceil(64/subjects.length)));
+  assert.ok(groups.every(group=>group.length>=3));
+  for(const difficulty of difficulties){
+    for(let i=0;i<100;i++){
+      const board=generate({...config,difficulty,seed:String(i)});
+      const words=new Set(board.cards.map(c=>c.de));
+      const deals=subjects.map(rows=>rows.filter(group=>group.some(c=>words.has(c.de))).length);
+      assert.ok(Math.max(...deals)-Math.min(...deals)<=1);
+      assert.equal(new Set(board.cards.map(c=>topic.get(c.de))).size,subjects.length);
+    }
+  }
 });
 
 test('small quotas still offer three different layouts and balanced scoring',()=>{

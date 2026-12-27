@@ -37,10 +37,11 @@ boards, changing language or resetting reveals never rerolls the board.
   Extra options contains a slider from 2 to floor((area − 2) / teams) and
   an automatic reset. Keep one trap and at least one neutral. The turn
   limit is target + 3. Only active teams appear in scores, traps, keys and ties.
-- Version 1 shuffles 128 curated contexts of ten Arabic–German pairs each.
-  Each deal draws from a new context without replacement. Easy partitions
+- Edition 2 uses 496 Arabic–German pairs in 156 groups. Each group contains
+  three or four words that can share a clue. Each round draws one unused
+  group from each of 12 broad subjects in shuffled order. Easy partitions
   each team's words into triples and pairs. Medium gives each team
-  floor(target / 3) pairs and fills the rest independently. Hard deals two
+  floor((target − 1) / 2) pairs and fills the rest independently. Hard deals two
   words to a team and a related third to a rival, rotating through the other teams
   in shuffled order.
   A remainder of two splits across rivals, one stands alone. Neutrals and
@@ -52,9 +53,29 @@ boards, changing language or resetting reveals never rerolls the board.
   research](https://doi.org/10.1613/jair.1.12665) and [cross-cultural clue
   research](https://aclanthology.org/2023.findings-acl.410/). No remote model
   or external vocabulary service is required.
-- The NFC-normalized seed and all settings jointly determine the words, roles and positions.
-  Preserve version 1 bank size, order and generation logic for existing saves.
-  Introduce a separate generation version before changing either.
+- The NFC-normalized seed, settings and bank edition determine the board.
+  New boards store `config.edition = 2`. Unversioned saves and spy links
+  still use the original 128 groups and generation rules. Setup warns
+  before replacing a legacy board. Freeze each edition’s bank and rules.
+
+### Choosing words
+
+Use the five published boards as examples, especially the first three.
+Prefer familiar things that connect in multiple ways. An anchor, sail and
+compass suggest sailing, while a compass can also point to a hiking clue.
+Borrow familiar ideas such as echo, pressure or shadow from later boards
+when both translations work. Keep specialist vocabulary out of hard mode.
+
+Use one word per language. Prefer accessible standard Arabic familiar to
+Syrian speakers and everyday standard German used in NRW. Check for duplicate
+forms without diacritics, near-synonyms and clues that work in only one
+language. Favor coherent groups over a larger bank. The
+[NRW vocabulary list](https://www.qua-lis.nrw.de/interaktiver-filter)
+is a school spelling reference, not a complete familiarity test.
+[Arabic diglossia research](https://doi.org/10.1017/S0305000918000302)
+informs the preference for familiar standard forms. [Word association
+norms](https://doi.org/10.3758/s13428-018-1115-7) motivate considering
+several possible connections. Regional playtesting remains important.
 
 ## Rules and state
 
@@ -76,7 +97,7 @@ The save key is `asmaa.plus.game.v2`, with the existing version-2 format and
 revision tracking. Its BroadcastChannel and navigator.locks namespace uses
 that same key. The language key is the shared `asmaa.plus.language` preference.
 Existing saves retain their five logs. Creating a custom board adds an optional
-`config` (seed, size, count, difficulty, target) and a sixth log at index 5.
+`config` (seed, size, count, difficulty, target and bank edition) and a sixth log at index 5.
 Regenerate the cards from this configuration on restore and display sync.
 If the custom slot is damaged, retain the five valid original logs.
 
@@ -114,7 +135,7 @@ reset revision and revealed indices. Older updates cannot replace newer ones.
 | app.mjs | Input handling, rendering, confirmation dialogs, language updates, local persistence, and display synchronization |
 | game.mjs | Action validation, scoring, turns, undo, reset, and save restoration |
 | boards.mjs | Bilingual word lists, card positions, team roles, targets, and turn limits |
-| generator.mjs, words.mjs | Seeded dealing, constraints and grouped bilingual vocabulary |
+| generator.mjs, words.mjs, words-v1.mjs | Seeded dealing, constraints, current vocabulary and legacy bank |
 | setup.mjs | Host settings, quota preview and replacement confirmation |
 | strings.mjs | Game interface text with a translator using shared-label fallback |
 | style.css | Game-specific board, score, dialog, and responsive styling |
@@ -153,3 +174,4 @@ A friend can host an independent match using the Cloudflare URL while the owner'
   remains in the global specification.
 - 2026-12-25T17:00:11Z - Added seeded bilingual boards, adjustable team targets, association difficulty and custom-slot save compatibility.
 - 2026-12-25T17:52:05Z - Replaced the key list with a synced bilingual spy map and private X marks.
+- 2026-12-27T00:03:15Z - Curated a smaller single-word bank, varied clue subjects and preserved legacy games and spy links.

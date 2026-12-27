@@ -1,134 +1,178 @@
-// One possible clue context per line. Freeze group count, group order and word order for version 1 seeds.
-export const groups = `
-Apfel:تفاح Birne:إجاص Pfirsich:خوخ Pflaume:برقوق Kirsche:كرز Aprikose:مشمش Traube:عنب Feige:تين Quitte:سفرجل Granatapfel:رمان
-Mango:مانجو Ananas:أناناس Banane:موز Kokosnuss:جوز_الهند Papaya:بابايا Kiwi:كيوي Guave:جوافة Dattel:تمر Avocado:أفوكادو Litschi:ليتشي
-Gurke:خيار Tomate:طماطم Möhre:جزر Zwiebel:بصل Kartoffel:بطاطا Spinat:سبانخ Kohl:ملفوف Rettich:فجل Kürbis:يقطين Erbse:بازلاء
-Zimt:قرفة Pfeffer:فلفل Salz:ملح Ingwer:زنجبيل Nelke:قرنفل Muskat:جوزة_الطيب Safran:زعفران Kümmel:كراوية Kardamom:هيل Kreuzkümmel:كمون
-Minze:نعناع Basilikum:ريحان Thymian:زعتر Salbei:مريمية Petersilie:بقدونس Dill:شبت Koriander:كزبرة Rosmarin:إكليل_الجبل Anis:يانسون Lorbeer:غار
-Brot:خبز Sesam:سمسم Brezel:بريتزل Mehl:طحين Hefe:خميرة Teig:عجين Kruste:قشرة Bäcker:خباز Ofen:فرن Croissant:كرواسون
-Torte:كعكة Keks:بسكويت Schokolade:شوكولاتة Bonbon:سكاكر Pudding:مهلبية Waffel:وافل Zucker:سكر Marzipan:عجينة_اللوز Praline:حبة_شوكولاتة Karamell:كراميل
-Milch:حليب Butter:زبدة Joghurt:زبادي Käse:جبن Sahne:قشدة Quark:جبن_طازج Molke:مصل_الحليب Kuh:بقرة Euter:ضرع Molkerei:معمل_ألبان
-Kaffee:قهوة Bohne:حبة_بن Tasse:فنجان Kanne:إبريق Espresso:إسبريسو Schaum:رغوة Koffein:كافيين Mühle:مطحنة Filter:مرشح Café:مقهى
-Suppe:حساء Nudeln:معكرونة Reis:أرز Salat:سلطة Pizza:بيتزا Döner:شاورما Burger:برغر Steak:شريحة_لحم Sandwich:شطيرة Pommes:بطاطا_مقلية
-Topf:قدر Pfanne:مقلاة Sieb:مصفاة Reibe:مبشرة Herd:موقد Mixer:خلاط Schürze:مئزر Koch:طباخ Rezept:وصفة Kelle:مغرفة
-Teller:صحن Löffel:ملعقة Gabel:شوكة Messer:سكين Serviette:منديل Glas:كأس Schüssel:وعاء Tablett:صينية Untersetzer:قاعدة_كوب Tischdecke:غطاء_المائدة
-Kellner:نادل Trinkgeld:بقشيش Rechnung:فاتورة Speisekarte:قائمة_الطعام Gast:ضيف Reservierung:حجز Vorspeise:مقبلات Nachtisch:تحلية Buffet:بوفيه Bestellung:طلب
-Weizen:قمح Hafer:شوفان Gerste:شعير Mais:ذرة_صفراء Roggen:جاودار Hirse:دخن Korn:حبة Ähre:سنبلة Stroh:قش Ernte:حصاد
-Mandel:لوز Walnuss:جوز Pistazie:فستق Haselnuss:بندق Erdnuss:فول_سوداني Cashew:كاجو Kern:نواة Schale:قشر Nussknacker:كسارة_بندق Pekannuss:جوز_البقان
-Rose:وردة Tulpe:توليب Lilie:زنبق Mohn:خشخاش Veilchen:بنفسج Jasmin:ياسمين Orchidee:سحلبية Sonnenblume:دوار_الشمس Blumenstrauß:باقة Blüte:زهرة
-Eiche:بلوط Kiefer:صنوبر Tanne:شوح Palme:نخلة Zeder:أرز_لبناني Weide:صفصاف Birke:بتولا Ahorn:قيقب Buche:زان Pappel:حور
-Wurzel:جذر Stamm:جذع Rinde:لحاء Ast:غصن Blatt:ورقة Knospe:برعم Zweig:غصين Harz:راتنج Zapfen:مخروط Laub:أوراق_الشجر
-Garten:حديقة Zaun:سياج Hecke:سياج_نباتي Rasen:عشب Beet:حوض_زرع Gießkanne:مرشة Schlauch:خرطوم Dünger:سماد Samen:بذور Unkraut:أعشاب_ضارة
-Bauer:مزارع Traktor:جرار Pflug:محراث Acker:حقل Scheune:حظيرة Heu:تبن Mist:روث Vogelscheuche:فزاعة Sichel:منجل Brunnen:بئر
-Pferd:حصان Sattel:سرج Reiter:فارس Zügel:لجام Huf:حافر Mähne:عرف Pony:حصان_قزم Stall:إسطبل Galopp:عدو Fohlen:مهر
-Schaf:خروف Ziege:ماعز Esel:حمار Schwein:خنزير Huhn:دجاجة Hahn:ديك Ente:بطة Gans:إوزة Stier:ثور Kalb:عجل
-Löwe:أسد Tiger:ببر Leopard:نمر_مرقط Jaguar:يغور Luchs:وشق Puma:أسد_جبلي Katze:قطة Gepard:فهد Kralle:مخلب Schnurrhaar:شارب_القط
-Hund:كلب Leine:مقود_كلب Welpe:جرو Halsband:طوق Pfote:كف Dackel:كلب_داشهند Pudel:بودل Knochen:عظم Hütte:كوخ Bellen:نباح
-Elefant:فيل Zebra:حمار_وحشي Giraffe:زرافة Nashorn:وحيد_القرن Nilpferd:فرس_النهر Gazelle:غزال Hyäne:ضبع Büffel:جاموس Antilope:ظبي Savanne:سافانا
-Affe:قرد Gorilla:غوريلا Schlange:ثعبان Papagei:ببغاء Faultier:كسلان Tukan:طوقان Liane:كرمة_متسلقة Dschungel:أدغال Bambus:خيزران Panda:باندا
-Fuchs:ثعلب Wolf:ذئب Bär:دب Hirsch:أيل Reh:يحمور Igel:قنفذ Eichhörnchen:سنجاب Dachs:غرير Hase:أرنب Wildschwein:خنزير_بري
-Adler:نسر Falke:صقر Eule:بومة Rabe:غراب Taube:حمامة Spatz:عصفور Schwan:بجعة Storch:لقلق Möwe:نورس Specht:نقار_الخشب
-Feder:ريشة Nest:عش Ei:بيضة Schnabel:منقار Flügel:جناح Küken:صوص Käfig:قفص Flug:طيران Zwitschern:زقزقة Vogel:طائر
-Biene:نحلة Wespe:دبور Ameise:نملة Käfer:خنفساء Fliege:ذبابة Mücke:بعوضة Libelle:يعسوب Grille:صرصور_الليل Floh:برغوث Heuschrecke:جرادة
-Honig:عسل Wabe:قرص_عسل Imker:نحال Pollen:لقاح Nektar:رحيق Stich:لسعة Schwarm:سرب Bienenstock:خلية_نحل Wachs:شمع Königin:ملكة
-Schmetterling:فراشة Raupe:يرقة Kokon:شرنقة Motte:عثة Seide:حرير Wurm:دودة Spinne:عنكبوت Netz:شبكة Skorpion:عقرب Schnecke:حلزون
-Wal:حوت Delfin:دلفين Hai:قرش Krake:أخطبوط Qualle:قنديل_البحر Robbe:فقمة Seestern:نجم_البحر Krabbe:سلطعون Koralle:مرجان Seepferdchen:حصان_البحر
-Fisch:سمكة Lachs:سلمون Forelle:سلمون_مرقط Aal:أنقليس Thunfisch:تونة Sardine:سردين Flosse:زعنفة Kieme:خيشوم Schuppe:حرشفة Karpfen:شبوط
-Frosch:ضفدع Kröte:علجوم Teich:بركة Schilf:قصب Seerose:زنبق_الماء Sumpf:مستنقع Alge:طحلب Kaulquappe:شرغوف Salamander:سمندر Molch:سمندل_مائي
-Echse:سحلية Krokodil:تمساح Schildkröte:سلحفاة Chamäleon:حرباء Kobra:كوبرا Python:أصلة Gecko:وزغ Leguan:إغوانا Viper:أفعى Panzer:درع
-Sand:رمل Düne:كثيب Kamel:جمل Oase:واحة Karawane:قافلة Kaktus:صبار Wüste:صحراء Hitze:حر Sandsturm:عاصفة_رملية Beduine:بدوي
-Berg:جبل Gipfel:قمة Tal:واد Fels:صخرة Klippe:جرف Hang:منحدر Höhle:كهف Schlucht:خانق Gletscher:نهر_جليدي Lawine:انهيار_ثلجي
-Meer:بحر Welle:موجة Ebbe:جزر_البحر Flut:مد Gezeiten:مد_وجزر Küste:ساحل Horizont:أفق Insel:جزيرة Riff:شعاب Bucht:خليج
-Strand:شاطئ Muschel:صدفة Liegestuhl:كرسي_شاطئ Picknick:نزهة Badehose:سروال_سباحة Bikini:بكيني Sonnencreme:واقي_الشمس Sandburg:قلعة_رملية Handtuch:منشفة Flipflops:شبشب
-Fluss:نهر Quelle:نبع Ufer:ضفة Bach:جدول See:بحيرة Wasserfall:شلال Strom:تيار Delta:دلتا Damm:سد Kanal:قناة
-Regen:مطر Wolke:سحابة Blitz:برق Donner:رعد Sturm:عاصفة Hagel:برد Nebel:ضباب Wind:رياح Regenbogen:قوس_قزح Schirm:مظلة
-Schnee:ثلج Eis:جليد Frost:صقيع Flocke:ندفة Winter:شتاء Schlitten:زلاجة Schneemann:رجل_الثلج Pinguin:بطريق Eisbär:دب_قطبي Iglu:كوخ_جليدي
-Vulkan:بركان Lava:حمم Asche:رماد Krater:فوهة Magma:صهارة Erdbeben:زلزال Ausbruch:ثوران Rauch:دخان Dampf:بخار Gestein:صخر
-Sonne:شمس Mond:قمر Stern:نجمة Planet:كوكب Komet:مذنب Galaxie:مجرة Meteor:شهاب Universum:كون Sonnenfinsternis:كسوف Teleskop:تلسكوب
-Mars:مريخ Venus:الزهرة Erde:أرض Saturn:زحل Jupiter:مشتري Merkur:عطارد Neptun:نبتون Uranus:أورانوس Pluto:بلوتو Umlaufbahn:مدار
-Rakete:صاروخ Astronaut:رائد_فضاء Satellit:قمر_صناعي Raumanzug:بدلة_فضاء Countdown:عد_تنازلي Start:انطلاق Kapsel:كبسولة Landung:هبوط Sonde:مسبار Schwerkraft:جاذبية
-Gold:ذهب Silber:فضة Eisen:حديد Kupfer:نحاس Stahl:فولاذ Blei:رصاص Zinn:قصدير Aluminium:ألمنيوم Bronze:برونز Platin:بلاتين
-Diamant:ألماس Rubin:ياقوت Smaragd:زمرد Saphir:ياقوت_أزرق Kristall:بلور Perle:لؤلؤة Opal:أوبال Bernstein:كهرمان Quarz:كوارتز Jade:يشم
-Ring:خاتم Kette:سلسلة Armband:سوار Ohrring:قرط Anhänger:دلاية Brosche:بروش Schmuck:حلي Juwelier:صائغ Krone:تاج Diadem:إكليل
-Rot:أحمر Blau:أزرق Grün:أخضر Gelb:أصفر Schwarz:أسود Weiß:أبيض Grau:رمادي Braun:بني Rosa:وردي Lila:بنفسجي
-Kreis:دائرة Quadrat:مربع Dreieck:مثلث Rechteck:مستطيل Kugel:كرة Würfel:مكعب Zylinder:أسطوانة Linie:خط Winkel:زاوية Punkt:نقطة
-Zahl:عدد Summe:مجموع Bruch:كسر Formel:صيغة Gleichung:معادلة Prozent:نسبة_مئوية Null:صفر Plus:زائد Minus:ناقص Rechner:حاسبة
-Schule:مدرسة Lehrer:معلم Schüler:تلميذ Tafel:سبورة Kreide:طبشور Pause:استراحة Unterricht:درس Prüfung:امتحان Zeugnis:شهادة Klasse:صف
-Stift:قلم Radiergummi:ممحاة Lineal:مسطرة Zirkel:فرجار Heft:دفتر Spitzer:مبراة Schere:مقص Kleber:غراء Papier:ورق Tinte:حبر
-Buch:كتاب Seite:صفحة Titel:عنوان Kapitel:فصل Autor:مؤلف Roman:رواية Leser:قارئ Bibliothek:مكتبة Verlag:دار_نشر Lesezeichen:علامة_قراءة
-Gedicht:قصيدة Vers:بيت_شعر Reim:قافية Dichter:شاعر Sprache:لغة Wort:كلمة Buchstabe:حرف Satz:جملة Silbe:مقطع Grammatik:قواعد
-Zeitung:صحيفة Nachricht:خبر Reporter:مراسل Interview:مقابلة Presse:صحافة Artikel:مقال Schlagzeile:عنوان_رئيسي Magazin:مجلة Redaktion:هيئة_التحرير Anzeige:إعلان
-Film:فيلم Kino:سينما Kamera:كاميرا Leinwand:شاشة_عرض Regisseur:مخرج Szene:مشهد Popcorn:فشار Drehbuch:سيناريو Schauspieler:ممثل Untertitel:ترجمة_نصية
-Bühne:خشبة_المسرح Vorhang:ستارة Theater:مسرح Applaus:تصفيق Publikum:جمهور Maske:قناع Kostüm:زي Scheinwerfer:كشاف Rolle:دور Oper:أوبرا
-Klavier:بيانو Geige:كمان Gitarre:غيتار Flöte:ناي Trommel:طبل Harfe:قيثارة Trompete:بوق Orgel:أرغن Cello:تشيلو Saxofon:ساكسفون
-Lied:أغنية Melodie:لحن Rhythmus:إيقاع Note:نوتة Chor:جوقة Sänger:مغن Orchester:أوركسترا Dirigent:قائد_الأوركسترا Konzert:حفلة_موسيقية Mikrofon:ميكروفون
-Tanz:رقص Ballett:باليه Walzer:فالس Tango:تانغو Salsa:سالسا Schritt:خطوة Disco:ديسكو Paar:ثنائي Drehung:دوران Parkett:باركيه
-Pinsel:فرشاة Farbe:لون Bild:صورة Maler:رسام Palette:لوحة_ألوان Porträt:بورتريه Skizze:رسم_أولي Galerie:معرض Kunst:فن Museum:متحف
-Foto:صورة_فوتوغرافية Linse:عدسة Stativ:حامل_ثلاثي Fokus:تركيز Zoom:تقريب Album:ألبوم Rahmen:إطار Selfie:سيلفي Fotograf:مصور Objektiv:عدسة_الكاميرا
-Computer:حاسوب Maus:فأرة Tastatur:لوحة_مفاتيح Bildschirm:شاشة Drucker:طابعة Laptop:حاسوب_محمول Kabel:كابل Chip:شريحة Speicher:ذاكرة Datei:ملف
-Internet:إنترنت Webseite:موقع Router:موجه Browser:متصفح Passwort:كلمة_مرور Link:رابط E-Mail:بريد_إلكتروني Chat:دردشة Server:خادم Download:تنزيل
-Telefon:هاتف Anruf:مكالمة Nummer:رقم Hörer:سماعة Handy:جوال Akku:بطارية Signal:إشارة App:تطبيق Klingelton:نغمة_رنين Kontakt:جهة_اتصال
-Radio:مذياع Sender:محطة_بث Antenne:هوائي Frequenz:تردد Empfang:استقبال Lautsprecher:مكبر_صوت Kopfhörer:سماعات_رأس Ton:صوت Rauschen:تشويش Lautstärke:شدة_الصوت
-Stecker:قابس Steckdose:مقبس Schalter:مفتاح_كهربائي Spannung:جهد Sicherung:مصهر Draht:سلك Lampe:مصباح Glühbirne:لمبة Generator:مولد Energie:طاقة
-Labor:مختبر Mikroskop:مجهر Versuch:تجربة Forschung:بحث Probe:عينة Chemie:كيمياء Säure:حمض Gas:غاز Reagenzglas:أنبوب_اختبار Wissenschaft:علوم
-Atom:ذرّة Molekül:جزيء Elektron:إلكترون Proton:بروتون Neutron:نيوترون Element:عنصر Sauerstoff:أكسجين Wasserstoff:هيدروجين Kohlenstoff:كربون Stickstoff:نيتروجين
-Herz:قلب Lunge:رئة Leber:كبد Magen:معدة Niere:كلية Darm:أمعاء Gehirn:دماغ Organ:عضو Muskel:عضلة Blut:دم
-Auge:عين Nase:أنف Ohr:أذن Mund:فم Lippe:شفة Wange:خد Stirn:جبين Kinn:ذقن Augenbraue:حاجب Wimper:رمش
-Hand:يد Finger:إصبع Daumen:إبهام Arm:ذراع Schulter:كتف Ellbogen:مرفق Knie:ركبة Bein:ساق Fuß:قدم Zeh:إصبع_القدم
-Arzt:طبيب Klinik:عيادة Patient:مريض Operation:عملية_جراحية Spritze:حقنة Verband:ضماد Pflaster:لاصق_طبي Notarzt:طبيب_طوارئ Wunde:جرح Pflege:رعاية
-Apotheke:صيدلية Tablette:قرص_دواء Salbe:مرهم Tropfen:قطرات Medizin:دواء Husten:سعال Fieber:حمى Schnupfen:زكام Schmerz:ألم Sirup:شراب
-Zahn:سن Bohrung:حفر Bürste:فرشاة_تنظيف Zahnpasta:معجون_أسنان Gaumen:حنك Zunge:لسان Lächeln:ابتسامة Karies:تسوس Kieferknochen:عظم_الفك Biss:عضة
-Friseur:حلاق Haar:شعر Bart:لحية Kamm:مشط Locken:تجعيدات Zopf:ضفيرة Shampoo:شامبو Föhn:مجفف_شعر Rasierer:ماكينة_حلاقة Perücke:شعر_مستعار
-Seife:صابون Dusche:دش Badewanne:حوض_استحمام Spiegel:مرآة Wasserhahn:صنبور Toilette:مرحاض Schwamm:إسفنجة Waschbecken:مغسلة Bademantel:رداء_حمام Fliese:بلاطة
-Bett:سرير Kissen:وسادة Decke:بطانية Matratze:فراش Traum:حلم Schlaf:نوم Wecker:منبه Pyjama:بيجاما Nacht:ليل Schnarchen:شخير
-Sofa:أريكة Sessel:كرسي_مريح Stuhl:كرسي Tisch:طاولة Schrank:خزانة Regal:رف Teppich:سجادة Schublade:درج Hocker:مقعد Kommode:خزانة_أدراج
-Haus:منزل Dach:سقف Tür:باب Fenster:نافذة Wand:جدار Treppe:سلم Keller:قبو Balkon:شرفة Kamin:مدفأة Garage:مرآب
-Besen:مكنسة Eimer:دلو Staub:غبار Lappen:خرقة Müll:قمامة Reiniger:منظف Schmutz:أوساخ Staubsauger:مكنسة_كهربائية Wischer:ممسحة Ordnung:نظام
-Hemd:قميص Hose:بنطال Kleid:فستان Rock:تنورة Jacke:سترة Mantel:معطف Pullover:كنزة Anzug:بدلة Bluse:بلوزة Weste:صديري
-Hut:قبعة Mütze:طاقية Schal:وشاح Handschuh:قفاز Gürtel:حزام Krawatte:ربطة_عنق Socke:جورب Stiefel:جزمة Schuh:حذاء Sandale:صندل
-Nadel:إبرة Faden:خيط Knopf:زر Stoff:قماش Wolle:صوف Baumwolle:قطن Schneider:خياط Naht:درزة Reißverschluss:سحاب Fingerhut:كشتبان
-Hammer:مطرقة Nagel:مسمار Säge:منشار Bohrer:مثقاب Schraube:برغي Zange:كماشة Werkzeug:أداة Feile:مبرد Axt:فأس Meißel:إزميل
-Baustelle:ورشة_بناء Kran:رافعة Bagger:حفارة Ziegel:طوب Beton:خرسانة Zement:إسمنت Gerüst:سقالة Maurer:بناء Architekt:مهندس_معماري Fundament:أساس
-Holz:خشب Brett:لوح Tischler:نجار Möbel:أثاث Leim:صمغ Span:شظية Hobel:مسحاج Sägemehl:نشارة_خشب Lack:طلاء Werkbank:طاولة_عمل
-Auto:سيارة Reifen:إطار_عجلة Motor:محرك Lenkrad:مقود Bremse:مكبح Benzin:بنزين Kupplung:قابض Hupe:بوق_السيارة Kofferraum:صندوق_السيارة Fahrer:سائق
-Straße:شارع Ampel:إشارة_مرور Kreuzung:تقاطع Schild:لافتة Autobahn:طريق_سريع Stau:ازدحام Tunnel:نفق Brücke:جسر Spur:مسار Gehweg:رصيف
-Fahrrad:دراجة Pedal:دواسة Speiche:سلك_عجلة Rad:عجلة Helm:خوذة Lenker:مقود_دراجة Pumpe:مضخة Gang:غيار Klingel:جرس Reflektor:عاكس
-Zug:قطار Bahnhof:محطة_قطار Gleis:سكة Lokomotive:قاطرة Waggon:عربة Bahnsteig:رصيف_القطار Fahrkarte:تذكرة Schaffner:محصل Fahrplan:جدول_الرحلات Verspätung:تأخير
-Flugzeug:طائرة Pilot:طيار Flughafen:مطار Gepäck:أمتعة Passagier:راكب Cockpit:قمرة_القيادة Startbahn:مدرج Triebwerk:محرك_نفاث Stewardess:مضيفة_طيران Terminal:صالة_سفر
-Schiff:سفينة Anker:مرساة Segel:شراع Kapitän:قبطان Hafen:ميناء Matrose:بحار Deck:سطح_السفينة Mast:سارية Fähre:عبارة Leuchtturm:منارة
-Boot:قارب Ruder:مجداف Kanu:زورق Kajak:كاياك Jacht:يخت Floß:طوف Boje:عوامة Steg:مرسى Rettungsring:طوق_نجاة Schwimmweste:سترة_نجاة
-Pirat:قرصان Schatz:كنز Truhe:صندوق Flagge:راية Säbel:سيف_مقوس Augenklappe:رقعة_عين Kanone:مدفع Totenkopf:جمجمة Beute:غنيمة Fernrohr:منظار
-Hotel:فندق Zimmer:غرفة Rezeption:استعلامات Schlüssel:مفتاح Koffer:حقيبة_سفر Urlaub:عطلة Tourist:سائح Reisepass:جواز_سفر Visum:تأشيرة Reise:رحلة
-Zelt:خيمة Lagerfeuer:نار_المخيم Rucksack:حقيبة_ظهر Schlafsack:كيس_نوم Kompass:بوصلة Wanderung:نزهة_سيرا Pfad:درب Taschenlampe:مصباح_يدوي Camping:تخييم Seil:حبل
-Karte:خريطة Norden:شمال Süden:جنوب Osten:شرق Westen:غرب Grenze:حدود Land:بلد Kontinent:قارة Äquator:خط_الاستواء Globus:كرة_أرضية
-Berlin:برلين Paris:باريس Rom:روما Madrid:مدريد London:لندن Wien:فيينا Kairo:القاهرة Tokio:طوكيو Beirut:بيروت Damaskus:دمشق
-Afrika:أفريقيا Asien:آسيا Europa:أوروبا Australien:أستراليا Amerika:أمريكا Antarktis:القارة_القطبية Pazifik:المحيط_الهادئ Atlantik:الأطلسي Arktis:القطب_الشمالي Ozean:محيط
-Stadt:مدينة Dorf:قرية Rathaus:بلدية Platz:ساحة Park:منتزه Denkmal:نصب_تذكاري Turm:برج Gasse:زقاق Viertel:حي Hochhaus:بناية_شاهقة
-Polizei:شرطة Dieb:لص Verbrechen:جريمة Gefängnis:سجن Detektiv:محقق Fingerabdruck:بصمة Verdacht:شبهة Handschellen:أصفاد Alarm:إنذار Zeuge:شاهد
-Gericht:محكمة Richter:قاض Anwalt:محام Gesetz:قانون Urteil:حكم Strafe:عقوبة Recht:حق Schuld:ذنب Prozess:محاكمة Beweis:دليل
-Feuer:نار Flamme:لهب Funke:شرارة Brand:حريق Feuerwehr:إطفاء Leiter:سلم_نقال Sirene:صفارة_إنذار Wasser:ماء Streichholz:عود_ثقاب Glut:جمر
-Brief:رسالة Post:بريد Paket:طرد Umschlag:ظرف Briefmarke:طابع_بريدي Adresse:عنوان_بريدي Bote:رسول Empfänger:مستلم Absender:مرسل Postkarte:بطاقة_بريدية
-Geld:مال Bank:مصرف Münze:عملة_معدنية Schein:ورقة_نقدية Kredit:قرض Konto:حساب Zins:فائدة Tresor:خزنة Euro:يورو Dollar:دولار
-Markt:سوق Laden:متجر Preis:سعر Rabatt:خصم Verkäufer:بائع Kunde:زبون Kasse:صندوق_الدفع Korb:سلة Tüte:كيس Einkauf:تسوق
-Büro:مكتب Chef:مدير Kollege:زميل Arbeit:عمل Beruf:مهنة Gehalt:راتب Firma:شركة Vertrag:عقد Sitzung:اجتماع Termin:موعد
-Uhr:ساعة Minute:دقيقة Sekunde:ثانية Stunde:ساعة_زمنية Zeit:وقت Zeiger:عقرب_الساعة Pendel:بندول Abend:مساء Mitternacht:منتصف_الليل Mittag:ظهر
-Kalender:تقويم Jahr:سنة Monat:شهر Woche:أسبوع Tag:يوم Datum:تاريخ Montag:الاثنين Freitag:الجمعة Sonntag:الأحد Wochenende:نهاية_الأسبوع
-Frühling:ربيع Sommer:صيف Herbst:خريف Jahreszeit:موسم Januar:يناير März:مارس Juni:يونيو August:أغسطس Oktober:أكتوبر Dezember:ديسمبر
-Mutter:أم Vater:أب Sohn:ابن Tochter:ابنة Bruder:أخ Schwester:أخت Oma:جدة Opa:جد Enkel:حفيد Familie:عائلة
-Baby:رضيع Windel:حفاضة Schnuller:لهاية Wiege:مهد Kinderwagen:عربة_أطفال Rassel:خشخيشة Flasche:زجاجة Geburt:ولادة Zwilling:توأم Kind:طفل
-Hochzeit:زفاف Braut:عروس Bräutigam:عريس Schleier:طرحة Ehe:زواج Liebe:حب Kuss:قبلة Verlobung:خطوبة Einladung:دعوة Flitterwochen:شهر_العسل
-Geburtstag:عيد_ميلاد Kerze:شمعة Geschenk:هدية Party:حفلة Ballon:بالون Konfetti:قصاصات_ملونة Überraschung:مفاجأة Wunsch:أمنية Glückwunsch:تهنئة Feier:احتفال
-Freude:فرح Trauer:حزن Angst:خوف Wut:غضب Hoffnung:أمل Neid:حسد Stolz:فخر Scham:خجل Mut:شجاعة Glück:سعادة
-König:ملك Prinz:أمير Herzog:دوق Thron:عرش Schloss:قصر Ritter:فارس_مدرع Burg:قلعة Schwert:سيف Rüstung:درع_فارس Kaiser:إمبراطور
-Drache:تنين Hexe:ساحرة Zauberer:ساحر Fee:جنية Riese:عملاق Zwerg:قزم Einhorn:حصان_أحادي_القرن Geist:شبح Fluch:لعنة Märchen:حكاية_خيالية
-Zirkus:سيرك Clown:مهرج Akrobat:بهلوان Manege:حلبة_السيرك Trapez:أرجوحة_السيرك Jongleur:لاعب_خفة Artist:مؤد Dompteur:مروض Zuschauer:متفرج Vorstellung:عرض
-Puppe:دمية Teddy:دبدوب Spielzeug:لعبة Puzzle:أحجية Baustein:قطعة_تركيب Kreisel:بلبل_دوار Murmel:كرة_زجاجية Schaukel:أرجوحة Rutsche:زحليقة Sandkasten:صندوق_رمل
-Fußball:كرة_القدم Tor:مرمى Verteidiger:مدافع Stürmer:مهاجم Abseits:تسلل Elfmeter:ركلة_جزاء Schiedsrichter:حكم_مباراة Stadion:ملعب Trikot:قميص_رياضي Mannschaft:فريق
-Tennis:تنس Schläger:مضرب Ball:طابة Aufschlag:إرسال Rückhand:ضربة_خلفية Doppel:زوجي Badminton:ريشة_طائرة Squash:إسكواش Tischtennis:تنس_الطاولة Match:مباراة
-Sport:رياضة Trainer:مدرب Medaille:ميدالية Pokal:كأس_البطولة Sieg:فوز Niederlage:هزيمة Rekord:رقم_قياسي Turnier:بطولة Wettkampf:منافسة Champion:بطل
-Marathon:ماراثون Läufer:عداء Ziel:هدف Strecke:مسافة Tempo:سرعة Sprint:سباق_سريع Staffel:تتابع Rennen:سباق Stoppuhr:ساعة_توقيت Bahn:مضمار
-Schwimmen:سباحة Taucher:غواص Becken:حوض Sprungbrett:لوح_قفز Bademeister:منقذ Chlor:كلور Schnorchel:أنبوب_تنفس Tiefe:عمق Schwimmbad:مسبح Badehaube:قبعة_سباحة
-`.trim().split('\n').map(line => line.split(' ').map(pair => {
-  const [de, ar] = pair.split(':');
-  return {de, ar: ar.replaceAll('_', ' ')};
-}));
+// Edition 2. Each row is a small clue opportunity, not a list of synonyms.
+// Blank lines separate broad subjects. Keep order stable for saved games.
+export const subjects = `
+Anker:مرساة Segel:شراع Kompass:بوصلة Schiff:سفينة
+Hafen:ميناء Leuchtturm:منارة Kapitän:قبطان
+Boot:قارب Ruder:مجداف Insel:جزيرة
+Muschel:صدفة Perle:لؤلؤ Taucher:غواص
+Strand:شاطئ Welle:موجة Sand:رمل
+Netz:شبكة Fisch:سمكة Haken:خطاف
+Brücke:جسر Fluss:نهر Ufer:ضفة
+Höhle:كهف Fels:صخرة Berg:جبل Gipfel:قمة
+Kamel:جمل Oase:واحة Wüste:صحراء
+Zelt:خيمة Feuer:نار Wald:غابة Tasche:حقيبة
+See:بحيرة Wasserfall:شلال Tal:وادٍ
+Karte:خريطة Grenze:حدود Land:بلد Norden:شمال
+Rätsel:لغز Spur:أثر Detektiv:محقق
+
+Blitz:برق Donner:رعد Wolke:سحابة Regen:مطر
+Schnee:ثلج Schlitten:زلاجة Winter:شتاء Handschuh:قفاز
+Eis:جليد Pinguin:بطريق Pol:قطب
+Wind:ريح Staub:غبار Sturm:عاصفة
+Sonne:شمس Schatten:ظل Hitze:حرّ Sommer:صيف
+Mond:قمر Stern:نجمة Nacht:ليل Himmel:سماء
+Rakete:صاروخ Planet:كوكب Weltall:فضاء
+Morgen:صباح Hahn:ديك Wecker:منبه
+Nebel:ضباب Sicht:رؤية Unfall:حادث
+Vulkan:بركان Rauch:دخان Asche:رماد
+Frühling:ربيع Blume:زهرة Duft:رائحة
+Herbst:خريف Blatt:ورقة Baum:شجرة
+Funke:شرارة Kohle:فحم Wärme:دفء
+
+Nest:عش Schnabel:منقار Feder:ريشة Vogel:طائر
+Honig:عسل Biene:نحلة Bienenstock:خلية
+Fuchs:ثعلب Schwanz:ذيل Fell:فراء
+Pferd:حصان Sattel:سرج Reiter:فارس
+Käfig:قفص Löwe:أسد Zirkus:سيرك
+Katze:قطة Maus:فأر Käse:جبن
+Hund:كلب Knochen:عظم Bellen:نباح
+Elefant:فيل Ohr:أذن Rüssel:خرطوم
+Wal:حوت Meer:بحر Delfin:دلفين
+Hase:أرنب Möhre:جزر Sprung:قفزة
+Flügel:جناح Schmetterling:فراشة Adler:نسر
+Schlange:أفعى Gift:سمّ Skorpion:عقرب
+Spinne:عنكبوت Fliege:ذبابة Mücke:بعوضة
+
+Ast:غصن Wurzel:جذر Stamm:جذع
+Samen:بذرة Erde:أرض Pflanze:نبتة
+Rose:وردة Dorn:شوكة Strauß:باقة
+Bauer:مزارع Feld:حقل Ernte:حصاد Weizen:قمح
+Schaf:خروف Wolle:صوف Hirte:راعٍ
+Milch:حليب Kuh:بقرة Butter:زبدة
+Huhn:دجاجة Ei:بيضة Farm:مزرعة
+Traube:عنب Saft:عصير Apfel:تفاح Birne:إجاص
+Garten:حديقة Korb:سلة Kirsche:كرز
+Olive:زيتون Frieden:سلام Taube:حمامة
+Eimer:دلو Brunnen:بئر Wasser:ماء
+Zaun:سياج Gras:عشب Ziege:ماعز
+Affe:قرد Banane:موز Dschungel:أدغال
+
+Ofen:فرن Brot:خبز Mehl:طحين Teig:عجين
+Kaffee:قهوة Tasse:فنجان Kardamom:هيل
+Tee:شاي Minze:نعناع Kanne:إبريق Zucker:سكر
+Löffel:ملعقة Suppe:حساء Teller:طبق
+Salz:ملح Pfeffer:فلفل Gewürz:بهار
+Messer:سكين Brett:خشبة Zwiebel:بصل
+Topf:قدر Herd:موقد Dampf:بخار
+Pfanne:مقلاة Kartoffel:بطاطا Öl:زيت
+Gurke:خيار Tomate:طماطم Salat:سلطة
+Schokolade:شوكولاتة Keks:بسكويت Kuchen:كعكة
+Zitrone:ليمون Orange:برتقال Schale:قشرة
+Kellner:نادل Rechnung:فاتورة Restaurant:مطعم
+Flasche:زجاجة Deckel:غطاء Durst:عطش
+
+Bett:سرير Kissen:وسادة Traum:حلم Schlaf:نوم
+Seife:صابون Dusche:دش Handtuch:منشفة
+Fenster:نافذة Glas:زجاج Vorhang:ستارة
+Schlüssel:مفتاح Schloss:قفل Tür:باب
+Dach:سقف Haus:بيت Balkon:شرفة
+Stuhl:كرسي Tisch:طاولة Möbel:أثاث
+Sofa:أريكة Teppich:سجادة Kamin:مدفأة
+Keller:قبو Treppe:درج Stockwerk:طابق
+Lampe:مصباح Strom:كهرباء Licht:ضوء
+Spiegel:مرآة Kamm:مشط Haar:شعر
+Besen:مكنسة Müll:قمامة Schaufel:مجرفة
+Hemd:قميص Schrank:خزانة Hose:بنطال Kleid:فستان
+Küche:مطبخ Kühlschrank:ثلاجة Hunger:جوع
+
+Nadel:إبرة Faden:خيط Stoff:قماش Schneider:خياط
+Hammer:مطرقة Nagel:مسمار Werkzeug:أداة
+Leiter:سلّم Pinsel:فرشاة Wand:جدار Farbe:طلاء
+Schere:مقص Pappe:كرتون Kleber:غراء
+Kette:سلسلة Rad:عجلة Fahrrad:دراجة
+Stecker:قابس Kabel:سلك Batterie:بطارية
+Schuh:حذاء Socke:جورب Fuß:قدم
+Schal:وشاح Mantel:معطف Kälte:برد
+Schirm:مظلة Tropfen:قطرة Jacke:سترة
+Ring:خاتم Gold:ذهب Silber:فضة Diamant:ألماس
+Eisen:حديد Magnet:مغناطيس Metall:معدن
+Seil:حبل Knoten:عقدة Schaukel:أرجوحة
+Knopf:زرّ Loch:ثقب Gürtel:حزام
+
+Zug:قطار Bahnhof:محطة Gleis:سكة Fahrkarte:تذكرة
+Flugzeug:طائرة Pilot:طيار Flughafen:مطار Reise:سفر
+Auto:سيارة Motor:محرك Benzin:بنزين Fahrer:سائق
+Bus:حافلة Haltestelle:موقف Fahrgast:راكب
+Ampel:إشارة Straße:شارع Kreuzung:تقاطع
+Tunnel:نفق Eingang:مدخل Ausgang:مخرج
+Hotel:فندق Zimmer:غرفة Urlaub:عطلة
+Paket:طرد Brief:رسالة Post:بريد
+Umschlag:ظرف Briefmarke:طابع Adresse:عنوان
+Markt:سوق Preis:سعر Verkäufer:بائع Kunde:زبون
+Geld:مال Bank:مصرف Konto:حساب Münze:عملة
+Stadt:مدينة Dorf:قرية Platz:ساحة
+Büro:مكتب Termin:موعد Unterschrift:توقيع
+
+Buch:كتاب Seite:صفحة Regal:رف Bibliothek:مكتبة
+Schule:مدرسة Kreide:طبشور Tafel:سبورة Lehrer:معلم
+Heft:دفتر Stift:قلم Tinte:حبر
+Lineal:مسطرة Länge:طول Abstand:مسافة
+Prüfung:امتحان Frage:سؤال Antwort:جواب
+Satz:جملة Wort:كلمة Buchstabe:حرف
+Zeitung:صحيفة Nachricht:خبر Bild:صورة
+Uhr:ساعة Minute:دقيقة Zeit:وقت
+Kalender:تقويم Monat:شهر Woche:أسبوع Jahr:سنة
+Kreis:دائرة Dreieck:مثلث Quadrat:مربع
+Zahl:عدد Null:صفر Rechner:حاسبة
+Telefon:هاتف Nummer:رقم Anruf:مكالمة
+Computer:حاسوب Bildschirm:شاشة Datei:ملف
+
+Maske:قناع Bühne:مسرح Rolle:دور
+Film:فيلم Kino:سينما Kamera:كاميرا
+Linse:عدسة Blitzlicht:وميض Fotograf:مصور
+Trommel:طبل Flöte:ناي Saite:وتر
+Lied:أغنية Melodie:لحن Konzert:حفلة
+Klavier:بيانو Gitarre:غيتار Geige:كمان
+Radio:راديو Stimme:صوت Mikrofon:ميكروفون
+Ball:كرة Tor:مرمى Mannschaft:فريق Stadion:ملعب
+Pokal:كأس Sieg:فوز Medaille:ميدالية
+Ziel:هدف Rennen:سباق Tempo:سرعة
+Puppe:دمية Spielzeug:لعبة Kind:طفل
+Kerze:شمعة Laterne:فانوس Flamme:شعلة
+Echo:صدى Klang:رنين Trompete:بوق
+
+Arzt:طبيب Verband:ضماد Wunde:جرح
+Medizin:دواء Apotheke:صيدلية Rezept:وصفة
+Fieber:حمّى Husten:سعال Krankheit:مرض
+Herz:قلب Blut:دم Puls:نبض
+Mund:فم Zahn:سنّ Zunge:لسان
+Auge:عين Brille:نظارة Blick:نظرة
+Hand:يد Finger:إصبع Daumen:إبهام
+Knie:ركبة Bein:ساق Schritt:خطوة
+Nase:أنف Luft:هواء Atem:نَفَس
+Lächeln:ابتسامة Freude:فرح Lachen:ضحك
+Träne:دمعة Trauer:حزن Abschied:وداع
+Geschenk:هدية Fest:عيد Überraschung:مفاجأة
+Trick:خدعة Hut:قبعة Zauberer:ساحر
+
+Krone:تاج Thron:عرش König:ملك
+Burg:قلعة Turm:برج Mauer:سور
+Schwert:سيف Schild:درع Soldat:جندي Helm:خوذة
+Dieb:لص Polizist:شرطي Gefängnis:سجن
+Richter:قاضٍ Zeuge:شاهد Gericht:محكمة
+Schatz:كنز Pirat:قرصان Truhe:صندوق
+Braut:عروس Hochzeit:زفاف Bräutigam:عريس
+Mutter:أم Vater:أب Familie:عائلة
+Freund:صديق Geheimnis:سرّ Vertrauen:ثقة
+Glocke:جرس Pause:استراحة Klasse:صفّ
+Gefahr:خطر Alarm:إنذار Brand:حريق
+Waage:ميزان Gewicht:وزن Last:حمولة
+Pfeil:سهم Bogen:قوس Jagd:صيد
+`.trim().split('\n\n').map(section => section.split('\n').map(row =>
+  row.split(' ').map(pair => {
+    const [de,ar] = pair.split(':');
+    return {de,ar};
+  })
+));
+
+export const groups = subjects.flat();

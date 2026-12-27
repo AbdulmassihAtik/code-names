@@ -1,4 +1,7 @@
-import {groups} from './words.mjs';
+import {subjects} from './words.mjs';
+import {groups as legacyGroups} from './words-v1.mjs';
+
+export const edition = 2;
 
 export const teams = ['R', 'B', 'G', 'Y'];
 export const difficulties = ['easy', 'normal', 'hard'];
@@ -8,7 +11,8 @@ export const maximum = (size, count) => Math.floor((size ** 2 - 2) / count);
 
 export function valid(config) {
   const {seed, count, size, difficulty, target} = config ?? {};
-  return typeof seed === 'string' && seed.length <= 48 && seed.trim() === seed && !!seed &&
+  return (config?.edition === undefined || [1,edition].includes(config.edition)) &&
+    typeof seed === 'string' && seed.length <= 48 && seed.trim() === seed && !!seed &&
     [2,3,4].includes(count) && sizes.includes(size) && difficulties.includes(difficulty) &&
     Number.isInteger(target) && target >= 2 && target <= maximum(size, count);
 }
@@ -36,11 +40,18 @@ function shuffler(seed) {
 export function generate(config) {
   if (!valid(config)) throw new RangeError('Invalid board settings');
   const {seed, size, count, target, difficulty} = config;
-  const shuffle = shuffler(`v1|${size}|${count}|${difficulty}|${target}|${seed.normalize('NFC')}`);
-  const pool = shuffle(groups);
+  const version = config.edition ?? edition;
+  const shuffle = shuffler(`v${version}|${size}|${count}|${difficulty}|${target}|${seed.normalize('NFC')}`);
+  // Deal from distinct subjects before revisiting any of them. A shuffled
+  // round keeps a small board varied without prescribing which teams get what.
+  const pool = version===1 ? shuffle(legacyGroups) : [];
+  const buckets = version===1 ? [] : subjects.map(shuffle);
   const roles = shuffle(teams.slice(0,count));
   const cards = [];
   function deal(...owners) {
+    if (!pool.length) {
+      for (const bucket of shuffle(buckets)) pool.push(bucket.pop());
+    }
     const words = shuffle(pool.pop());
     owners.forEach((role,i) => cards.push({...words[i], role}));
   }
@@ -55,7 +66,9 @@ export function generate(config) {
         else { deal(team,team,team); left -= 3; }
       }
     } else if (difficulty === 'normal') {
-      const pairs = Math.floor(target/3);
+      // Like the first three printed boards, give a seven-word team three
+      // pairs and one flexible word. Always leave room for an original clue.
+      const pairs = version===1 ? Math.floor(target/3) : Math.floor((target-1)/2);
       for (let j=0; j<pairs; j++) deal(team,team);
       left -= pairs * 2;
     } else {

@@ -22,7 +22,6 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-block-end: 14px;
   color: var(--purple);
   font-weight: 700;
   text-underline-offset: .2em;
@@ -191,7 +190,6 @@
 
 @media (max-width: 360px) {
   .game-main { padding-block-start: 10px; }
-  .back-link { margin-block-end: 6px; }
   .game-layout { gap: 12px; }
   .player-count, .team { gap: 5px; }
   .team { padding: 6px; }

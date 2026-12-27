@@ -145,6 +145,7 @@ for (const game of games) {
   localReference('./index.html', manifest);
   for (const field of ['name', 'category', 'description', 'playLabel']) bilingual(game[field], `${game.id}.${field}`);
   assert.ok(game.demo === undefined || typeof game.demo === 'boolean', `Invalid demo flag for ${game.id}`);
+  if (game.preview !== undefined) bilingual(game.preview, `${game.id}.preview`);
   assert.ok(game.details === undefined || Array.isArray(game.details), `Invalid details for ${game.id}`);
   for (const detail of game.details ?? []) {
     bilingual(detail.label, `${game.id}.details`);

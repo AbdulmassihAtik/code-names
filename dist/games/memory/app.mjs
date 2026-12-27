@@ -1,3 +1,4 @@
+import {initDesign} from '../../shared/design.mjs';
 import game from './manifest.mjs';
 import {initPage, localized} from '../../shared/i18n.mjs';
 import {labels} from './strings.mjs';
@@ -142,9 +143,11 @@ setup.addEventListener('submit', event => {
   cards[0].button.focus();
 });
 
+const design = initDesign();
 initPage({
   labels,
   onLanguageChange(language, translate) {
+    design(translate);
     t = translate;
     numbers = new Intl.NumberFormat(language === 'ar' ? 'ar-u-nu-arab' : 'de');
     names = new Intl.ListFormat(language);

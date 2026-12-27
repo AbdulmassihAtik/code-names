@@ -1,3 +1,4 @@
+import {initDesign} from '../../shared/design.mjs';
 import {initPage, localized} from '../../shared/i18n.mjs';
 import game from './manifest.mjs';
 import {labels} from './strings.mjs';
@@ -82,9 +83,11 @@ cells.forEach((cell, index) => {
 playerCount.addEventListener('change', restart);
 document.getElementById('restart').addEventListener('click', restart);
 
+const design = initDesign();
 initPage({
   labels,
   onLanguageChange(language, translate) {
+    design(translate);
     t = translate;
     number = new Intl.NumberFormat(language, {numberingSystem: language === 'ar' ? 'arab' : 'latn'}).format;
     const name = localized(game.name, language);

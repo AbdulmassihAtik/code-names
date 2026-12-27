@@ -47,6 +47,11 @@ displays the shared bilingual demo badge beside its heading.
   direction, focus, the current player, and existing marks.
 - **All games** returns to the library without changing another game's saves.
 
+## Shared navigation
+
+The logo returns to the library. The localized design slider shares the
+Studio, Arcade and Index preference without resetting play.
+
 ## Change history
 
 - 2026-12-11T21:48:39Z - Created a minimal game-owned specification for the existing
@@ -58,3 +63,11 @@ displays the shared bilingual demo badge beside its heading.
 
 - 2026-12-12T19:13:52Z - Marked the manifest with `demo: true` and added the
   shared bilingual demo badge to the game page heading.
+
+- 2026-12-12T23:27:06Z - Added library preview metadata and the shared design selector.
+
+- 2026-12-27T02:58:00Z - Retain playable demo controls and the design slider, removing the preview teaser.
+
+- 2026-12-27T03:04:48Z - Keep the design control stable across languages.
+
+- 2026-12-27T03:11:26Z - Align the library link with the design slider.

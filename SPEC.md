@@ -22,10 +22,10 @@ checks, and change history.
 `dist/` contains editable static frontend source. There is no frontend build
 step or automatic directory scanning. `worker/index.mjs` is the Cloudflare
 backend that checks access before serving assets through its `ASSETS` binding.
-Wrangler is required for full local runtime testing and deployment; the
-`previews` block explicitly declares its own `LOGIN_RATE_LIMITER` binding with
-a separate rate-limit namespace because Worker Previews do not inherit top-level
-`ratelimits` bindings. Direct static hosting bypasses access control and is
+Wrangler is required for full local runtime testing and deployment; the existing
+`previews` block declares its own login rate limiter with the same policy but a
+separate namespace. Previews also require both runtime secrets (`SITE_PIN` and
+`SESSION_SECRET`). Direct static hosting bypasses access control and is
 only suitable for local game/visual development.
 
 The boundaries support independent work on different games:
@@ -37,7 +37,7 @@ dist/
   access/
     index.html, access.css, access.mjs, strings.mjs
   shared/
-    base.css, theme.js, i18n.mjs, strings.mjs, icons.mjs
+    base.css, theme.js, design.mjs, i18n.mjs, strings.mjs, icons.mjs
     placeholder.mjs, placeholder.css
     fonts, font license, site icon
   games/<id>/
@@ -154,6 +154,20 @@ button, cross-tab preference updates, and initial localization for simple pages.
 Games with additional language-change effects can use the lower-level helpers
 and handle their own rendering or dialog lifecycle.
 
+Layout direction and reading direction are separate. Navigation, catalog order,
+artwork and controls stay in place when switching languages. Text follows the
+language's direction, including inside direction-stable layout containers.
+
+Protected pages use `shared/design.mjs` with a localized three-stop range input.
+Studio (default) features playable games above previews, Arcade uses equal tiles,
+and Index uses compact rows. The design key `asmaa.plus.design` stores `studio`,
+`arcade` or `index` independently of appearance and game saves. Changes sync across
+tabs and still work in memory when storage is unavailable. Protected pages opt
+into pre-paint restoration with `data-design="studio"` on the root element.
+The browser theme color follows the selected header. A manifest's optional
+bilingual `preview` teaser marks an unplayable entry; library actions then say
+Preview instead of Play. Remove it when the game becomes playable.
+
 The language key remains `asmaa.plus.language`. Appearance remains
 `asmaa.appearance.v1`, with system, light, and dark options. Pages using
 `shared/theme.js` include an `appearance` picker and theme-color meta element.
@@ -247,7 +261,7 @@ the available width on narrow phones.
 
 `node scripts/check-site.mjs` is a dependency-free structural check. It verifies
 unique game IDs and their registered default manifests, optional boolean `demo`
-flags, valid detail icons and
+flags, bilingual preview teasers, valid detail icons and
 artwork files, every exported translation pair, literal `t('key')` calls and
 HTML translation references, exact local path casing, links/assets, HTML IDs
 and label references, literal module and asset dependencies, the documented
@@ -305,7 +319,7 @@ The manual acceptance checks are:
 | worker/index.mjs, wrangler.jsonc | Central access gate, signed sessions, rate-limit and asset bindings |
 | dist/access/ | Public bilingual PIN page and its interface assets |
 | scripts/access.test.mjs | Access-control and deployment configuration regression tests |
-| dist/shared/base.css, dist/shared/theme.js | Common styling, appearance controls, and preferences |
+| dist/shared/base.css, dist/shared/theme.js, dist/shared/design.mjs | Common styling, appearance and design controls, and preferences |
 | dist/shared/i18n.mjs, dist/shared/strings.mjs | Language helpers and shared interface text |
 | dist/shared/icons.mjs, shared fonts and icon | Reusable visual assets |
 | dist/shared/placeholder.mjs, dist/shared/placeholder.css | Reusable navigation-placeholder presentation |
@@ -347,8 +361,20 @@ The manual acceptance checks are:
   bottom-of-list ordering for demo games in the library, and checker validation
   for `demo`.
 
+- 2026-12-12T23:27:06Z - Added three synchronized library designs, preview cards and stable bilingual navigation.
+
+- 2026-12-12T23:53:27Z - Configured and tested the separate preview login rate limiter.
+
 - 2026-12-25T16:13:00Z - Added `LOGIN_RATE_LIMITER` to `previews.ratelimits`
   with a separate namespace in `wrangler.jsonc`, verified it in
   `scripts/access.test.mjs`, and documented separate Preview secret setup.
 
 - 2026-12-25T16:58:40Z - Added preview-only access configuration diagnostics.
+
+- 2026-12-27T02:44:13Z - Validate optional bilingual preview teasers in the site checker.
+
+- 2026-12-27T02:50:13Z - Restore layouts before paint, retain all Arcade details and test slider synchronization.
+
+- 2026-12-27T02:58:00Z - Keep playable demo badges and ordering in all three library layouts without preview teasers.
+
+- 2026-12-27T03:04:48Z - Keep demo navigation in a fixed order and preserve artwork backgrounds and dashed borders across layouts.

@@ -1,3 +1,4 @@
+import {initDesign} from '../../shared/design.mjs';
 import {initPage, localized} from '../../shared/i18n.mjs';
 import game from './manifest.mjs';
 import {labels, questionSets} from './strings.mjs';
@@ -119,7 +120,9 @@ document.getElementById('restart').addEventListener('click', () => {
   document.getElementById('setup-title').focus();
 });
 
+const design = initDesign();
 initPage({labels, onLanguageChange(nextLanguage, translate) {
+  design(translate);
   language = nextLanguage;
   t = translate;
   numberFormat = new Intl.NumberFormat(language === 'ar' ? 'ar-u-nu-arab' : 'de');

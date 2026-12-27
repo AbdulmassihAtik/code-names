@@ -68,9 +68,19 @@ one tab.
   count. Switch Arabic and German and verify that coordinates stay stable.
 - Verify the library link, keyboard access, narrow layout, and appearance modes.
 
+## Shared navigation
+
+The logo returns to the library. The localized design slider shares the
+Studio, Arcade and Index preference without resetting play.
+
 ## Change history
 
 - 2026-12-11T22:31:51Z - Added the Battleship development page, bilingual
   manifest, and initial game specification.
+
 - 2026-12-11T22:53:49Z - Implemented the organizer console, private fleet placement,
   question-gated scoring, undo, local progress, and question editing.
+
+- 2026-12-27T02:57:58Z - Use the shared design slider and library navigation.
+
+- 2026-12-27T03:04:47Z - Keep the design control stable across languages.

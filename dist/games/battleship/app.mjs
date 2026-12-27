@@ -1,3 +1,4 @@
+import {initDesign} from '../../shared/design.mjs';
 import {initPage, localized} from '../../shared/i18n.mjs';
 import {ageGroups, categories} from '../../shared/trivia-bank.mjs';
 import game from './manifest.mjs';
@@ -380,7 +381,9 @@ byId('restart').addEventListener('click', () => {
   byId('size').focus();
 });
 
+const design = initDesign();
 initPage({labels, onLanguageChange(next, translator) {
+  design(translator);
   language = next;
   t = translator;
   document.title = localized(game.name, language);

@@ -8,6 +8,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import {games} from '../dist/catalog.mjs';
 import {initPlaceholder} from '../dist/shared/placeholder.mjs';
+import {initDesign} from '../dist/shared/design.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const read = path => readFileSync(path, 'utf8');
@@ -42,6 +43,9 @@ test('structural checker accepts the site and rejects reported regressions', asy
     const page = 'dist/games/codenames/index.html';
     const manifest = 'dist/games/codenames/manifest.mjs';
     const cases = [
+      ['access imports protected library', append('dist/access/access.mjs', "import '../library.mjs';"), /Forbidden dependency/],
+      ['missing access translation', replace('dist/access/index.html', 'data-t="accessHeading"', 'data-t="accessMissing"'), /accessMissing/],
+      ['access label incomplete', replace('dist/access/strings.mjs', '  accessPin:', '  accessPin: ["Only one language"], ignoredOldPin:'), /:accessPin/],
       ['shared imports game', append('dist/shared/icons.mjs', "import '../games/codenames/boards.mjs';"), /Forbidden dependency/],
       ['shared imports library', append('dist/shared/icons.mjs', "import '../library.mjs';"), /Forbidden dependency/],
       ['game loads sibling CSS', replace('dist/games/memory/index.html', '</head>', '<link href="../codenames/style.css" rel="stylesheet"></head>'), /Forbidden dependency/],
@@ -53,6 +57,7 @@ test('structural checker accepts the site and rejects reported regressions', asy
       ['computed module import', append(memory, "const file='./manifest.mjs'; void import(file);"), /quoted literal dynamic import/],
       ['concatenated module import', append(memory, "void import('./manifest.mjs' + '?v=1');"), /single quoted literal dynamic import/],
       ['manifest imports board data', append(manifest, "import './boards.mjs';"), /metadata only/],
+      ['incomplete preview teaser', replace(manifest, 'export default {', 'export default { preview: ["Only one language"],'), /codenames\.preview/],
       ['library imports runtime data', append('dist/library.mjs', "import './games/codenames/boards.mjs';"), /Forbidden dependency/],
       ['catalog imports runtime data', append('dist/catalog.mjs', "import './games/codenames/boards.mjs';"), /Forbidden dependency/],
       ['missing JS translation', replace('dist/games/codenames/app.mjs', "t('popups')", "t('popupz')"), /popupz/],
@@ -119,6 +124,39 @@ test('shared theme tolerates absent controls and still applies the stored prefer
     assert.equal(root.dataset.theme, 'dark');
     if (missing !== 'theme-color') assert.equal(meta.content, '#181b25');
     if (missing !== 'appearance') assert.equal(picker.value, 'dark');
+  }
+});
+
+test('design selector localizes, follows other tabs and works with blocked storage', () => {
+  const slider = {setAttribute(name, value) {this[name] = value;}};
+  const slot = {querySelector(selector) {return selector === 'input' ? slider : {};}};
+  const root = {dataset: {}};
+  let onStorage;
+  const globals = {
+    document: {documentElement: root, getElementById() {return slot;}},
+    window: {addEventListener(event, callback) {if (event === 'storage') onStorage = callback;}},
+    localStorage: {getItem() {throw new Error('blocked');}, setItem() {throw new Error('blocked');}}
+  };
+  const previous = Object.getOwnPropertyDescriptors(globalThis);
+  try {
+    for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, {value, configurable: true});
+    const localize = initDesign();
+    localize(key => 'ar:' + key);
+    assert.equal(root.dataset.design, 'studio');
+    slider.value = '1';
+    slider.oninput();
+    localize(key => 'de:' + key);
+    assert.equal(slider['aria-valuetext'], 'de:arcade');
+    onStorage({key: 'asmaa.plus.design', newValue: 'index'});
+    assert.equal(root.dataset.design, 'index');
+    assert.equal(slider['aria-valuetext'], 'de:index');
+    onStorage({key: 'asmaa.plus.design', newValue: 'unexpected'});
+    assert.equal(root.dataset.design, 'studio');
+  } finally {
+    for (const key of Object.keys(globals)) {
+      if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
+      else delete globalThis[key];
+    }
   }
 });
 

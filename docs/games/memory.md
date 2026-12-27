@@ -13,6 +13,9 @@ category, and card action. `index.html` and `app.mjs` use the shared placeholder
 helper, language preference, and appearance controls. The page has an
 **All games** link and creates no game state or saves.
 
+The manifest's bilingual `preview` teaser marks the library card as coming soon.
+The placeholder shares the library design slider without creating a game save.
+
 ## Acceptance checks
 
 - The library card opens this game's URL, which also loads directly.
@@ -24,3 +27,5 @@ helper, language preference, and appearance controls. The page has an
 
 - 2026-12-11T21:48:39Z - Created a minimal game-owned specification for the existing
   navigation placeholder; no gameplay or website behavior changed.
+
+- 2026-12-12T23:27:06Z - Added library preview metadata and the shared design selector.

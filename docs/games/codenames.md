@@ -78,7 +78,8 @@ and BroadcastChannel; the display cannot perform host actions and hides the
 Studio puts scores and round actions on the right on wide screens; Arcade puts
 those panels on the left. Index places scores above the board and round actions
 below. Narrow screens stack the panels and provide links between the board and
-round controls. Board tabs show dimensions. Changing language keeps the board,
+round controls. Board tabs show dimensions. The board title sits at the left
+edge with an 8px inset and no size or round line above it. Changing language keeps the board,
 tabs and scores in the same order. Score and round heading icons stay on the
 right while the heading text follows the language. The player display follows the saved design
 without showing the host slider. Switching designs never changes match state.
@@ -97,3 +98,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2026-12-12T23:27:06Z - Documented host layouts, stable board controls and mobile round navigation.
 
 - 2026-12-27T00:45:29Z - Fixed score and round heading icon placement across languages.
+
+- 2026-12-27T00:52:09Z - Removed the board subtitle and aligned both titles to the left.

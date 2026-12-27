@@ -20,8 +20,6 @@ export const labels = {
   pattern: ["عرض الشبكة","Raster anzeigen"],
   list: ["عرض القائمة","Liste anzeigen"],
   layout: ["طريقة عرض الكلمات","Kartenansicht"],
-  turn: ["الجولة {n} من {max}","Runde {n} von {max}"],
-  finished: ["انتهت المباراة","Spiel beendet"],
   revealed: ["كُشف {n} من {max}","{n} von {max} aufgedeckt"],
   choose: ["اختر كلمة ثم أكّد كشفها.","Wort wählen und Aufdecken bestätigen."],
   adminReveals: ["يتولّى المنظّم كشف الكلمات.","Die Spielleitung deckt die Wörter auf."],

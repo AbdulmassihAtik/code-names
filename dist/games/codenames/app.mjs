@@ -127,8 +127,6 @@ function render(){
   document.documentElement.style.setProperty('--columns',b.size);
   document.documentElement.style.setProperty('--target',b.target);
   $('title').textContent=t('board',{n:index+1});
-  const format=b.size+' × '+b.size;
-  $('turn').innerHTML='<bdi dir="ltr">'+format+'</bdi> · '+(v.done?t('finished'):t('turn',{n:v.turn,max:b.limit}));
   $('total').textContent=t('revealed',{n:v.cards.size,max:b.cards.length});
   $('tabs').innerHTML=boards.map((item,i)=>'<button class="tab" aria-label="'+t('board',{n:i+1})+' · '+item.size+' × '+item.size+'" aria-pressed="'+(i===index)+'" data-board="'+i+'">'+(i+1)+'<small>'+item.size+'×'+item.size+'</small></button>').join('');
   const fragment=document.createDocumentFragment();

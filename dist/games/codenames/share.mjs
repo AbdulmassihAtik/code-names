@@ -25,6 +25,7 @@ async function publish(s,share) {
       rev:s.rev,reset:share.reset,revealed:[...view(board,s.logs[s.active]).cards]}),
     signal:AbortSignal.timeout(8000)
   });
+  if(response.status===410) return null;
   if(!response.ok) throw new Error('Spy update failed');
   return (await response.json()).id;
 }
@@ -32,23 +33,32 @@ async function publish(s,share) {
 export async function syncSpies(s,action,onFailure) {
   if(action==='generate'){save(s.active,null);return;}
   const share=read(s.active);
-  if(!share || share.until<Date.now()) return;
+  if(!share || share.until<=Date.now()) return;
+  if(share.reset>s.rev){save(s.active,null);onFailure();return;}
   if(action==='reset'){share.reset=s.rev;save(s.active,share);}
   for(const delay of [0,1500,5000]){
     if(delay) await new Promise(resolve=>setTimeout(resolve,delay));
-    try {await publish(s,share);return;} catch {}
+    try {
+      if(await publish(s,share)) return;
+      break; // Expired links need to be shared again.
+    } catch {}
   }
   onFailure();
 }
 
 export async function shareLink(s) {
-  let share=read(s.active);
-  if(!share || share.until<Date.now()){
-    const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
-    share={token,reset:0,until:Date.now()+12*60*60*1000};
-    save(s.active,share);
+  const cached=read(s.active);
+  let id;
+  if(cached && cached.until>Date.now() && cached.reset<=s.rev){
+    id=await publish(s,cached);
   }
-  const id=await publish(s,share);
+  if(!id){
+    const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+    const share={token,reset:0,until:Date.now()+12*60*60*1000};
+    save(s.active,share);
+    id=await publish(s,share);
+    if(!id) throw new Error('Spy link expired');
+  }
   const url=new URL('./',location.href);
   url.searchParams.set('view','spy');
   url.hash=id;

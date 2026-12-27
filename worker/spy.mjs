@@ -33,8 +33,9 @@ function validSnapshot(data) {
       !Array.isArray(data.revealed) || data.revealed.length>64) return false;
   let size = [6,6,6,7,8][data.index];
   if (data.index===5) {
-    const {seed,count,size:side,target,difficulty}=data.config ?? {};
-    if (typeof seed!=='string' || !seed.trim() || seed.length>48 ||
+    const {seed,count,size:side,target,difficulty,edition}=data.config ?? {};
+    if (typeof seed!=='string' || !seed || seed.trim()!==seed || seed.length>48 ||
+        (edition!==undefined && edition!==1 && edition!==2) ||
         ![2,3,4].includes(count) || ![4,5,6,7,8].includes(side) ||
         !['easy','normal','hard'].includes(difficulty) ||
         !Number.isInteger(target) || target<2 || target*count>side**2-2) return false;
@@ -51,9 +52,9 @@ export class SpyBoard {
     if (!incoming) {
       return saved && saved.expires>Date.now() ? Response.json(saved.snapshot) : fail(404);
     }
+    if (saved && saved.expires<=Date.now()) return fail(410);
     if (!saved || saved.snapshot.rev<incoming.rev) {
       const expires=saved?.expires ?? Date.now()+lifetime;
-      if(expires<=Date.now()) return fail(410);
       await Promise.all([this.storage.put('board',{snapshot:incoming,expires}),this.storage.setAlarm(expires)]);
     }
     return fail(204);

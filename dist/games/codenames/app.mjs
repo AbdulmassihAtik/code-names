@@ -1,4 +1,5 @@
 import {shareLink,syncSpies} from './share.mjs';
+import {initDesign} from '../../shared/design.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
 import {boards} from './boards.mjs';
 import {setupBoard} from './setup.mjs';
@@ -7,6 +8,7 @@ import {translator} from './strings.mjs';
 import {icon} from './icons.mjs';
 
 const $=id=>document.getElementById(id);
+const design=initDesign();
 const viewer=new URL(location.href).searchParams.get('view')==='display';
 const storageKey='asmaa.plus.game.v2';
 const langKey=languageKey;
@@ -121,6 +123,7 @@ function setLanguage(value){
 }
 function localize(){
   localizeDocument(language,t);
+  design(t);
   document.title=t('pageTitle');document.querySelector('meta[name="description"]').content=t('description');
 }
 function render(){
@@ -128,20 +131,25 @@ function render(){
   const index=state.active,b=currentBoard,events=state.logs[index],v=view(b,events);
   document.body.classList.toggle('generated',!!b.custom);
   document.body.dataset.size=b.size;
+  document.documentElement.style.setProperty('--team-count',activeTeams(b).length);
   document.documentElement.style.setProperty('--columns',b.size);
   document.documentElement.style.setProperty('--target',b.target);
   $('title').textContent=b.custom?t('custom'):t('board',{n:index+1});
   $('generate').textContent=t(state.config?'settings':'create');
-  const format=b.size+' × '+b.size;
-  $('turn').innerHTML='<bdi dir="ltr">'+format+'</bdi> · '+(v.done?t('finished'):t('turn',{n:v.turn,max:b.limit}));
   $('total').textContent=t('revealed',{n:v.cards.size,max:b.cards.length});
-  $('tabs').innerHTML=boards.map((item,i)=>'<button class="tab" aria-label="'+t('board',{n:i+1})+' · '+item.size+' × '+item.size+'" aria-pressed="'+(i===index)+'" data-board="'+i+'">'+(i+1)+'</button>').join('');
-  if(state.config){
+  const choices=state.config?[...boards,state.config]:boards;
+  $('tabs').replaceChildren(...choices.map((item,i)=>{
     const tab=document.createElement('button');
-    tab.className='tab';tab.dataset.board=boards.length;
-    tab.textContent='★';tab.setAttribute('aria-label',t('custom'));
-    tab.setAttribute('aria-pressed',String(!!b.custom));$('tabs').append(tab);
-  }
+    const custom=i===boards.length;
+    tab.className='tab';tab.dataset.board=i;
+    tab.textContent=custom?'★':String(i+1);
+    const size=document.createElement('small');
+    size.textContent=item.size+'×'+item.size;
+    tab.append(size);
+    tab.setAttribute('aria-label',(custom?t('custom'):t('board',{n:i+1}))+' · '+size.textContent);
+    tab.setAttribute('aria-pressed',String(i===index));
+    return tab;
+  }));
   const fragment=document.createDocumentFragment();
   for(const [id,entry] of b.cards.entries()){
     const role=entry.role,shown=v.cards.has(id),card=document.createElement('button');
@@ -157,7 +165,7 @@ function render(){
   $('scores').innerHTML=activeTeams(b).map(k=>'<div class="team '+k+'"><div class="team-head"><span class="crest">'+icon(icons[k])+'</span><span class="team-name">'+t(k)+'</span><span class="score-val" aria-label="'+t('score',{n:v.scores[k],max:b.target})+'"><b>'+v.scores[k]+'</b><span>/</span>'+b.target+'</span></div><div class="meter" aria-hidden="true">'+Array.from({length:b.target},(_,j)=>'<span class="'+(j<v.scores[k]?'filled':'')+'"></span>').join('')+'</div>'+(v.restricted.includes(k)&&!v.done?'<small class="restriction">'+t('limited')+'</small>':'')+'</div>').join('');
   $('hint').textContent=t(v.done?'counted':viewer?'adminReveals':'choose');
   $('undo').disabled=!events.length;$('reset').disabled=!events.length;
-  $('round-title').textContent=t(v.done?'outcome':viewer?'current':'status');
+  $('round-title').textContent=v.done?t('outcome'):t('roundNumber',{n:v.turn,max:b.limit});
   $('round-note').textContent=v.done?t(v.winners.length>1?'tied':'winners',{names:names(v.winners)}):v.count?t('roundCount',{n:v.count}):t('wait');
   $('penalty').replaceChildren();
   if(v.trapThisTurn&&!v.done){
@@ -217,7 +225,7 @@ $('help').onclick=()=>{
   const b=currentBoard,vars={target:b.target,neutral:b.cards.filter(c=>c.role==='N').length,max:b.limit};
   openModal({title:t('help'),mark:'help',body:'<ul>'+['rule1','rule2','rule3','rule4','rule5'].map(k=>'<li>'+t(k,vars)+'</li>').join('')+'</ul>'+(viewer?'':'<p>'+t('projectInfo')+'</p>')});
 };
-$('project').onclick=()=>{const url=new URL(location.href);url.searchParams.set('view','display');const w=window.open(url.href,'asmaa_plus_projector');if(w)w.focus();else message(t('popups'));};
+$('project').onclick=()=>{const url=new URL(location.href);url.hash='';url.searchParams.set('view','display');const w=window.open(url.href,'asmaa_plus_projector');if(w)w.focus();else message(t('popups'));};
 $('full').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{message(t('fullError'));}};
 if(!document.documentElement.requestFullscreen)$('full').remove();
 localize();render();

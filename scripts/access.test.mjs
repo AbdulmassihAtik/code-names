@@ -21,7 +21,7 @@ function setup() {
 
 test('all pages, future games, and game assets require access; login dependencies are public', async () => {
   const {request, served} = setup();
-  for (const path of ['/', '/index.html', '/games/codenames/', '/games/codenames/boards.mjs', '/games/future/', '/catalog.mjs', '/shared/placeholder.mjs', '/access/../library.mjs']) {
+  for (const path of ['/', '/index.html', '/games/codenames/', '/games/codenames/boards.mjs', '/games/future/', '/catalog.mjs', '/shared/placeholder.mjs', '/shared/design.mjs', '/access/../library.mjs']) {
     const response = await request(path);
     assert.equal(response.status, 303, path);
     assert.match(response.headers.get('Location'), /^\/access\/\?next=/);
@@ -180,9 +180,10 @@ test('deployment routes every asset through the Worker and configures rate limit
   assert.equal(config.assets.binding, 'ASSETS');
   assert.equal(config.ratelimits[0].name, 'LOGIN_RATE_LIMITER');
   assert.deepEqual(config.ratelimits[0].simple, {limit: 5, period: 60});
-  assert.equal(config.previews.ratelimits[0].name, 'LOGIN_RATE_LIMITER');
-  assert.deepEqual(config.previews.ratelimits[0].simple, {limit: 5, period: 60});
-  assert.notEqual(config.previews.ratelimits[0].namespace_id, config.ratelimits[0].namespace_id);
+  const preview = config.previews.ratelimits.find(binding => binding.name === 'LOGIN_RATE_LIMITER');
+  assert.deepEqual(preview.simple, config.ratelimits[0].simple);
+  assert.ok(preview.namespace_id);
+  assert.notEqual(preview.namespace_id, config.ratelimits[0].namespace_id);
 });
 
 test('JSON login sets the cookie without fetching the protected destination', async () => {
@@ -236,6 +237,14 @@ test('spy links require login and only the host token can publish to its board',
   });
   assert.equal((await post(snapshot,secret,'https://other.example')).status,403);
   assert.equal((await post({...snapshot,revealed:[36]})).status,400);
+  const settings={seed:'game',size:6,count:4,target:7,difficulty:'normal'};
+  for(const invalid of [{edition:3},{edition:'2'},{edition:null},{seed:' game'},{seed:'game '}]){
+    assert.equal((await post({...snapshot,index:5,config:{...settings,...invalid}})).status,400);
+  }
+  for(const edition of [undefined,1,2]){
+    const other=crypto.randomUUID().replaceAll('-','').repeat(2);
+    assert.equal((await post({...snapshot,index:5,config:{...settings,edition}},other)).status,200);
+  }
   const {id}=await (await post(snapshot)).json();
   assert.match(id,/^[a-f0-9]{64}$/);
   assert.notEqual(id,secret);
@@ -251,5 +260,17 @@ test('spy links require login and only the host token can publish to its board',
   const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
   for(const scope of [config,config.previews]){
     assert.ok(scope.durable_objects.bindings.some(b=>b.name==='SPY_BOARDS' && b.class_name==='SpyBoard'));
+  }
+});
+
+test('expired spy boards reject even same-revision updates before alarm cleanup', async () => {
+  const {SpyBoard}=await import('../worker/spy.mjs');
+  const snapshot={index:0,rev:4,reset:0,revealed:[2]};
+  const room=new SpyBoard({storage:{get:async()=>({snapshot,expires:Date.now()-1})}});
+  const url='https://spy.internal/';
+  assert.equal((await room.fetch(new Request(url))).status,404);
+  for(const rev of [4,5]){
+    const request=new Request(url,{method:'POST',body:JSON.stringify({...snapshot,rev})});
+    assert.equal((await room.fetch(request)).status,410);
   }
 });

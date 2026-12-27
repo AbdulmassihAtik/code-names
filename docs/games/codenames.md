@@ -105,7 +105,8 @@ The host opens a player-display window at the game's URL with `?view=display`.
 The global routing contract preserves older root-level display links. In the
 same browser profile and origin, host and display synchronize through storage
 and BroadcastChannel; the display cannot perform host actions and hides the
-**All games** host link.
+**All games** host link. On both views, the header logo and name form one
+link back to the game library.
 
 ## Spy links
 
@@ -119,7 +120,7 @@ Tapping a tile toggles a private X saved in this browser for this link.
 Official reveals lock the tile with a faded X for all spies. Undo restores
 the previous private mark. Reset clears marks. Visible pages check every
 three seconds and retry connection failures. Each link lasts 12 hours and
-stays with its board. Replacing a generated board requires a new link.
+stays with its board. Reopening the key replaces an expired link or one whose reset revision is ahead of the restored game. Replacing a generated board requires a new link.
 
 The host saves a per-slot token under `asmaa.plus.codenames.spy.host.`
 and spies save marks under `asmaa.plus.codenames.spy.marks.` plus the read ID.
@@ -162,6 +163,17 @@ reset revision and revealed indices. Older updates cannot replace newer ones.
    positions, colors, private marks after reload, host reveal, undo, reset,
    and isolation from other boards and the projector.
 
+## Layout and controls
+
+Studio puts scores and round actions on the right on wide screens; Arcade puts
+those panels on the left. Index places scores above the board and round actions
+below. Narrow screens stack the panels and provide links between the board and
+round controls. Board tabs show dimensions, including the custom ★ tab. The setup button stays beside the tabs or stacks below them on phones. The round panel shows the current round and limit. Index divides its score row among the active teams. The board title sits at the left
+edge with an 8px inset and no size or round line above it. Changing language keeps the board,
+tabs and scores in the same order. Score and round heading icons stay on the
+right while the heading text follows the language. The player display follows the saved design
+without showing the host slider. Switching designs never changes match state.
+
 ## Planned behavior
 
 A friend can host an independent match using the Cloudflare URL while the owner's computer is off. Later, for shared rooms, a phone can host while a separate laptop spectates. Reloading either device restores the same room. Duplicate submissions have a single effect, spectators cannot reveal tiles, and spectator responses contain no unrevealed roles.
@@ -172,6 +184,24 @@ A friend can host an independent match using the Cloudflare URL while the owner'
   SPEC.md without changing gameplay. Added its code map and documented the
   existing save/display compatibility contracts. Earlier shared history
   remains in the global specification.
+- 2026-12-12T23:27:06Z - Documented host layouts, stable board controls and mobile round navigation.
+
 - 2026-12-25T17:00:11Z - Added seeded bilingual boards, adjustable team targets, association difficulty and custom-slot save compatibility.
+
 - 2026-12-25T17:52:05Z - Replaced the key list with a synced bilingual spy map and private X marks.
+
 - 2026-12-27T00:03:15Z - Curated a smaller single-word bank, varied clue subjects and preserved legacy games and spy links.
+
+- 2026-12-27T00:45:29Z - Fixed score and round heading icon placement across languages.
+
+- 2026-12-27T00:52:09Z - Removed the board subtitle and aligned both titles to the left.
+
+- 2026-12-27T00:53:41Z - Linked the header logo and name to the library.
+
+- 2026-12-27T02:50:13Z - Stabilized tablet navigation and separated the design slider from board tabs.
+
+- 2026-12-27T02:57:07Z - Integrated the three shared layouts with generated boards, variable team counts and the spy view.
+
+- 2026-12-27T03:06:28Z - Aligned the Arabic spy heading, adjusted small board heights on phones and added stale-link recovery.
+
+- 2026-12-27T03:11:52Z - Stack header controls through 1120px to leave space for the custom board tab.

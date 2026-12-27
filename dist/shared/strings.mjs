@@ -1,4 +1,8 @@
 export const labels = {
+  design: ['التصميم', 'Design'],
+  studio: ['استوديو', 'Studio'],
+  arcade: ['أركيد', 'Arcade'],
+  index: ['فهرس', 'Index'],
   libraryBrand: ["ليلة الألعاب","Spieleabend"],
   allGames: ["كل الألعاب","Alle Spiele"],
   appearance: ["المظهر","Darstellung"],

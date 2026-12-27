@@ -173,3 +173,32 @@ test('reject inactive trap teams, invalid indices and missing custom logs',()=>{
   }
   assert.equal(restore(JSON.stringify({...s,logs:fresh().logs})).active,0);
 });
+
+test('host replaces expired links and links from a later reset after save recovery',async t=>{
+  const {shareLink}=await import('../dist/games/codenames/share.mjs');
+  const storage=new Map();
+  const saved=new Map(['localStorage','location','fetch'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  t.after(()=>{
+    for(const [key,descriptor] of saved){
+      if(descriptor) Object.defineProperty(globalThis,key,descriptor);
+      else delete globalThis[key];
+    }
+  });
+  const mock=(name,value)=>Object.defineProperty(globalThis,name,{value,configurable:true});
+  mock('localStorage',{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)});
+  mock('location',{href:'https://example.test/games/codenames/'});
+  const requests=[];
+  mock('fetch',async (_,options)=>{
+    requests.push(options.headers['X-Spy-Host']);
+    return requests.length===2 ? new Response(null,{status:410}) : Response.json({id:String(requests.length)});
+  });
+  const game=fresh();
+  await shareLink(game);
+  assert.match(await shareLink(game),/#3$/);
+  assert.equal(requests[0],requests[1]);
+  assert.notEqual(requests[1],requests[2]);
+  const slot='asmaa.plus.codenames.spy.host.0';
+  storage.set(slot,JSON.stringify({...JSON.parse(storage.get(slot)),reset:10}));
+  await shareLink(game);
+  assert.notEqual(requests[2],requests[3]);
+});

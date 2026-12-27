@@ -144,6 +144,7 @@ for (const game of games) {
   assert.equal((await import(manifest)).default, game, `Catalog entry must be its folder's default manifest: ${game.id}`);
   localReference('./index.html', manifest);
   for (const field of ['name', 'category', 'description', 'playLabel']) bilingual(game[field], `${game.id}.${field}`);
+  if (game.preview !== undefined) bilingual(game.preview, `${game.id}.preview`);
   assert.ok(game.details === undefined || Array.isArray(game.details), `Invalid details for ${game.id}`);
   for (const detail of game.details ?? []) {
     bilingual(detail.label, `${game.id}.details`);

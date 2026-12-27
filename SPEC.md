@@ -38,7 +38,7 @@ dist/
   access/
     index.html, access.css, access.mjs, strings.mjs
   shared/
-    base.css, theme.js, i18n.mjs, strings.mjs, icons.mjs
+    base.css, theme.js, design.mjs, i18n.mjs, strings.mjs, icons.mjs
     placeholder.mjs, placeholder.css
     fonts, font license, site icon
   games/<id>/
@@ -51,7 +51,7 @@ scripts/
   source-tokens.mjs, check-site.test.mjs
   access.test.mjs
 worker/
-  index.mjs
+  index.mjs, spy.mjs
 ```
 
 - Each game owns its code, state, translations, styles, assets, and manifest.
@@ -105,7 +105,7 @@ Both auth endpoints require an exact same-origin Origin header and reject GET.
 
 The Worker also gates GET and POST at `/api/codenames/spy`. No access cookie
 returns 401 for this API. Publishing requires a same-origin request and a
-random host token. The read link carries only its digest. Snapshots expire
+random host token. The read link carries only its digest. Custom snapshots require a supported bank edition (or no edition for legacy games) and a trimmed seed. Snapshots expire
 after 12 hours and are removed by a Durable Object alarm. Static hosting
 cannot synchronize spy links.
 
@@ -155,6 +155,20 @@ shared labels. `initPage({labels, onLanguageChange})` handles the language
 button, cross-tab preference updates, and initial localization for simple pages.
 Games with additional language-change effects can use the lower-level helpers
 and handle their own rendering or dialog lifecycle.
+
+Layout direction and reading direction are separate. Navigation, catalog order,
+artwork and controls stay in place when switching languages. Text follows the
+language's direction, including inside direction-stable layout containers.
+
+Protected pages use `shared/design.mjs` with a localized three-stop range input.
+Studio (default) features playable games above previews, Arcade uses equal tiles,
+and Index uses compact rows. The design key `asmaa.plus.design` stores `studio`,
+`arcade` or `index` independently of appearance and game saves. Changes sync across
+tabs and still work in memory when storage is unavailable. Protected pages opt
+into pre-paint restoration with `data-design="studio"` on the root element.
+The browser theme color follows the selected header. A manifest's optional
+bilingual `preview` teaser marks an unplayable entry; library actions then say
+Preview instead of Play. Remove it when the game becomes playable.
 
 The language key remains `asmaa.plus.language`. Appearance remains
 `asmaa.appearance.v1`, with system, light, and dark options. Pages using
@@ -241,7 +255,7 @@ the available width on narrow phones.
 ## Validation at the current scale
 
 `node scripts/check-site.mjs` is a dependency-free structural check. It verifies
-unique game IDs and their registered default manifests, valid detail icons and
+unique game IDs, registered default manifests, bilingual preview teasers, valid detail icons and
 artwork files, every exported translation pair, literal `t('key')` calls and
 HTML translation references, exact local path casing, links/assets, HTML IDs
 and label references, literal module and asset dependencies, the documented
@@ -299,7 +313,7 @@ The manual acceptance checks are:
 | worker/index.mjs, wrangler.jsonc | Central access gate, signed sessions, rate-limit and asset bindings |
 | dist/access/ | Public bilingual PIN page and its interface assets |
 | scripts/access.test.mjs | Access-control and deployment configuration regression tests |
-| dist/shared/base.css, dist/shared/theme.js | Common styling, appearance controls, and preferences |
+| dist/shared/base.css, dist/shared/theme.js, dist/shared/design.mjs | Common styling, appearance and design controls, and preferences |
 | dist/shared/i18n.mjs, dist/shared/strings.mjs | Language helpers and shared interface text |
 | dist/shared/icons.mjs, shared fonts and icon | Reusable visual assets |
 | dist/shared/placeholder.mjs, dist/shared/placeholder.css | Reusable navigation-placeholder presentation |
@@ -336,6 +350,18 @@ The manual acceptance checks are:
   redirects, group IPv6 attempt budgets, tolerate issuing-clock skew, provide
   native form error pages, preserve return fragments, and isolate login imports.
 
+- 2026-12-12T23:27:06Z - Added three synchronized library designs, preview cards and stable bilingual navigation.
+
+- 2026-12-12T23:53:27Z - Configured and tested the separate preview login rate limiter.
+
 - 2026-12-25T17:27:44Z - Bound the preview login rate limiter and added preview-only configuration diagnostics.
 
 - 2026-12-25T17:51:58Z - Added authenticated Codenames spy snapshots and separate preview and production Durable Object bindings.
+
+- 2026-12-27T02:44:13Z - Validate optional bilingual preview teasers in the site checker.
+
+- 2026-12-27T02:50:13Z - Restore layouts before paint, retain all Arcade details and test slider synchronization.
+
+- 2026-12-27T02:57:07Z - Combined the shared redesign with preview diagnostics and the protected Codenames spy API.
+
+- 2026-12-27T03:06:28Z - Matched spy snapshot validation to the board generator and checked design module protection.

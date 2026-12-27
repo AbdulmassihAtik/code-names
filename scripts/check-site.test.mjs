@@ -55,6 +55,7 @@ test('structural checker accepts the site and rejects reported regressions', asy
       ['computed module import', append(memory, "const file='./manifest.mjs'; void import(file);"), /quoted literal dynamic import/],
       ['concatenated module import', append(memory, "void import('./manifest.mjs' + '?v=1');"), /single quoted literal dynamic import/],
       ['manifest imports board data', append(manifest, "import './boards.mjs';"), /metadata only/],
+      ['incomplete preview teaser', replace(manifest, 'export default {', 'export default { preview: ["Only one language"],'), /codenames\.preview/],
       ['library imports runtime data', append('dist/library.mjs', "import './games/codenames/boards.mjs';"), /Forbidden dependency/],
       ['catalog imports runtime data', append('dist/catalog.mjs', "import './games/codenames/boards.mjs';"), /Forbidden dependency/],
       ['missing JS translation', replace('dist/games/codenames/app.mjs', "t('popups')", "t('popupz')"), /popupz/],

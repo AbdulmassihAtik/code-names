@@ -246,7 +246,7 @@ the available width on narrow phones.
 ## Validation at the current scale
 
 `node scripts/check-site.mjs` is a dependency-free structural check. It verifies
-unique game IDs and their registered default manifests, valid detail icons and
+unique game IDs, registered default manifests, bilingual preview teasers, valid detail icons and
 artwork files, every exported translation pair, literal `t('key')` calls and
 HTML translation references, exact local path casing, links/assets, HTML IDs
 and label references, literal module and asset dependencies, the documented
@@ -343,3 +343,5 @@ The manual acceptance checks are:
 - 2026-12-12T23:27:06Z - Added three synchronized library designs, preview cards and stable bilingual navigation.
 
 - 2026-12-12T23:53:27Z - Configured and tested the separate preview login rate limiter.
+
+- 2026-12-27T02:44:13Z - Validate optional bilingual preview teasers in the site checker.

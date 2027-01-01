@@ -32,6 +32,7 @@ export const labels = {
   full: ["ملء الشاشة","Vollbild"],
   board: ["اللوحة {n}","Spielbrett {n}"],
   select: ["اختيار اللوحة","Spielbrett wählen"],
+  bilingual: ["اللغتان","Beide Sprachen"],
   words: ["لوحة الكلمات","Wortkarten"],
   controls: ['إدارة الجولة','Zur Runde'],
   backToBoard: ['العودة إلى اللوحة','Zum Spielbrett'],

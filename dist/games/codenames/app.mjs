@@ -11,6 +11,9 @@ const $=id=>document.getElementById(id);
 const design=initDesign();
 const viewer=new URL(location.href).searchParams.get('view')==='display';
 const storageKey='asmaa.plus.game.v2';
+const bilingualKey='asmaa.plus.codenames.bilingual';
+let bilingual=true;
+try{bilingual=localStorage.getItem(bilingualKey)!=='false';}catch{}
 const langKey=languageKey;
 let language=readLanguage();
 let t=translator(language);
@@ -20,11 +23,11 @@ function teamName(role){return state.teamNames?.[role] || t(role);}
 function names(list){return new Intl.ListFormat(language==='ar'?'ar':'de',{type:'conjunction'}).format(list.map(teamName));}
 // Mark natural breaks for long compounds on handheld boards.
 const germanBreaks = {
-  Durchmesser:'Durch&shy;messer', Gleichgewicht:'Gleich&shy;gewicht', Anlegestelle:'Anlege&shy;stelle',
-  Unterschrift:'Unter&shy;schrift', Waagschale:'Waag&shy;schale', Kurzbericht:'Kurz&shy;bericht',
-  Briefmarke:'Brief&shy;marke', Bienenstock:'Bienen&shy;stock', Leuchtturm:'Leucht&shy;turm',
-  Umlaufbahn:'Umlauf&shy;bahn', Reichweite:'Reich&shy;weite', Oberfläche:'Ober&shy;fläche',
-  Handschuh:'Hand&shy;schuh', Fahrkarte:'Fahr&shy;karte'
+  Durchmesser:'Durch\u00admesser', Gleichgewicht:'Gleich\u00adgewicht', Anlegestelle:'Anlege\u00adstelle',
+  Unterschrift:'Unter\u00adschrift', Waagschale:'Waag\u00adschale', Kurzbericht:'Kurz\u00adbericht',
+  Briefmarke:'Brief\u00admarke', Bienenstock:'Bienen\u00adstock', Leuchtturm:'Leucht\u00adturm',
+  Umlaufbahn:'Umlauf\u00adbahn', Reichweite:'Reich\u00adweite', Oberfläche:'Ober\u00adfläche',
+  Handschuh:'Hand\u00adschuh', Fahrkarte:'Fahr\u00adkarte'
 };
 const smallScreen=window.matchMedia('(max-width: 700px)');
 let compact=true;
@@ -46,9 +49,24 @@ function refresh(s){
   if(dialog.open && pending && (pending.rev!==s.rev || pending.index!==s.active)){dialog.close();message(t('stale'));}
   render();
 }
-window.addEventListener('storage',e=>{if(e.key===storageKey && e.newValue)refresh(restore(e.newValue)); if(e.key===langKey||e.key===null)setLanguage(e.newValue);});
+function setBilingual(value){
+  if(value===bilingual)return;
+  bilingual=value;
+  render();
+}
+$('bilingual').onchange=()=>{
+  setBilingual($('bilingual').checked);
+  try{localStorage.setItem(bilingualKey,String(bilingual));}catch{}
+  channel?.postMessage({bilingual});
+};
+window.addEventListener('storage',e=>{
+  if(e.key===storageKey && e.newValue)refresh(restore(e.newValue));
+  if(e.key===langKey||e.key===null)setLanguage(e.newValue);
+  if(e.key===bilingualKey||e.key===null)setBilingual(e.newValue!=='false');
+});
 if(channel)channel.onmessage=e=>{
-  if(e.data?.ask && !viewer){channel.postMessage({state});return;}
+  if(e.data?.ask && !viewer){channel.postMessage({state,bilingual});return;}
+  if(typeof e.data?.bilingual==='boolean')setBilingual(e.data.bilingual);
   if(e.data?.state)refresh(restore(JSON.stringify(e.data.state)));
 };
 if(viewer)channel?.postMessage({ask:true});
@@ -145,6 +163,9 @@ function localize(){
   document.title=t('pageTitle');document.querySelector('meta[name="description"]').content=t('description');
 }
 function render(){
+  $('bilingual').checked=bilingual;
+  document.body.classList.toggle('bilingual',bilingual);
+  const languages=bilingual?['ar','de']:[language];
   currentBoard=boardAt(state);
   const index=state.active,b=currentBoard,events=state.logs[index],v=view(b,events);
   document.body.classList.toggle('generated',!!b.custom);
@@ -173,8 +194,16 @@ function render(){
     const role=entry.role,shown=v.cards.has(id),card=document.createElement('button');
     card.type='button';card.className='card '+(shown?'shown '+role:'open');card.disabled=viewer||shown||v.done;
     card.dir=document.documentElement.dir;
-    card.dataset.card=id;card.setAttribute('aria-label',t('word',{n:id+1})+' · '+entry[language]+(shown?' · '+teamName(role):''));
-    card.innerHTML='<span class="card-num">'+(id+1)+'</span><span class="card-word">'+(language==='de'?(germanBreaks[entry.de]??entry.de):entry.ar)+'</span>';
+    card.dataset.card=id;card.setAttribute('aria-label',t('word',{n:id+1})+' · '+languages.map(lang=>entry[lang]).join(' · ')+(shown?' · '+teamName(role):''));
+    card.innerHTML='<span class="card-num">'+(id+1)+'</span>';
+    for(const lang of languages){
+      const label=document.createElement('span');
+      label.className='card-word';
+      label.lang=lang;
+      label.dir=lang==='ar'?'rtl':'ltr';
+      label.textContent=lang==='de'?(germanBreaks[entry.de]??entry.de):entry.ar;
+      card.append(label);
+    }
     if(shown){
       const label=document.createElement('bdi');
       label.className='card-role';

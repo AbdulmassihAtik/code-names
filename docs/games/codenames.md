@@ -100,7 +100,11 @@ those names. The projector and spy map cannot edit them.
 ## Language, saved progress, and compatibility
 
 The game supports Arabic and German using its own labels plus shared language
-helpers. A language change updates board text and direction and closes stale
+helpers. All original and generated boards show Arabic above German by default.
+The host's “اللغتان” / “Beide Sprachen” switch beside the board heading
+can limit cards to the selected site language. The projector follows this
+preference, stored separately as `asmaa.plus.codenames.bilingual`. The spy
+key always shows both languages. A language change updates the UI and closes stale
 dialogs. Card coordinates stay fixed between languages. The shared appearance
 preference applies to the host and player-display pages.
 
@@ -158,7 +162,7 @@ reset revision, optional team names and revealed indices. Older updates cannot r
 
 1. Load boards 1–5. Verify the table counts and match the board numbers and colors against the game-night answer key.
 2. Cancel a reveal, confirm it, undo it, then refresh. Check the tile and score after each step.
-3. Switch languages mid-game. Check interface direction, tile positions, scores, and Western digits (0–9). Inspect long German words on the 8×8 board on a phone and a widescreen display in both themes.
+3. Toggle bilingual cards on the host and verify the projector follows, the spy key stays bilingual and the setting survives reload. Switch languages mid-game. Check interface direction, tile positions, scores, and Western digits (0–9). Inspect long German words on the 8×8 board on a phone and a widescreen display in both themes.
 4. Open the display in the same browser profile. Confirm a reveal in the host tab. Check that the display updates and has no host controls.
 5. Exercise a trap with multiple affected teams, a tied finish, board switching, and a single-board reset.
 
@@ -218,3 +222,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2026-12-27T03:11:52Z - Stack header controls through 1120px to leave space for the custom board tab.
 
 - 2027-01-01T15:38:07Z - Added editable names to the host score panel and synchronized labels to the display and spy map.
+
+- 2027-01-01T15:51:43Z - Show bilingual cards by default and sync the host language mode to the projector.

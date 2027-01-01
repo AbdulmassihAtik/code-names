@@ -13,6 +13,12 @@
 .board-shell{border:1px solid #d3d0e2;padding:12px 14px 8px;border-radius:16px;background:#eae8f3}
 .board-head{justify-content:space-between;gap:6px;margin:0 2px 10px;min-height:30px}
 .board-head>div{gap:7px}
+.language-mode{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.88rem;font-weight:650;min-height:32px}
+.language-mode input{margin:0;width:18px;height:18px;accent-color:var(--purple);cursor:pointer}
+@media(max-width:520px){
+.board-shell .board-head{flex-wrap:wrap}
+.language-mode{order:1;width:100%;justify-content:center}
+}
 .board-icon{color:#6c5b9c}
 .board-count{font-size:.9rem;color:#625e76}
 .board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,.65vw,11px)}
@@ -207,6 +213,10 @@ aside{grid-template-columns:minmax(0,1fr);}
 .generated .board .card{min-height:min-content;padding-block:17px;line-height:1.15}
 .generated .board .card-word{line-height:1.15;min-width:0}
 .generated .board .card-num{line-height:1.1}
+body.bilingual .board .card{container-type:inline-size;flex-direction:column;min-height:min-content;padding-block:16px;gap:2px}
+.bilingual .board .card-num,.bilingual .board .card-role{line-height:1.1}
+.bilingual .board .card .card-word{max-width:100%;flex:none;line-height:1.15;font-size:clamp(1rem,16cqi,1.42rem)}
+.bilingual .board .card .card-word[lang=de]{font-size:clamp(.84rem,13cqi,1.2rem);font-weight:650}
 .generated .board .card-role{line-height:1.1}
 .generated .meter{gap:1px}
 
@@ -324,3 +334,15 @@ aside{grid-template-columns:minmax(0,1fr);}
 .name-fields input:focus{outline:2px solid var(--purple)}
 .card-role{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:3px}
 #round-note,#penalty,.checks label{overflow-wrap:anywhere}
+
+@media(min-width:701px) and (max-height:900px) and (orientation:landscape){
+  .viewer.bilingual main{padding-block:4px}
+  .viewer.bilingual .intro{margin-bottom:4px}
+  .viewer.bilingual .intro h1{font-size:1.55rem}
+  .viewer.bilingual .top-inner{min-height:44px}
+  .viewer.bilingual .board-head{margin-bottom:2px}
+  .viewer.bilingual .board .card{padding-block:15px;gap:0}
+  .viewer.bilingual[data-size="8"] .board{gap:4px}
+  .viewer.bilingual[data-size="8"] .card-word[lang=ar]{font-size:1rem}
+  .viewer.bilingual[data-size="8"] .card-word[lang=de]{font-size:.875rem}
+}

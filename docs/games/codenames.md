@@ -141,6 +141,8 @@ are discarded on sync. Authentication failures prompt sign-in in another tab.
 Replacing a generated board requires a new link. Resubmitting unchanged
 settings on an unplayed current-edition board preserves its link.
 
+The host saves a new token only after successful publication for the current
+game. Superseded updates stop retrying and suppress stale errors.
 The host saves a per-slot token under `asmaa.plus.codenames.spy.host.`
 and spies save marks under `asmaa.plus.codenames.spy.marks.` plus the read ID.
 Snapshots contain the board index, optional generation settings, revision,
@@ -231,3 +233,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2027-01-01T15:51:43Z - Show bilingual cards by default and sync the host language mode to the projector.
 
 - 2027-01-01T16:06:07Z - Preserve unplayed links, recover stale spy sessions and align bilingual cards and confirmations.
+
+- 2027-01-01T16:13:30Z - Discard failed initial shares and stop superseded spy retries.

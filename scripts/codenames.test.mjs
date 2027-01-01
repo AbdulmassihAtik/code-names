@@ -227,6 +227,27 @@ test('host recovers spy links after expiry, save rollback and authentication fai
   assert.equal(storage.has(slot),false);
   await syncSpies({...game,rev:3},'switch',assert.fail);
   assert.equal(calls,2);
+
+  status=401;
+  await assert.rejects(shareLink(game),{status:401});
+  assert.equal(storage.has(slot),false);
+  await syncSpies({...game,rev:1},'reveal',assert.fail);
+  assert.equal(calls,3);
+  storage.set(slot,JSON.stringify({token:'expired',until:1}));
+  await syncSpies(game,'switch',assert.fail);
+  assert.equal(storage.has(slot),false);
+
+  mock('fetch',async()=>Response.json({id:'new'}));
+  await assert.rejects(shareLink(game,()=>false),/superseded/);
+  assert.equal(storage.has(slot),false);
+  await shareLink(game);
+  let finish;
+  mock('fetch',()=>new Promise(resolve=>{finish=resolve;}));
+  const pending=syncSpies({...game,rev:1},'reveal',assert.fail);
+  await syncSpies({...game,rev:2},'generate',assert.fail);
+  finish(new Response(null,{status:401}));
+  await pending;
+  assert.equal(storage.has(slot),false);
 });
 
 test('team names persist across boards without affecting scores or undo history',()=>{

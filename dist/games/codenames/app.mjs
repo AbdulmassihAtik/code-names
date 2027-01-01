@@ -249,7 +249,8 @@ $('key').onclick=async()=>{
   }
   box.textContent=t('spyLoading');
   try{
-    const url=await shareLink(state);
+    const requested=state;
+    const url=await shareLink(requested,()=>loadCurrent().rev===requested.rev);
     const input=document.createElement('input');
     input.readOnly=true;input.dir='ltr';input.value=url;input.setAttribute('aria-label',t('key'));
     input.onclick=()=>input.select();

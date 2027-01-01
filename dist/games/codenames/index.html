@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-design="studio">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#19192c"><meta name="description" content="لعبة الأسماء الحركية للفرق الأربعة. خمس لوحات بالعربية والألمانية.">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#19192c"><meta name="description" content="لوحات مخصصة بالعربية والألمانية">
 <title>الأسماء الحركية | لوحة اللعب</title>
 <script src="../../shared/theme.js"></script>
 <link rel="icon" href="../../shared/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="../../shared/base.css"><link rel="stylesheet" href="./style.css">
@@ -18,11 +18,11 @@
 <main>
 <div class="intro"><h1 id="title">اللوحة الأولى</h1>
 <label id="design" class="admin"></label>
-<nav class="switcher admin" data-label="select" aria-label="اختيار اللوحة"><span class="switch-label" data-t="select">اختيار اللوحة</span><div id="tabs"></div></nav>
+<nav class="switcher admin" data-label="select" aria-label="اختيار اللوحة"><span class="switch-label" data-t="select">اختيار اللوحة</span><div id="tabs"></div><button id="generate" class="primary" data-t="create"></button></nav>
 </div>
 <div class="workspace">
 <section class="board-shell" aria-labelledby="title">
-<div class="board-head"><div><span class="board-icon" data-i="grid"></span><b data-t="words">لوحة الكلمات</b></div><span class="board-count" id="total"></span></div>
+<div class="board-head"><div><span class="board-icon" data-i="grid"></span><b data-t="words">لوحة الكلمات</b></div><label class="admin language-mode"><input type="checkbox" role="switch" id="bilingual" checked><span data-t="bilingual">اللغتان</span></label><span class="board-count" id="total"></span></div>
 <div class="mobile-layout" hidden id="layout-controls"><a class="jump" href="#round-controls" data-t="controls">إدارة الجولة</a><button id="layout-toggle" class="subtle"></button></div>
 <div class="board-scroll" dir="rtl"><div class="board" id="board" tabindex="-1" data-label="words" aria-label="لوحة الكلمات"></div></div>
 <div class="board-foot"><span class="hint"><span data-i="pointer"></span><span id="hint">اختر كلمة ثم أكّد كشفها.</span></span><button id="undo" class="subtle admin"><span data-i="undo"></span><span data-t="undo">تراجع</span></button></div>
@@ -35,5 +35,5 @@
 <dialog id="dialog"><div class="modal-head"><span id="modal-icon" class="modal-icon"></span><button class="close" id="close" data-label="close" aria-label="إغلاق"><span data-i="close"></span></button></div><h2 id="modal-title"></h2><div id="modal-content"></div><div class="modal-actions" id="actions"></div></dialog>
 <div role="status" aria-live="polite" class="toast" id="toast" hidden></div>
 <noscript>يتطلّب تشغيل اللوحة تفعيل جافاسكربت. · Bitte JavaScript aktivieren.</noscript>
-<script type="module" src="./app.mjs"></script>
+<script type="module" src="./entry.mjs"></script>
 </body></html>

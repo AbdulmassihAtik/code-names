@@ -23,9 +23,10 @@ checks, and change history.
 step or automatic directory scanning. `worker/index.mjs` is the Cloudflare
 backend that checks access before serving assets through its `ASSETS` binding.
 Wrangler is required for full local runtime testing and deployment; the existing
-`previews` block declares its own login rate limiter with the same policy but a
-separate namespace. Previews also require both runtime secrets (`SITE_PIN` and
-`SESSION_SECRET`). Direct static hosting bypasses access control and is
+`previews` block binds LOGIN_RATE_LIMITER with the same policy in a separate
+namespace. Each preview also needs valid SITE_PIN and SESSION_SECRET runtime
+secrets. Only previews enable ACCESS_DIAGNOSTICS to name missing or invalid
+settings on 503 responses without disclosing secret values. Direct static hosting bypasses access control and is
 only suitable for local game/visual development.
 
 The boundaries support independent work on different games:
@@ -50,7 +51,7 @@ scripts/
   source-tokens.mjs, check-site.test.mjs
   access.test.mjs
 worker/
-  index.mjs
+  index.mjs, spy.mjs
 ```
 
 - Each game owns its code, state, translations, styles, assets, and manifest.
@@ -101,6 +102,12 @@ limits return 429 with Retry-After, and unavailable configuration returns 503.
 PINs are never sent in URLs or included in frontend code. POST `/auth/logout`
 clears the cookie and redirects to login; the library header supplies the action.
 Both auth endpoints require an exact same-origin Origin header and reject GET.
+
+The Worker also gates GET and POST at `/api/codenames/spy`. No access cookie
+returns 401 for this API. Publishing requires a same-origin request and a
+random host token. The read link carries only its digest. Custom snapshots require a supported bank edition (or no edition for legacy games) and a trimmed seed. Optional team names are limited to active colors and 20 UTF-16 units per name. Snapshots expire
+after 12 hours and are removed by a Durable Object alarm. Static hosting
+cannot synchronize spy links.
 
 Cookies use Web Crypto HMAC-SHA-256 and server-checked expiry. The issuing-clock
 upper bound allows 60 seconds of skew without extending the signed expiry.
@@ -302,6 +309,7 @@ The manual acceptance checks are:
 |---|---|
 | dist/index.html, dist/library.css, dist/library.mjs, dist/library-strings.mjs | Library presentation, reusable card template, metadata rendering, and library text |
 | dist/catalog.mjs | Manifest registration and display order |
+| worker/spy.mjs | Authenticated Codenames spy snapshots via the SPY_BOARDS SQLite Durable Object binding in production and previews |
 | worker/index.mjs, wrangler.jsonc | Central access gate, signed sessions, rate-limit and asset bindings |
 | dist/access/ | Public bilingual PIN page and its interface assets |
 | scripts/access.test.mjs | Access-control and deployment configuration regression tests |
@@ -346,6 +354,16 @@ The manual acceptance checks are:
 
 - 2026-12-12T23:53:27Z - Configured and tested the separate preview login rate limiter.
 
+- 2026-12-25T17:27:44Z - Bound the preview login rate limiter and added preview-only configuration diagnostics.
+
+- 2026-12-25T17:51:58Z - Added authenticated Codenames spy snapshots and separate preview and production Durable Object bindings.
+
 - 2026-12-27T02:44:13Z - Validate optional bilingual preview teasers in the site checker.
 
 - 2026-12-27T02:50:13Z - Restore layouts before paint, retain all Arcade details and test slider synchronization.
+
+- 2026-12-27T02:57:07Z - Combined the shared redesign with preview diagnostics and the protected Codenames spy API.
+
+- 2026-12-27T03:06:28Z - Matched spy snapshot validation to the board generator and checked design module protection.
+
+- 2027-01-01T15:38:07Z - Validated optional active team names in protected Codenames spy snapshots.

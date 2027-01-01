@@ -103,11 +103,17 @@ PINs are never sent in URLs or included in frontend code. POST `/auth/logout`
 clears the cookie and redirects to login; the library header supplies the action.
 Both auth endpoints require an exact same-origin Origin header and reject GET.
 
-The Worker also gates GET and POST at `/api/codenames/spy`. No access cookie
-returns 401 for this API. Publishing requires a same-origin request and a
-random host token. The read link carries only its digest. Custom snapshots require a supported bank edition (or no edition for legacy games) and a trimmed seed. Optional team names are limited to active colors and 20 UTF-16 units per name. Snapshots expire
-after 12 hours and are removed by a Durable Object alarm. Static hosting
-cannot synchronize spy links.
+The Worker gates GET and POST at `/api/codenames/spy` and GET at
+`/api/codenames/player`. Both require a valid access cookie or return 401.
+Publishing requires a same-origin request and a random host token. The
+Worker derives separate spy and player IDs from the token. It stores a
+second snapshot under a player-specific Durable Object name with bilingual
+words, revealed roles only, team names, size and revision. It omits the
+board index, seed and configuration. Custom snapshots require a supported bank edition (or no edition for legacy games) and a trimmed seed. Optional team names are limited to active colors and 20 UTF-16 units per name. Snapshots expire
+at the same deadline, 12 hours after the first spy publication. The player
+snapshot uses the revision accepted by the spy object, including on stale
+retries. Durable Object alarms remove expired snapshots. Static hosting
+cannot synchronize either link.
 
 Cookies use Web Crypto HMAC-SHA-256 and server-checked expiry. The issuing-clock
 upper bound allows 60 seconds of skew without extending the signed expiry.
@@ -309,7 +315,7 @@ The manual acceptance checks are:
 |---|---|
 | dist/index.html, dist/library.css, dist/library.mjs, dist/library-strings.mjs | Library presentation, reusable card template, metadata rendering, and library text |
 | dist/catalog.mjs | Manifest registration and display order |
-| worker/spy.mjs | Authenticated Codenames spy snapshots via the SPY_BOARDS SQLite Durable Object binding in production and previews |
+| worker/spy.mjs | Authenticated Codenames spy and player snapshots via the SPY_BOARDS SQLite Durable Object binding in production and previews |
 | worker/index.mjs, wrangler.jsonc | Central access gate, signed sessions, rate-limit and asset bindings |
 | dist/access/ | Public bilingual PIN page and its interface assets |
 | scripts/access.test.mjs | Access-control and deployment configuration regression tests |
@@ -367,3 +373,7 @@ The manual acceptance checks are:
 - 2026-12-27T03:06:28Z - Matched spy snapshot validation to the board generator and checked design module protection.
 
 - 2027-01-01T15:38:07Z - Validated optional active team names in protected Codenames spy snapshots.
+
+- 2027-01-01T22:39:57Z - Added authenticated, read-only Codenames player snapshots with separate IDs and storage.
+
+- 2027-01-01T22:54:40Z - Keep player snapshots on the accepted spy revision and original expiry during retries.

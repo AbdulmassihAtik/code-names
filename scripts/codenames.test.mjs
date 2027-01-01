@@ -186,7 +186,7 @@ test('unchanged setup keeps an unplayed custom board and switches back without r
 });
 
 test('host recovers spy links after expiry, save rollback and authentication failure',async t=>{
-  const {shareLink,syncSpies}=await import('../dist/games/codenames/share.mjs');
+  const {shareLinks,syncSpies}=await import('../dist/games/codenames/share.mjs');
   const storage=new Map();
   const saved=new Map(['localStorage','location','fetch'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
   t.after(()=>{
@@ -201,19 +201,21 @@ test('host recovers spy links after expiry, save rollback and authentication fai
   const requests=[];
   mock('fetch',async (_,options)=>{
     requests.push(options.headers['X-Spy-Host']);
-    return requests.length===2 ? new Response(null,{status:410}) : Response.json({id:String(requests.length)});
+    return requests.length===2 ? new Response(null,{status:410}) : Response.json({id:String(requests.length).padStart(64,'a'),playerId:'b'.repeat(64)});
   });
   const game=fresh();
-  await shareLink(game);
-  assert.match(await shareLink(game),/#3$/);
+  await shareLinks(game);
+  const links=await shareLinks(game);
+  assert.match(links.spy,/view=spy#a{63}3$/);
+  assert.match(links.player,/view=player#b{64}$/);
   assert.equal(requests[0],requests[1]);
   assert.notEqual(requests[1],requests[2]);
   const slot='asmaa.plus.codenames.spy.host.0';
   storage.set(slot,JSON.stringify({...JSON.parse(storage.get(slot)),reset:10}));
-  await shareLink(game);
+  await shareLinks(game);
   assert.notEqual(requests[2],requests[3]);
   await syncSpies({...game,rev:12},'reveal',assert.fail);
-  await shareLink(game);
+  await shareLinks(game);
   assert.notEqual(requests[4],requests[5]);
   let status=401, calls=0;
   mock('fetch',async()=>{calls++;return new Response(null,{status});});
@@ -229,7 +231,7 @@ test('host recovers spy links after expiry, save rollback and authentication fai
   assert.equal(calls,2);
 
   status=401;
-  await assert.rejects(shareLink(game),{status:401});
+  await assert.rejects(shareLinks(game),{status:401});
   assert.equal(storage.has(slot),false);
   await syncSpies({...game,rev:1},'reveal',assert.fail);
   assert.equal(calls,3);
@@ -237,10 +239,16 @@ test('host recovers spy links after expiry, save rollback and authentication fai
   await syncSpies(game,'switch',assert.fail);
   assert.equal(storage.has(slot),false);
 
-  mock('fetch',async()=>Response.json({id:'new'}));
-  await assert.rejects(shareLink(game,()=>false),/superseded/);
+  const id='a'.repeat(64);
+  for(const playerId of [undefined,42,'bad',id]){
+    mock('fetch',async()=>Response.json({id,playerId}));
+    await assert.rejects(shareLinks(game),/Invalid board links/);
+    assert.equal(storage.has(slot),false);
+  }
+  mock('fetch',async()=>Response.json({id,playerId:'b'.repeat(64)}));
+  await assert.rejects(shareLinks(game,()=>false),/superseded/);
   assert.equal(storage.has(slot),false);
-  await shareLink(game);
+  await shareLinks(game);
   let finish;
   mock('fetch',()=>new Promise(resolve=>{finish=resolve;}));
   const pending=syncSpies({...game,rev:1},'reveal',assert.fail);

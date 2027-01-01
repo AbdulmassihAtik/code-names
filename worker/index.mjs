@@ -146,7 +146,7 @@ async function route(request, env) {
     if (request.headers.get('Accept') === 'application/json') return Response.json({next}, {headers: {'Set-Cookie': cookie}});
     return redirect(next, cookie);
   }
-  if (url.pathname === '/api/codenames/spy') {
+  if (url.pathname === '/api/codenames/spy' || url.pathname === '/api/codenames/player') {
     if (!await authenticated(request, env)) return new Response(null, {status:401});
     return spyRequest(request, env, boundedBody);
   }

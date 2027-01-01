@@ -1,4 +1,4 @@
-if (new URL(location.href).searchParams.get('view')==='spy') {
+if (['spy','player'].includes(new URL(location.href).searchParams.get('view'))) {
   await import('./spy.mjs');
 } else {
   await import('./app.mjs');

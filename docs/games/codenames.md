@@ -84,9 +84,9 @@ teams. A name is plain text up to 20 UTF-16 units. Clearing it restores the
 localized animal name. Names follow team colors across boards, languages,
 reloads and resets. Renaming never changes scoring, turns or undo history.
 The optional `teamNames` map is stored with the host's version-2 save.
-The projector follows the host, and the active board's spy link receives
+The projector follows the host, and both links for the active board receive
 only its active teams' names. Switching back to a shared board refreshes
-those names. The projector and spy map cannot edit them.
+those names. Only the host can edit them.
 
 ## Rules and state
 
@@ -95,7 +95,7 @@ those names. The projector and spy map cannot edit them.
 - At turn end, finish if a team reached the target or the turn limit was reached. Highest score wins and equal highest scores share the win.
 - Each board has its own action history. Undo removes the latest action on the active board. Reset clears that board. Switching boards preserves the others.
 - The browser stores game progress locally and synchronizes the admin and display tabs in the same browser profile and origin. Another device or hostname has independent progress.
-- The frontend delivers role data to the browser. Display mode is for projection in a trusted game. Only the spy page follows host reveals across devices. Server-enforced secrecy for players belongs to the shared-room milestone.
+- Display mode is for projection in a trusted game. Spy and player pages follow host reveals across devices. The player API omits hidden roles, but signed-in users can still look up the five fixed boards in the game assets or reproduce a generated board if they know its settings and seed.
 
 ## Language, saved progress, and compatibility
 
@@ -124,10 +124,16 @@ and BroadcastChannel; the display cannot perform host actions and hides the
 **All games** host link. On both views, the header logo and name form one
 link back to the game library.
 
-## Spy links
+## Spy and player links
 
-The host can copy or open a link to the current board from the leader key.
-Only share it with leaders. The link opens `?view=spy` with a read ID in
+Opening the leader key creates two links for the current board, each with
+its own copy and open controls. Both require site login. The player link
+opens `?view=player` with a separate read ID in the fragment. It shows
+numbered bilingual words and a reveal count. Colors and labels appear
+only on revealed cards and disappear on undo or reset. Players cannot
+mark cards or control the game.
+
+Share the leader link only with leaders. It opens `?view=spy` with a read ID in
 the fragment after the normal site login. The bilingual map keeps numbered
 positions, role colors and labels, with horizontal scrolling on small screens.
 There are no game controls.
@@ -135,8 +141,9 @@ There are no game controls.
 Tapping a tile toggles a private X saved in this browser for this link.
 Official reveals lock the tile with a faded X for all spies. Undo restores
 the previous private mark. Reset clears marks. Visible pages check every
-three seconds and retry connection failures. Each link lasts 12 hours and
-stays with its board. Reopening the key replaces an expired link or one whose last attempted revision is ahead of the restored game. Expired tokens
+three seconds and retry connection failures. Both links expire together
+12 hours after the board was first shared, even if the player link was added later.
+The host checks both IDs before offering links. Reopening the key replaces an expired link or one whose last attempted revision is ahead of the restored game. Expired tokens
 are discarded on sync. Authentication failures prompt sign-in in another tab.
 Replacing a generated board requires a new link. Resubmitting unchanged
 settings on an unplayed current-edition board preserves its link.
@@ -153,7 +160,7 @@ reset revision, optional team names and revealed indices. Older updates cannot r
 | File in dist/games/codenames | Responsibility |
 |---|---|
 | index.html | Board, host controls, scores, dialogs, display controls, and return link |
-| entry.mjs, share.mjs, spy.mjs | Choose host/display or spy mode, publish snapshots and render private marks |
+| entry.mjs, share.mjs, spy.mjs | Choose host, display, spy or player mode, publish snapshots and render private spy marks |
 | card-text.mjs | German word breaks shared by cards and spy maps |
 | app.mjs | Input handling, rendering, confirmation dialogs, language updates, local persistence, and display synchronization |
 | game.mjs | Action validation, scoring, turns, undo, reset, and save restoration |
@@ -181,9 +188,10 @@ reset revision, optional team names and revealed indices. Older updates cannot r
    state checks. Create a custom board, check the key and projector, reload,
    cancel replacement, then replace it and check original progress.
 
-8. With Wrangler, sign in from a second browser using the spy link. Check
-   positions, colors, private marks after reload, host reveal, undo, reset,
-   and isolation from other boards and the projector.
+8. With Wrangler, sign in from separate browsers using the spy and player
+   links. Check positions, spy colors, private marks after reload, host reveal,
+   undo, reset, and isolation from other boards and the projector. Confirm
+   players see only revealed colors and cannot mark or reveal cards.
 
 ## Layout and controls
 
@@ -235,3 +243,7 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2027-01-01T16:06:07Z - Preserve unplayed links, recover stale spy sessions and align bilingual cards and confirmations.
 
 - 2027-01-01T16:13:30Z - Discard failed initial shares and stop superseded spy retries.
+
+- 2027-01-01T22:39:57Z - Added a bilingual player link alongside the leader key that follows host reveals, undo and reset.
+
+- 2027-01-01T22:54:40Z - Document paired link validation, shared expiry and player acceptance checks.

@@ -225,7 +225,7 @@ test('spy links require login and only the host token can publish to its board',
           get:key=>records.get(key),put:(key,value)=>records.set(key,value),
           setAlarm:()=>{},deleteAll:()=>records.clear()
         }});
-        rooms.set(id,{fetch:(url,init)=>room.fetch(new Request(url,init))});
+        rooms.set(id,{records,fetch:(url,init)=>room.fetch(new Request(url,init))});
       }
       return rooms.get(id);
     }
@@ -246,19 +246,51 @@ test('spy links require login and only the host token can publish to its board',
   }
   for(const edition of [undefined,1,2]){
     const other=crypto.randomUUID().replaceAll('-','').repeat(2);
-    assert.equal((await post({...snapshot,index:5,config:{...settings,edition}},other)).status,200);
+    const {playerId}=await (await post({...snapshot,index:5,config:{...settings,edition}},other)).json();
+    const player=await readPlayer(playerId);
+    assert.deepEqual(Object.keys(player).sort(),['cards','rev','size','teamNames']);
+    assert.equal(player.cards.length,36);
+    player.cards.forEach((card,i)=>assert.deepEqual(Object.keys(card).sort(),i===2?['ar','de','role']:['ar','de']));
   }
-  const {id}=await (await post(snapshot)).json();
+  async function readPlayer(id){
+    return (await request('/api/codenames/player?id='+id,{headers:{Cookie:cookie}})).json();
+  }
+  const {id,playerId}=await (await post(snapshot)).json();
+  const playerPath='/api/codenames/player?id='+playerId;
+  assert.match(playerId,/^[a-f0-9]{64}$/);
+  assert.notEqual(playerId,id);
+  assert.equal((await request(playerPath)).status,401);
+  const denied=await request(playerPath,{method:'POST',headers:{Cookie:cookie}});
+  assert.equal(denied.status,405);
+  assert.equal(denied.headers.get('Allow'),'GET');
+  for(const suffix of ['','?id=bad','?id='+id]){
+    assert.equal((await request('/api/codenames/player'+suffix,{headers:{Cookie:cookie}})).status,suffix.endsWith(id)?404:400);
+  }
+  assert.equal((await request(path+'?id='+playerId,{headers:{Cookie:cookie}})).status,404);
+  const player=await readPlayer(playerId);
+  assert.deepEqual(player.cards[0],{ar:'ريشة',de:'Feder'});
+  assert.equal(player.cards[2].role,'G');
   assert.match(id,/^[a-f0-9]{64}$/);
   assert.notEqual(id,secret);
   const read=()=>request(path+'?id='+id,{headers:{Cookie:cookie}});
   assert.equal((await request(path+'?id='+id)).status,401);
   assert.deepEqual(await (await read()).json(),snapshot);
+  // Simulate an existing spy room getting its first player link on a stale retry.
+  const expires=Date.now()+60000;
+  rooms.get(id).records.get('board').expires=expires;
+  rooms.delete('player:'+playerId);
   await post({...snapshot,rev:3,revealed:[]});
+  assert.equal(rooms.get('player:'+playerId).records.get('board').expires,expires);
+  assert.deepEqual(await readPlayer(playerId),player);
   await post({...snapshot,rev:5,revealed:[]},id);
+  assert.deepEqual(await readPlayer(playerId),player);
   assert.deepEqual(await (await read()).json(),snapshot);
-  const reset={...snapshot,rev:6,reset:6,revealed:[]};
-  await post(reset);
+  await post({...snapshot,rev:5,teamNames:{G:'Green'}});
+  assert.deepEqual((await readPlayer(playerId)).teamNames,{G:'Green'});
+  const reset={index:0,rev:6,reset:6,revealed:[]};
+  assert.equal((await (await post(reset)).json()).playerId,playerId);
+  assert.ok(!('teamNames' in await readPlayer(playerId)));
+  assert.ok((await readPlayer(playerId)).cards.every(card=>!('role' in card)));
   assert.deepEqual(await (await read()).json(),reset);
   const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
   for(const scope of [config,config.previews]){

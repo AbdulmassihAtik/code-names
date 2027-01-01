@@ -35,7 +35,10 @@ async function publish(s,share) {
   });
   if(response.status===410) return null;
   if(!response.ok) throw Object.assign(new Error('Spy update failed'),{status:response.status});
-  return (await response.json()).id;
+  const ids=await response.json();
+  const validId=value=>typeof value==='string' && /^[a-f0-9]{64}$/.test(value);
+  if(!validId(ids?.id) || !validId(ids.playerId) || ids.id===ids.playerId)throw new Error('Invalid board links');
+  return ids;
 }
 
 export async function syncSpies(s,action,onFailure) {
@@ -68,27 +71,30 @@ export async function syncSpies(s,action,onFailure) {
   onFailure();
 }
 
-export async function shareLink(s,isCurrent=()=>true) {
+export async function shareLinks(s,isCurrent=()=>true) {
   const cached=read(s.active);
-  let id;
+  let ids;
   if(cached && cached.until>Date.now() && !ahead(cached,s)){
     cached.rev=s.rev;
     save(s.active,cached);
-    id=await publish(s,cached);
+    ids=await publish(s,cached);
   }
-  if(!id){
+  if(!ids){
     if(cached){
       if(!current(s.active,cached))throw new Error('Spy link changed');
       save(s.active,null);
     }
     const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
     const share={token,rev:s.rev,reset:0,until:Date.now()+12*60*60*1000};
-    id=await publish(s,share);
-    if(!id || !isCurrent() || read(s.active))throw new Error('Spy link expired or superseded');
+    ids=await publish(s,share);
+    if(!ids || !isCurrent() || read(s.active))throw new Error('Spy link expired or superseded');
     save(s.active,share);
   }
-  const url=new URL('./',location.href);
-  url.searchParams.set('view','spy');
-  url.hash=id;
-  return url.href;
+  function link(view,id){
+    const url=new URL('./',location.href);
+    url.searchParams.set('view',view);
+    url.hash=id;
+    return url.href;
+  }
+  return {spy:link('spy',ids.id),player:link('player',ids.playerId)};
 }

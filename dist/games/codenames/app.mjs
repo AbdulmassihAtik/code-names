@@ -1,5 +1,5 @@
 import {germanWord} from './card-text.mjs';
-import {shareLink,syncSpies} from './share.mjs';
+import {shareLinks,syncSpies} from './share.mjs';
 import {initDesign} from '../../shared/design.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
 import {boards} from './boards.mjs';
@@ -250,21 +250,31 @@ $('key').onclick=async()=>{
   box.textContent=t('spyLoading');
   try{
     const requested=state;
-    const url=await shareLink(requested,()=>loadCurrent().rev===requested.rev);
+    const links=await shareLinks(requested,()=>loadCurrent().rev===requested.rev);
+    box.replaceChildren(linkRow(links.spy,t('key'),t('openKey')),linkRow(links.player,t('playerBoard'),t('openBoard')));
+  }catch(error){box.textContent=spyError(error);}
+
+  function linkRow(url,title,openLabel){
+    const row=document.createElement('section');
+    const heading=document.createElement('strong');
+    heading.textContent=title;
     const input=document.createElement('input');
-    input.readOnly=true;input.dir='ltr';input.value=url;input.setAttribute('aria-label',t('key'));
+    input.readOnly=true;input.dir='ltr';input.value=url;input.setAttribute('aria-label',title);
     input.onclick=()=>input.select();
     const copy=document.createElement('button');
+    copy.type='button';
     copy.className='primary';copy.textContent=t('copyLink');
+    copy.setAttribute('aria-label',t('copyLink')+' · '+title);
     copy.onclick=async()=>{
       try{await navigator.clipboard.writeText(url);copy.textContent=t('copied');}
       catch{input.select();message(t('manualCopy'));}
     };
     const open=document.createElement('a');
     open.className='alt';open.href=url;open.target='_blank';open.rel='noopener noreferrer';
-    open.textContent=t('openKey');
-    box.replaceChildren(input,copy,open);
-  }catch(error){box.textContent=spyError(error);}
+    open.textContent=openLabel;
+    row.append(heading,input,copy,open);
+    return row;
+  }
 };
 $('language').onclick=()=>{
   const next=language==='ar'?'de':'ar';setLanguage(next);

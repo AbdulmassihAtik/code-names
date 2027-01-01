@@ -3,7 +3,7 @@ import {initDesign} from '../../shared/design.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
 import {boards} from './boards.mjs';
 import {setupBoard} from './setup.mjs';
-import {boardAt,activeTeams,icons,fresh,view,reduce,restore} from './game.mjs';
+import {boardAt,activeTeams,maxTeamName,icons,fresh,view,reduce,restore} from './game.mjs';
 import {translator} from './strings.mjs';
 import {icon} from './icons.mjs';
 
@@ -16,7 +16,8 @@ let language=readLanguage();
 let t=translator(language);
 let currentBoard;
 function word(id){return currentBoard.cards[id][language];}
-function names(list){return new Intl.ListFormat(language==='ar'?'ar':'de',{type:'conjunction'}).format(list.map(k=>t(k)));}
+function teamName(role){return state.teamNames?.[role] || t(role);}
+function names(list){return new Intl.ListFormat(language==='ar'?'ar':'de',{type:'conjunction'}).format(list.map(teamName));}
 // Mark natural breaks for long compounds on handheld boards.
 const germanBreaks = {
   Durchmesser:'Durch&shy;messer', Gleichgewicht:'Gleich&shy;gewicht', Anlegestelle:'Anlege&shy;stelle',
@@ -60,7 +61,7 @@ async function change(action, expected=snapshot()){
     if(next===current)return false;
     if(durable){try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{durable=false;message(t('noSave'));}}
     state=next;channel?.postMessage({state:next});render();
-    if(['generate','reveal','undo','reset'].includes(action.type))
+    if(['generate','reveal','undo','reset','rename','switch'].includes(action.type))
       syncSpies(next,action.type,()=>message(t('spyFailed')));
     return true;
   };
@@ -88,15 +89,32 @@ function reveal(id){
   const {role}=currentBoard.cards[id];
   openModal({title:t('question'),mark:'eye',body:'<p>'+t('explainReveal')+'</p><div class="sample"><strong>'+word(id)+'</strong><span>'+t('number',{n:id+1})+'</span></div>',ok:t('confirm'),accept:async stamp=>{
     if(await change({type:'reveal',id},stamp)){
-      message(t('notice',{word:word(id),team:t(role)}));
+      message(t('notice',{word:word(id),team:teamName(role)}));
       if(role==='X') trapForm();
     }
   }});
 }
+function editNames(focusRole){
+  if(viewer)return;
+  const roles=activeTeams(currentBoard);
+  const fields=roles.map(role=>'<label class="'+role+'"><span class="crest">'+icon(icons[role])+'</span><input dir="auto" id="name-'+role+'" maxlength="'+maxTeamName+'" autocomplete="off"></label>').join('');
+  openModal({title:t('editNames'),mark:'teams',body:'<p>'+t('namesHint')+'</p><div class="name-fields">'+fields+'</div>',ok:t('save'),
+    accept:stamp=>change({type:'rename',names:Object.fromEntries(roles.map(role=>[role,$('name-'+role).value]))},stamp)});
+  for(const role of roles){
+    const field=$('name-'+role);
+    field.placeholder=t(role);
+    field.setAttribute('aria-label',t(role));
+    field.value=state.teamNames?.[role] || '';
+    field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('accept').click();};
+  }
+  $('name-'+focusRole).focus();
+  $('name-'+focusRole).select();
+}
 function trapForm(){
   const v=view(currentBoard,state.logs[state.active]);
   if(!v.trapThisTurn||v.done||viewer)return;
-  openModal({title:t('trapWho'),mark:'trap',body:'<p>'+t('trapInfo')+'</p><div class="checks">'+activeTeams(currentBoard).map(k=>'<label class="'+k+'"><input type="checkbox" value="'+k+'" '+(v.hitTeams.includes(k)?'checked':'')+'>'+t(k)+'</label>').join('')+'</div>',ok:t('save'),cancel:t('later'),accept:(stamp,values)=>change({type:'trap',teams:values},stamp)});
+  openModal({title:t('trapWho'),mark:'trap',body:'<p>'+t('trapInfo')+'</p><div class="checks">'+activeTeams(currentBoard).map(k=>'<label class="'+k+'"><input type="checkbox" value="'+k+'" '+(v.hitTeams.includes(k)?'checked':'')+'><bdi></bdi></label>').join('')+'</div>',ok:t('save'),cancel:t('later'),accept:(stamp,values)=>change({type:'trap',teams:values},stamp)});
+  dialog.querySelectorAll('.checks input').forEach(input=>input.nextElementSibling.textContent=teamName(input.value));
   const sync=()=>{$('accept').disabled=!dialog.querySelector('input:checked');};
   dialog.querySelectorAll('input').forEach(el=>el.onchange=sync);sync();
 }
@@ -155,14 +173,33 @@ function render(){
     const role=entry.role,shown=v.cards.has(id),card=document.createElement('button');
     card.type='button';card.className='card '+(shown?'shown '+role:'open');card.disabled=viewer||shown||v.done;
     card.dir=document.documentElement.dir;
-    card.dataset.card=id;card.setAttribute('aria-label',t('word',{n:id+1})+' · '+entry[language]+(shown?' · '+t(role):''));
-    card.innerHTML='<span class="card-num">'+(id+1)+'</span><span class="card-word">'+(language==='de'?(germanBreaks[entry.de]??entry.de):entry.ar)+'</span>'+(shown?'<span class="card-role">'+t(role)+'</span>':'');
+    card.dataset.card=id;card.setAttribute('aria-label',t('word',{n:id+1})+' · '+entry[language]+(shown?' · '+teamName(role):''));
+    card.innerHTML='<span class="card-num">'+(id+1)+'</span><span class="card-word">'+(language==='de'?(germanBreaks[entry.de]??entry.de):entry.ar)+'</span>';
+    if(shown){
+      const label=document.createElement('bdi');
+      label.className='card-role';
+      label.textContent=label.title=teamName(role);
+      card.append(label);
+    }
     fragment.append(card);
   }
   const prev=document.activeElement?.dataset.card;
   $('board').replaceChildren(fragment);
   if(prev!==undefined && !dialog.open)$('board').querySelector('[data-card="'+prev+'"]:not(:disabled)')?.focus({preventScroll:true});
-  $('scores').innerHTML=activeTeams(b).map(k=>'<div class="team '+k+'"><div class="team-head"><span class="crest">'+icon(icons[k])+'</span><span class="team-name">'+t(k)+'</span><span class="score-val" aria-label="'+t('score',{n:v.scores[k],max:b.target})+'"><b>'+v.scores[k]+'</b><span>/</span>'+b.target+'</span></div><div class="meter" aria-hidden="true">'+Array.from({length:b.target},(_,j)=>'<span class="'+(j<v.scores[k]?'filled':'')+'"></span>').join('')+'</div>'+(v.restricted.includes(k)&&!v.done?'<small class="restriction">'+t('limited')+'</small>':'')+'</div>').join('');
+  $('scores').innerHTML=activeTeams(b).map(k=>'<div class="team '+k+'"><div class="team-head"><span class="crest">'+icon(icons[k])+'</span><span class="team-name"></span><span class="score-val" aria-label="'+t('score',{n:v.scores[k],max:b.target})+'"><b>'+v.scores[k]+'</b><span>/</span>'+b.target+'</span></div><div class="meter" aria-hidden="true">'+Array.from({length:b.target},(_,j)=>'<span class="'+(j<v.scores[k]?'filled':'')+'"></span>').join('')+'</div>'+(v.restricted.includes(k)&&!v.done?'<small class="restriction">'+t('limited')+'</small>':'')+'</div>').join('');
+  activeTeams(b).forEach((role,i)=>{
+    const slot=$('scores').children[i].querySelector('.team-name');
+    const label=document.createElement(viewer?'bdi':'button');
+    label.dir='auto';
+    label.textContent=teamName(role);
+    label.title=teamName(role);
+    if(!viewer){
+      label.setAttribute('aria-label',t('editNames')+' · '+teamName(role));
+      label.insertAdjacentHTML('beforeend',icon('edit'));
+      label.onclick=()=>editNames(role);
+    }
+    slot.append(label);
+  });
   $('hint').textContent=t(v.done?'counted':viewer?'adminReveals':'choose');
   $('undo').disabled=!events.length;$('reset').disabled=!events.length;
   $('round-title').textContent=v.done?t('outcome'):t('roundNumber',{n:v.turn,max:b.limit});

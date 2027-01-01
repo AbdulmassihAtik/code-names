@@ -231,12 +231,15 @@ test('spy links require login and only the host token can publish to its board',
     }
   };
   const secret=crypto.randomUUID().replaceAll('-','').repeat(2);
-  const snapshot={index:0,rev:4,reset:0,revealed:[2]};
+  const snapshot={index:0,rev:4,reset:0,revealed:[2],teamNames:{R:'Rot',B:'البحر'}};
   const post=(data,token=secret,site=origin)=>request(path,{
     method:'POST',headers:{Origin:site,Cookie:cookie,'X-Spy-Host':token},body:JSON.stringify(data)
   });
   assert.equal((await post(snapshot,secret,'https://other.example')).status,403);
   assert.equal((await post({...snapshot,revealed:[36]})).status,400);
+  for(const teamNames of [{N:'invalid'},{X:'invalid'},{R:3},{B:' '},{G:'a'.repeat(21)}]){
+    assert.equal((await post({...snapshot,teamNames})).status,400);
+  }
   const settings={seed:'game',size:6,count:4,target:7,difficulty:'normal'};
   for(const invalid of [{edition:3},{edition:'2'},{edition:null},{seed:' game'},{seed:'game '}]){
     assert.equal((await post({...snapshot,index:5,config:{...settings,...invalid}})).status,400);

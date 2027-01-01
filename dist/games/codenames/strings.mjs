@@ -35,6 +35,8 @@ export const labels = {
   words: ["لوحة الكلمات","Wortkarten"],
   controls: ['إدارة الجولة','Zur Runde'],
   backToBoard: ['العودة إلى اللوحة','Zum Spielbrett'],
+  editNames: ["تعديل أسماء الفرق","Teamnamen ändern"],
+  namesHint: ["تُستخدم الأسماء في كل اللوحات. اترك الحقل فارغًا لاستعادة الاسم الأصلي.","Die Namen gelten für alle Bretter. Ein leeres Feld stellt den ursprünglichen Namen wieder her."],
   teams: ["نتائج الفرق","Teamstände"],
   key: ["مفتاح القادة","Geheimschlüssel"],
   keyTitle: ["مفتاح القادة · اللوحة {n}","Geheimschlüssel · Spielbrett {n}"],

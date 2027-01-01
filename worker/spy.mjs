@@ -41,6 +41,12 @@ function validSnapshot(data) {
         !Number.isInteger(target) || target<2 || target*count>side**2-2) return false;
     size=side;
   }
+  if(data.teamNames!==undefined){
+    const roles=['R','B','G','Y'].slice(0,data.index===5?data.config.count:4);
+    if(!data.teamNames || typeof data.teamNames!=='object' || Array.isArray(data.teamNames) ||
+      !Object.entries(data.teamNames).every(([role,name])=>roles.includes(role) &&
+        typeof name==='string' && name.trim() && name.length<=20)) return false;
+  }
   return data.revealed.every(i=>Number.isInteger(i) && i>=0 && i<size**2);
 }
 

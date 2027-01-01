@@ -40,7 +40,7 @@ function draw(snapshot){
     button.children[0].textContent=i+1;
     button.children[1].textContent=card.ar;
     button.children[2].textContent=card.de;
-    button.children[3].textContent=t(card.role);
+    button.dataset.role=card.role;
     button.onclick=()=>{
       if(marks.has(i)) marks.delete(i); else marks.add(i);
       button.setAttribute('aria-pressed',String(marks.has(i)));
@@ -56,6 +56,11 @@ function update(snapshot){
   if(snapshot.reset!==reset){reset=snapshot.reset;marks.clear();save();}
   const revealed=new Set(snapshot.revealed);
   for(const [i,button] of [...grid.children].entries()){
+    const role=button.dataset.role;
+    const label=button.children[3];
+    label.textContent=snapshot.teamNames?.[role] || t(role);
+    label.dir='auto';
+    label.title=label.textContent;
     button.disabled=revealed.has(i);
     button.setAttribute('aria-pressed',String(button.disabled || marks.has(i)));
     button.title=button.disabled?t('spyMarked'):'';

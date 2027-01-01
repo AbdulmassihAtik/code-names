@@ -202,3 +202,20 @@ test('host replaces expired links and links from a later reset after save recove
   await shareLink(game);
   assert.notEqual(requests[2],requests[3]);
 });
+
+test('team names persist across boards without affecting scores or undo history',()=>{
+  const start=reduce(fresh(),{type:'reveal',id:0});
+  const named=reduce(start,{type:'rename',names:{R:' Red ',B:'البحر',G:'Green',N:'invalid'}});
+  assert.deepEqual(named.teamNames,{R:'Red',B:'البحر',G:'Green'});
+  assert.equal(named.rev,start.rev+1);
+  assert.deepEqual(named.logs,start.logs);
+  assert.deepEqual(restore(JSON.stringify(named)),named);
+  const undone=reduce(named,{type:'undo'});
+  assert.deepEqual(undone.logs,fresh().logs);
+  assert.deepEqual(undone.teamNames,named.teamNames);
+  const custom=reduce(named,{type:'generate',config:{...config,count:2}});
+  const cleared=reduce(custom,{type:'rename',names:{R:'   '}});
+  assert.deepEqual(cleared.teamNames,{B:'البحر',G:'Green'});
+  assert.deepEqual(reduce(cleared,{type:'switch',index:0}).logs,[...start.logs,[]]);
+  assert.deepEqual(reduce(named,{type:'reset'}).teamNames,named.teamNames);
+});

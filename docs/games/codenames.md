@@ -77,6 +77,17 @@ informs the preference for familiar standard forms. [Word association
 norms](https://doi.org/10.3758/s13428-018-1115-7) motivate considering
 several possible connections. Regional playtesting remains important.
 
+## Team names
+
+The host selects a name or pencil in the score panel to edit all active
+teams. A name is plain text up to 20 UTF-16 units. Clearing it restores the
+localized animal name. Names follow team colors across boards, languages,
+reloads and resets. Renaming never changes scoring, turns or undo history.
+The optional `teamNames` map is stored with the host's version-2 save.
+The projector follows the host, and the active board's spy link receives
+only its active teams' names. Switching back to a shared board refreshes
+those names. The projector and spy map cannot edit them.
+
 ## Rules and state
 
 - Hidden tiles start with a neutral appearance. Selecting a tile asks for confirmation. Cancel preserves the board. A confirmed reveal scores for the team that owns the tile, regardless of who guessed it. Revealing the same tile twice cannot award another point.
@@ -125,7 +136,7 @@ stays with its board. Reopening the key replaces an expired link or one whose re
 The host saves a per-slot token under `asmaa.plus.codenames.spy.host.`
 and spies save marks under `asmaa.plus.codenames.spy.marks.` plus the read ID.
 Snapshots contain the board index, optional generation settings, revision,
-reset revision and revealed indices. Older updates cannot replace newer ones.
+reset revision, optional team names and revealed indices. Older updates cannot replace newer ones.
 
 ## Game code map
 
@@ -205,3 +216,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2026-12-27T03:06:28Z - Aligned the Arabic spy heading, adjusted small board heights on phones and added stale-link recovery.
 
 - 2026-12-27T03:11:52Z - Stack header controls through 1120px to leave space for the custom board tab.
+
+- 2027-01-01T15:38:07Z - Added editable names to the host score panel and synchronized labels to the display and spy map.

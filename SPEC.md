@@ -105,7 +105,7 @@ Both auth endpoints require an exact same-origin Origin header and reject GET.
 
 The Worker also gates GET and POST at `/api/codenames/spy`. No access cookie
 returns 401 for this API. Publishing requires a same-origin request and a
-random host token. The read link carries only its digest. Custom snapshots require a supported bank edition (or no edition for legacy games) and a trimmed seed. Snapshots expire
+random host token. The read link carries only its digest. Custom snapshots require a supported bank edition (or no edition for legacy games) and a trimmed seed. Optional team names are limited to active colors and 20 UTF-16 units per name. Snapshots expire
 after 12 hours and are removed by a Durable Object alarm. Static hosting
 cannot synchronize spy links.
 
@@ -365,3 +365,5 @@ The manual acceptance checks are:
 - 2026-12-27T02:57:07Z - Combined the shared redesign with preview diagnostics and the protected Codenames spy API.
 
 - 2026-12-27T03:06:28Z - Matched spy snapshot validation to the board generator and checked design module protection.
+
+- 2027-01-01T15:38:07Z - Validated optional active team names in protected Codenames spy snapshots.

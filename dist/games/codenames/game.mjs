@@ -31,7 +31,23 @@ export function view(board, events) {
   }
   return {cards,scores,turn,done,winners,last,count,restricted,trapThisTurn,hitTeams};
 }
+export const maxTeamName = 20;
+function cleanNames(input) {
+  const names={};
+  for(const role of teams){
+    const value=input?.[role];
+    if(typeof value==='string' && value.trim() && value.length<=maxTeamName)
+      names[role]=value.trim();
+  }
+  return names;
+}
+
 export function reduce(s, action) {
+  if(action.type==='rename') {
+    const teamNames=cleanNames({...s.teamNames,...action.names});
+    if(JSON.stringify(teamNames)===JSON.stringify(s.teamNames ?? {}))return s;
+    return {...s,teamNames,rev:s.rev+1};
+  }
   if(action.type==='generate') {
     if(!valid(action.config)) return s;
     const {seed,count,size,difficulty,target}=action.config;
@@ -62,6 +78,7 @@ export function restore(raw) {
     const s=JSON.parse(raw);
     if(s?.version!==2 || !Number.isSafeInteger(s.rev) || s.rev<0 ||
       !Number.isInteger(s.active) || !Array.isArray(s.logs)) return fresh();
+    if(s.teamNames!==undefined) s.teamNames=cleanNames(s.teamNames);
     function validLog(list, length, roles) {
       return Array.isArray(list) && list.every(e=>e && (e.type==='end' ||
         (e.type==='reveal' && Number.isInteger(e.id) && e.id>=0 && e.id<length) ||
@@ -74,7 +91,7 @@ export function restore(raw) {
         validLog(s.logs[boards.length],s.config.size**2,activeTeams(s.config)) &&
         s.active>=0 && s.active<=boards.length) return s;
       // A damaged custom slot should never discard five unrelated games.
-      return {version:2,rev:s.rev,active:boards[s.active]?s.active:0,logs:s.logs.slice(0,boards.length)};
+      return {version:2,rev:s.rev,...(s.teamNames?{teamNames:s.teamNames}:{}),active:boards[s.active]?s.active:0,logs:s.logs.slice(0,boards.length)};
     }
     if(boards[s.active] && s.logs.length===boards.length) return s;
   } catch {}

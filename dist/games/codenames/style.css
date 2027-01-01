@@ -312,3 +312,15 @@ aside{grid-template-columns:minmax(0,1fr);}
   .nav-actions #help{min-width:132px}
   .nav-actions #full{min-width:145px}
 }
+
+.team-name{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.team-name button{display:inline-flex;align-items:center;gap:5px;text-align:start;padding:5px 0;max-width:100%;border:0;background:transparent;overflow-wrap:anywhere}
+.team-name button:hover{color:var(--purple)}
+.team-name button .ico{flex:none;width:.85em;height:.85em;color:var(--purple)}
+.team-head .crest,.score-val{flex:none}
+.name-fields{display:grid;gap:10px}
+.name-fields label{display:flex;align-items:center;gap:10px}
+.name-fields input{min-width:0;flex:1;padding:9px 12px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.name-fields input:focus{outline:2px solid var(--purple)}
+.card-role{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:3px}
+#round-note,#penalty,.checks label{overflow-wrap:anywhere}

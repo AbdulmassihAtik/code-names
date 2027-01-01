@@ -1,4 +1,4 @@
-import {boardAt,view} from './game.mjs';
+import {activeTeams,boardAt,view} from './game.mjs';
 
 const endpoint='/api/codenames/spy';
 const slot=index=>'asmaa.plus.codenames.spy.host.'+index;
@@ -19,9 +19,10 @@ function save(index,share) {
 
 async function publish(s,share) {
   const board=boardAt(s);
+  const teamNames=s.teamNames && Object.fromEntries(activeTeams(board).map(k=>[k,s.teamNames[k]]));
   const response=await fetch(endpoint,{
     method:'POST',headers:{'X-Spy-Host':share.token,'Content-Type':'application/json'},
-    body:JSON.stringify({index:s.active,config:board.custom?s.config:undefined,
+    body:JSON.stringify({index:s.active,teamNames,config:board.custom?s.config:undefined,
       rev:s.rev,reset:share.reset,revealed:[...view(board,s.logs[s.active]).cards]}),
     signal:AbortSignal.timeout(8000)
   });

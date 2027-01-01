@@ -104,7 +104,8 @@ helpers. All original and generated boards show Arabic above German by default.
 The host's “اللغتان” / “Beide Sprachen” switch beside the board heading
 can limit cards to the selected site language. The projector follows this
 preference, stored separately as `asmaa.plus.codenames.bilingual`. The spy
-key always shows both languages. A language change updates the UI and closes stale
+key always shows both languages. Reveal and undo confirmations follow the
+card language preference. Cards in a row stretch together when words wrap. A language change updates the UI and closes stale
 dialogs. Card coordinates stay fixed between languages. The shared appearance
 preference applies to the host and player-display pages.
 
@@ -135,7 +136,10 @@ Tapping a tile toggles a private X saved in this browser for this link.
 Official reveals lock the tile with a faded X for all spies. Undo restores
 the previous private mark. Reset clears marks. Visible pages check every
 three seconds and retry connection failures. Each link lasts 12 hours and
-stays with its board. Reopening the key replaces an expired link or one whose reset revision is ahead of the restored game. Replacing a generated board requires a new link.
+stays with its board. Reopening the key replaces an expired link or one whose last attempted revision is ahead of the restored game. Expired tokens
+are discarded on sync. Authentication failures prompt sign-in in another tab.
+Replacing a generated board requires a new link. Resubmitting unchanged
+settings on an unplayed current-edition board preserves its link.
 
 The host saves a per-slot token under `asmaa.plus.codenames.spy.host.`
 and spies save marks under `asmaa.plus.codenames.spy.marks.` plus the read ID.
@@ -148,6 +152,7 @@ reset revision, optional team names and revealed indices. Older updates cannot r
 |---|---|
 | index.html | Board, host controls, scores, dialogs, display controls, and return link |
 | entry.mjs, share.mjs, spy.mjs | Choose host/display or spy mode, publish snapshots and render private marks |
+| card-text.mjs | German word breaks shared by cards and spy maps |
 | app.mjs | Input handling, rendering, confirmation dialogs, language updates, local persistence, and display synchronization |
 | game.mjs | Action validation, scoring, turns, undo, reset, and save restoration |
 | boards.mjs | Bilingual word lists, card positions, team roles, targets, and turn limits |
@@ -224,3 +229,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2027-01-01T15:38:07Z - Added editable names to the host score panel and synchronized labels to the display and spy map.
 
 - 2027-01-01T15:51:43Z - Show bilingual cards by default and sync the host language mode to the projector.
+
+- 2027-01-01T16:06:07Z - Preserve unplayed links, recover stale spy sessions and align bilingual cards and confirmations.

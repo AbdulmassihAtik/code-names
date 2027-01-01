@@ -22,7 +22,7 @@
 .board-icon{color:#6c5b9c}
 .board-count{font-size:.9rem;color:#625e76}
 .board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,.65vw,11px)}
-.card{position:relative;min-width:0;height:clamp(68px,8.7vh,110px);border:1px solid #c9c5d5;border-bottom-width:3px;border-radius:9px;background:#fff;color:#26243a;padding:12px 2px 6px;display:flex;align-items:center;justify-content:center;transition:background .15s,transform .15s,border-color .15s}
+.card{position:relative;min-width:0;min-height:clamp(68px,8.7vh,110px);border:1px solid #c9c5d5;border-bottom-width:3px;border-radius:9px;background:#fff;color:#26243a;padding:12px 2px 6px;display:flex;align-items:center;justify-content:center;transition:background .15s,transform .15s,border-color .15s}
 .card.open:hover:not([disabled]){transform:translateY(-2px);border-color:#967fce;box-shadow:0 2px 5px #69529b1c}
 .card-num{position:absolute;inset-inline-start:8px;top:2px;color:#777487;font-size:.8rem;line-height:1.5;font-weight:650}
 .card-word{font-size:clamp(1.12rem,1.7vw,1.63rem);font-weight:800;line-height:1.4}
@@ -77,7 +77,8 @@ dialog ul{margin:8px 0 15px;padding-inline-start:20px}
 dialog li+li{margin-top:5px}
 .modal-actions{gap:9px;margin-top:17px}
 .sample{border:1px solid #cfcadf;border-bottom:3px solid #cfcadf;border-radius:10px;padding:10px 15px;background:white;display:flex;align-items:center;justify-content:space-between;margin-top:12px}
-.sample strong{font-size:1.45rem}
+.sample strong{font-size:1.45rem;overflow-wrap:anywhere}
+.sample{gap:10px;flex-wrap:wrap}
 .sample span{color:var(--muted)}
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .checks label{background:var(--tint);color:var(--text);padding:8px;border-radius:7px}
@@ -88,7 +89,7 @@ body.viewer .display-only{display:flex!important}
 body.viewer .card{cursor:default}
 @media(min-width:1500px){
 .workspace{grid-template-columns:minmax(0,1fr) 290px}
-.card{height:clamp(82px,9vh,123px)}
+.card{min-height:clamp(82px,9vh,123px)}
 }
 @media(max-width:950px){
 .workspace{grid-template-columns:minmax(0,1fr) 210px;gap:12px}
@@ -99,7 +100,7 @@ body.viewer .card{cursor:default}
 @media(max-width:740px){
 .workspace{display:flex;flex-direction:column;align-items:stretch}
 .board{gap:5px}
-.card{height:clamp(58px,12.3vw,78px)}
+.card{min-height:clamp(58px,12.3vw,78px)}
 .card-word{font-size:clamp(.99rem,3.6vw,1.4rem)}
 aside{grid-template-columns:1.15fr 1fr;gap:10px}
 .switch-label{display:none}
@@ -158,11 +159,11 @@ aside{grid-template-columns:1.15fr 1fr;gap:10px}
 .key-button{margin-top: 15px; width: 100%; font-size: .87rem;}
 :lang(de) .card-word{font-size:clamp(1rem,1.38vw,1.45rem);}
 :lang(de) .card-role{font-size:.73rem;}
-body:is([data-size="7"],[data-size="8"]) .card{height:clamp(64px,calc((100dvh - 350px) / var(--columns)),100px);}
+body:is([data-size="7"],[data-size="8"]) .card{min-height:clamp(64px,calc((100dvh - 350px) / var(--columns)),100px);}
 body:is([data-size="7"],[data-size="8"]) .board{gap:clamp(4px,.42vw,7px);}
 body:is([data-size="7"],[data-size="8"]) .card-word{font-size:clamp(1.02rem,1.46vw,1.45rem);}
 html[lang="de"] body:is([data-size="7"],[data-size="8"]) .card-word{font-size:clamp(.98rem,1.18vw,1.27rem);}
-body.viewer:is([data-size="7"],[data-size="8"]) .card{height:clamp(53px,calc((100dvh - 315px) / var(--columns)),116px);}
+body.viewer:is([data-size="7"],[data-size="8"]) .card{min-height:clamp(53px,calc((100dvh - 315px) / var(--columns)),116px);}
 .mobile-layout{display:flex; justify-content:flex-end; margin:-4px 0 5px;}
 .mobile-layout button{border:1px solid var(--line); border-radius:6px; padding:4px 8px;}
 @media (min-width:701px) and (max-width:1080px){
@@ -176,7 +177,7 @@ body:is([data-size="7"],[data-size="8"]) aside{grid-template-columns:repeat(2,mi
 @media (max-width:700px){
 .board{min-width:calc(var(--columns) * 80px);}
 .compact-cards .board{min-width:0; grid-template-columns:repeat(auto-fit,minmax(min(102px,100%),1fr));}
-body[data-size] .board .card{height:74px;}
+body[data-size] .board .card{min-height:74px;}
 #tabs{gap:2px;}
 .tab{min-width:30px;}
 .intro{flex-wrap:wrap;}
@@ -189,7 +190,7 @@ body.viewer .intro{margin-bottom:4px}
 body.viewer .top-inner{min-height:40px}
 body.viewer .intro h1{font-size:1.6rem}
 body.viewer .board-foot{min-height:22px}
-body.viewer:is([data-size="7"],[data-size="8"]) .card{height:clamp(49px,calc((100dvh - 225px) / var(--columns)),80px)}
+body.viewer:is([data-size="7"],[data-size="8"]) .card{min-height:clamp(49px,calc((100dvh - 225px) / var(--columns)),80px)}
 }
 @media(max-width:520px){
 aside{grid-template-columns:minmax(0,1fr);}
@@ -210,10 +211,10 @@ aside{grid-template-columns:minmax(0,1fr);}
 .setup input[type=range]{width:100%;accent-color:var(--action,var(--purple));padding:0}
 
 /* Allow rows to grow when a translated phrase wraps on narrow cards. */
-.generated .board .card{min-height:min-content;padding-block:17px;line-height:1.15}
+.generated .board .card{padding-block:17px;line-height:1.15}
 .generated .board .card-word{line-height:1.15;min-width:0}
 .generated .board .card-num{line-height:1.1}
-body.bilingual .board .card{container-type:inline-size;flex-direction:column;min-height:min-content;padding-block:16px;gap:2px}
+body.bilingual .board .card{container-type:inline-size;flex-direction:column;padding-block:16px;gap:2px}
 .bilingual .board .card-num,.bilingual .board .card-role{line-height:1.1}
 .bilingual .board .card .card-word{max-width:100%;flex:none;line-height:1.15;font-size:clamp(1rem,16cqi,1.42rem)}
 .bilingual .board .card .card-word[lang=de]{font-size:clamp(.84rem,13cqi,1.2rem);font-weight:650}
@@ -229,7 +230,7 @@ body.bilingual .board .card{container-type:inline-size;flex-direction:column;min
 .spy h1{font-size:clamp(1rem,3vw,1.5rem);margin:0}
 .spy #status{margin:0 0 12px;color:var(--muted);font-size:.92rem}
 .spy .board{gap:clamp(4px,.65vw,10px);min-width:calc(var(--columns)*100px)}
-.spy .board .card{height:auto;min-height:clamp(98px,calc((100dvh - 150px)/var(--columns)),155px);padding:19px 4px;flex-direction:column;gap:3px;line-height:1.2;font-size:clamp(.94rem,1.45vw,1.3rem);font-weight:750;isolation:isolate}
+.spy .board .card{min-height:clamp(98px,calc((100dvh - 150px)/var(--columns)),155px);padding:19px 4px;flex-direction:column;gap:3px;line-height:1.2;font-size:clamp(.94rem,1.45vw,1.3rem);font-weight:750;isolation:isolate}
 .spy .card [lang]{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
 .spy .card [lang=de]{font-size:.86em}
 .spy .card-num{direction:ltr;right:6px;left:auto;line-height:1.2}

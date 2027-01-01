@@ -1,3 +1,4 @@
+import {germanWord} from './card-text.mjs';
 import {readLanguage} from '../../shared/i18n.mjs';
 import {translator} from './strings.mjs';
 import {boardAt} from './game.mjs';
@@ -39,7 +40,7 @@ function draw(snapshot){
     button.innerHTML='<span class="card-num"></span><span lang="ar" dir="rtl"></span><span lang="de" dir="ltr"></span><span class="card-role"></span>';
     button.children[0].textContent=i+1;
     button.children[1].textContent=card.ar;
-    button.children[2].textContent=card.de;
+    button.children[2].textContent=germanWord(card.de);
     button.dataset.role=card.role;
     button.onclick=()=>{
       if(marks.has(i)) marks.delete(i); else marks.add(i);
@@ -85,8 +86,8 @@ async function refresh(){
     }
     if(!response.ok)throw new Error();
     update(await response.json());
-    status.textContent=t('spyHint');
-  }catch{status.textContent=t('spyOffline');delay=6000;}
+    if(status.textContent!==t('spyHint'))status.textContent=t('spyHint');
+  }catch{if(status.textContent!==t('spyOffline'))status.textContent=t('spyOffline');delay=6000;}
   finally{busy=false;}
   timer=setTimeout(refresh,delay);
 }

@@ -17,6 +17,8 @@ function save(index,share) {
   } catch {durable=false;}
 }
 
+const ahead=(share,s)=>Math.max(share.rev??0,share.reset)>s.rev;
+
 async function publish(s,share) {
   const board=boardAt(s);
   const teamNames=s.teamNames && Object.fromEntries(activeTeams(board).map(k=>[k,s.teamNames[k]]));
@@ -27,7 +29,7 @@ async function publish(s,share) {
     signal:AbortSignal.timeout(8000)
   });
   if(response.status===410) return null;
-  if(!response.ok) throw new Error('Spy update failed');
+  if(!response.ok) throw Object.assign(new Error('Spy update failed'),{status:response.status});
   return (await response.json()).id;
 }
 
@@ -35,14 +37,24 @@ export async function syncSpies(s,action,onFailure) {
   if(action==='generate'){save(s.active,null);return;}
   const share=read(s.active);
   if(!share || share.until<=Date.now()) return;
-  if(share.reset>s.rev){save(s.active,null);onFailure();return;}
-  if(action==='reset'){share.reset=s.rev;save(s.active,share);}
+  if(ahead(share,s)){save(s.active,null);onFailure();return;}
+  // Record before sending so a late response cannot overwrite a newer slot.
+  share.rev=s.rev;
+  if(action==='reset') share.reset=s.rev;
+  save(s.active,share);
   for(const delay of [0,1500,5000]){
     if(delay) await new Promise(resolve=>setTimeout(resolve,delay));
     try {
       if(await publish(s,share)) return;
-      break; // Expired links need to be shared again.
-    } catch {}
+      if(read(s.active)?.token===share.token)save(s.active,null);
+      break;
+    } catch(error) {
+      const code=error.status;
+      if(code>=400 && code<500 && code!==408 && code!==429){
+        onFailure(error);
+        return;
+      }
+    }
   }
   onFailure();
 }
@@ -50,12 +62,14 @@ export async function syncSpies(s,action,onFailure) {
 export async function shareLink(s) {
   const cached=read(s.active);
   let id;
-  if(cached && cached.until>Date.now() && cached.reset<=s.rev){
+  if(cached && cached.until>Date.now() && !ahead(cached,s)){
+    cached.rev=s.rev;
+    save(s.active,cached);
     id=await publish(s,cached);
   }
   if(!id){
     const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
-    const share={token,reset:0,until:Date.now()+12*60*60*1000};
+    const share={token,rev:s.rev,reset:0,until:Date.now()+12*60*60*1000};
     save(s.active,share);
     id=await publish(s,share);
     if(!id) throw new Error('Spy link expired');

@@ -174,8 +174,19 @@ test('reject inactive trap teams, invalid indices and missing custom logs',()=>{
   assert.equal(restore(JSON.stringify({...s,logs:fresh().logs})).active,0);
 });
 
-test('host replaces expired links and links from a later reset after save recovery',async t=>{
-  const {shareLink}=await import('../dist/games/codenames/share.mjs');
+test('unchanged setup keeps an unplayed custom board and switches back without replacement',()=>{
+  const action={type:'generate',config};
+  const custom=reduce(fresh(),action);
+  assert.equal(reduce(custom,action),custom);
+  const original=reduce(custom,{type:'switch',index:0});
+  const back=reduce(original,action);
+  assert.equal(back.active,boards.length);
+  assert.equal(back.config,custom.config);
+  assert.notEqual(reduce(custom,{...action,config:{...config,seed:'other'}}).config,custom.config);
+});
+
+test('host recovers spy links after expiry, save rollback and authentication failure',async t=>{
+  const {shareLink,syncSpies}=await import('../dist/games/codenames/share.mjs');
   const storage=new Map();
   const saved=new Map(['localStorage','location','fetch'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
   t.after(()=>{
@@ -185,7 +196,7 @@ test('host replaces expired links and links from a later reset after save recove
     }
   });
   const mock=(name,value)=>Object.defineProperty(globalThis,name,{value,configurable:true});
-  mock('localStorage',{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)});
+  mock('localStorage',{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)});
   mock('location',{href:'https://example.test/games/codenames/'});
   const requests=[];
   mock('fetch',async (_,options)=>{
@@ -201,6 +212,21 @@ test('host replaces expired links and links from a later reset after save recove
   storage.set(slot,JSON.stringify({...JSON.parse(storage.get(slot)),reset:10}));
   await shareLink(game);
   assert.notEqual(requests[2],requests[3]);
+  await syncSpies({...game,rev:12},'reveal',assert.fail);
+  await shareLink(game);
+  assert.notEqual(requests[4],requests[5]);
+  let status=401, calls=0;
+  mock('fetch',async()=>{calls++;return new Response(null,{status});});
+  let failure;
+  await syncSpies({...game,rev:1},'rename',e=>{failure=e;});
+  assert.equal(failure.status,401);
+  assert.equal(calls,1);
+  assert.ok(storage.has(slot));
+  status=410;
+  await syncSpies({...game,rev:2},'undo',()=>{});
+  assert.equal(storage.has(slot),false);
+  await syncSpies({...game,rev:3},'switch',assert.fail);
+  assert.equal(calls,2);
 });
 
 test('team names persist across boards without affecting scores or undo history',()=>{

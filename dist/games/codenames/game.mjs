@@ -51,7 +51,10 @@ export function reduce(s, action) {
   if(action.type==='generate') {
     if(!valid(action.config)) return s;
     const {seed,count,size,difficulty,target}=action.config;
-    return {...s, config:{seed,count,size,difficulty,target,edition}, active:boards.length, rev:s.rev+1,
+    const config={seed,count,size,difficulty,target,edition};
+    if(s.config && !s.logs[boards.length].length && Object.keys(config).every(k=>config[k]===s.config[k]))
+      return reduce(s,{type:'switch',index:boards.length});
+    return {...s, config, active:boards.length, rev:s.rev+1,
       logs:[...s.logs.slice(0,boards.length), []]};
   }
   const i=s.active, board=boardAt(s), teams=activeTeams(board), v=view(board,s.logs[i]);

@@ -1,3 +1,4 @@
+import {germanWord} from './card-text.mjs';
 import {shareLink,syncSpies} from './share.mjs';
 import {initDesign} from '../../shared/design.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
@@ -18,17 +19,13 @@ const langKey=languageKey;
 let language=readLanguage();
 let t=translator(language);
 let currentBoard;
-function word(id){return currentBoard.cards[id][language];}
+function word(id){
+  const card=currentBoard.cards[id];
+  return bilingual?card.ar+' / '+card.de:card[language];
+}
+const spyError=error=>t(error?.status===401?'spyLogin':'spyFailed');
 function teamName(role){return state.teamNames?.[role] || t(role);}
 function names(list){return new Intl.ListFormat(language==='ar'?'ar':'de',{type:'conjunction'}).format(list.map(teamName));}
-// Mark natural breaks for long compounds on handheld boards.
-const germanBreaks = {
-  Durchmesser:'Durch\u00admesser', Gleichgewicht:'Gleich\u00adgewicht', Anlegestelle:'Anlege\u00adstelle',
-  Unterschrift:'Unter\u00adschrift', Waagschale:'Waag\u00adschale', Kurzbericht:'Kurz\u00adbericht',
-  Briefmarke:'Brief\u00admarke', Bienenstock:'Bienen\u00adstock', Leuchtturm:'Leucht\u00adturm',
-  Umlaufbahn:'Umlauf\u00adbahn', Reichweite:'Reich\u00adweite', Oberfläche:'Ober\u00adfläche',
-  Handschuh:'Hand\u00adschuh', Fahrkarte:'Fahr\u00adkarte'
-};
 const smallScreen=window.matchMedia('(max-width: 700px)');
 let compact=true;
 
@@ -80,7 +77,7 @@ async function change(action, expected=snapshot()){
     if(durable){try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{durable=false;message(t('noSave'));}}
     state=next;channel?.postMessage({state:next});render();
     if(['generate','reveal','undo','reset','rename','switch'].includes(action.type))
-      syncSpies(next,action.type,()=>message(t('spyFailed')));
+      syncSpies(next,action.type==='generate' && next.config===current.config?'switch':action.type,error=>message(spyError(error)));
     return true;
   };
   if(navigator.locks?.request)return navigator.locks.request(storageKey,run);
@@ -116,7 +113,7 @@ function editNames(focusRole){
   if(viewer)return;
   const roles=activeTeams(currentBoard);
   const fields=roles.map(role=>'<label class="'+role+'"><span class="crest">'+icon(icons[role])+'</span><input dir="auto" id="name-'+role+'" maxlength="'+maxTeamName+'" autocomplete="off"></label>').join('');
-  openModal({title:t('editNames'),mark:'teams',body:'<p>'+t('namesHint')+'</p><div class="name-fields">'+fields+'</div>',ok:t('save'),
+  openModal({title:t('editNames'),mark:'teams',body:'<p>'+t('namesHint')+'</p><div class="name-fields">'+fields+'</div>',ok:t('saveNames'),
     accept:stamp=>change({type:'rename',names:Object.fromEntries(roles.map(role=>[role,$('name-'+role).value]))},stamp)});
   for(const role of roles){
     const field=$('name-'+role);
@@ -201,7 +198,7 @@ function render(){
       label.className='card-word';
       label.lang=lang;
       label.dir=lang==='ar'?'rtl':'ltr';
-      label.textContent=lang==='de'?(germanBreaks[entry.de]??entry.de):entry.ar;
+      label.textContent=lang==='de'?germanWord(entry.de):entry.ar;
       card.append(label);
     }
     if(shown){
@@ -266,7 +263,7 @@ $('key').onclick=async()=>{
     open.className='alt';open.href=url;open.target='_blank';open.rel='noopener noreferrer';
     open.textContent=t('openKey');
     box.replaceChildren(input,copy,open);
-  }catch{box.textContent=t('spyFailed');}
+  }catch(error){box.textContent=spyError(error);}
 };
 $('language').onclick=()=>{
   const next=language==='ar'?'de':'ar';setLanguage(next);

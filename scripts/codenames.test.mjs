@@ -4,6 +4,43 @@ import {generate, recommended, maximum, sizes, teams, difficulties} from '../dis
 import {boards} from '../dist/games/codenames/boards.mjs';
 import {groups, subjects} from '../dist/games/codenames/words.mjs';
 import {fresh, reduce, restore, view, boardAt} from '../dist/games/codenames/game.mjs';
+import {remaining,changeTimer} from '../dist/games/codenames/timer.mjs';
+
+test('timer adjustments preserve fractional seconds and stop at zero without changing turns',()=>{
+  assert.equal(remaining(),30000);
+  const start=changeTimer(undefined,'toggle',1000);
+  const extended=changeTimer(start,'add',4250);
+  assert.equal(remaining(extended,5000),41000);
+  const paused=changeTimer(extended,'toggle',5500);
+  assert.equal(remaining(paused,90000),40500);
+  const reduced=changeTimer(paused,'subtract',91000);
+  assert.equal(remaining(reduced,92000),25500);
+  const resumed=changeTimer(reduced,'toggle',93000);
+  assert.equal(remaining(resumed,120000),0);
+  assert.deepEqual(changeTimer(resumed,'add',120000),{ms:15000,at:0});
+  assert.deepEqual(changeTimer(resumed,'toggle',120000),{ms:30000,at:120000});
+  assert.deepEqual(changeTimer(resumed,'subtract',110000),{ms:0,at:0});
+  assert.deepEqual(changeTimer(resumed,'reset',95000),{ms:30000,at:0});
+});
+
+test('timers persist per board, survive undo and clear on reset or replacement',()=>{
+  const first=reduce(fresh(),{type:'reveal',id:0});
+  const timed=reduce(first,{type:'timer',command:'toggle',now:1000});
+  assert.equal(timed.rev,first.rev+1);
+  assert.deepEqual(timed.logs,first.logs);
+  assert.deepEqual(restore(JSON.stringify(timed)),timed);
+  assert.deepEqual(reduce(timed,{type:'undo'}).timers,timed.timers);
+  assert.equal(reduce(timed,{type:'reset'}).timers[0],undefined);
+  const other=reduce(timed,{type:'switch',index:1});
+  assert.equal(remaining(other.timers[1]),30000);
+  const generated=reduce(other,{type:'generate',config});
+  const custom=reduce(generated,{type:'timer',command:'add'});
+  const replacement=reduce(custom,{type:'generate',config:{...config,seed:'another'}});
+  assert.deepEqual(replacement.timers,timed.timers);
+  const damaged=restore(JSON.stringify({...timed,timers:{0:{ms:-1,at:0}}}));
+  assert.equal(damaged.timers[0],undefined);
+  assert.deepEqual(damaged.logs,first.logs);
+});
 
 const config = {size:6,count:4,seed:'ليلة-Ä',difficulty:'normal',target:7};
 test('bilingual bank and board constraints across every legal setting',()=>{

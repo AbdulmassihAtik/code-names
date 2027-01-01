@@ -237,6 +237,9 @@ test('spy links require login and only the host token can publish to its board',
   });
   assert.equal((await post(snapshot,secret,'https://other.example')).status,403);
   assert.equal((await post({...snapshot,revealed:[36]})).status,400);
+  for(const timer of [null,{ms:-1,running:false},{ms:250.5,running:true},{ms:1000,running:'yes'}]){
+    assert.equal((await post({...snapshot,timer})).status,400);
+  }
   for(const teamNames of [{N:'invalid'},{X:'invalid'},{R:3},{B:' '},{G:'a'.repeat(21)}]){
     assert.equal((await post({...snapshot,teamNames})).status,400);
   }
@@ -292,6 +295,19 @@ test('spy links require login and only the host token can publish to its board',
   assert.ok(!('teamNames' in await readPlayer(playerId)));
   assert.ok((await readPlayer(playerId)).cards.every(card=>!('role' in card)));
   assert.deepEqual(await (await read()).json(),reset);
+  const timer={ms:45000,running:false};
+  await post({...reset,rev:7,timer});
+  assert.deepEqual((await readPlayer(playerId)).timer,timer);
+  assert.deepEqual((await (await read()).json()).timer,timer);
+  await post({...reset,rev:8,timer:{...timer,running:true,extra:'discard'}});
+  for(const key of [id,'player:'+playerId]){
+    rooms.get(key).records.get('board').snapshot.timer.at-=10000;
+  }
+  for(const result of [await readPlayer(playerId),await (await read()).json()]){
+    assert.deepEqual(Object.keys(result.timer).sort(),['ms','running']);
+    assert.equal(result.timer.running,true);
+    assert.ok(result.timer.ms>0 && result.timer.ms<=35000);
+  }
   const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
   for(const scope of [config,config.previews]){
     assert.ok(scope.durable_objects.bindings.some(b=>b.name==='SPY_BOARDS' && b.class_name==='SpyBoard'));

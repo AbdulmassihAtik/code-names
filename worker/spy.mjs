@@ -1,4 +1,5 @@
 import {boardAt} from '../dist/games/codenames/game.mjs';
+import {fromWire,toWire} from '../dist/games/codenames/timer.mjs';
 
 const lifetime = 12 * 60 * 60 * 1000;
 const token = /^[a-f0-9]{64}$/;
@@ -13,7 +14,7 @@ function playerSnapshot(snapshot){
   const {size,cards}=boardAt(snapshot,snapshot.index);
   const {rev,revealed,teamNames}=snapshot;
   const visible=new Set(revealed);
-  return {rev,size,teamNames,cards:cards.map(({ar,de,role},i)=>
+  return {rev,size,teamNames,timer:snapshot.timer,cards:cards.map(({ar,de,role},i)=>
     visible.has(i) ? {ar,de,role} : {ar,de})};
 }
 
@@ -32,6 +33,7 @@ export async function spyRequest(request, env, readBody) {
     playerId=await digestId('player:'+secret);
     try { payload = JSON.parse(await readBody(request)); } catch { return fail(400); }
     if (!validSnapshot(payload)) return fail(400);
+    if(payload.timer)payload.timer=fromWire(payload.timer);
   } else {
     id = url.searchParams.get('id');
     if (!token.test(id)) return fail(400);
@@ -57,6 +59,8 @@ function validSnapshot(data) {
       !Number.isSafeInteger(data.reset) || data.reset<0 || data.reset>data.rev ||
       !Number.isInteger(data.index) || data.index<0 || data.index>5 ||
       !Array.isArray(data.revealed) || data.revealed.length>64) return false;
+  if(data.timer!==undefined && (!Number.isSafeInteger(data.timer?.ms) ||
+      data.timer.ms<0 || typeof data.timer.running!=='boolean'))return false;
   let size = [6,6,6,7,8][data.index];
   if (data.index===5) {
     const {seed,count,size:side,target,difficulty,edition}=data.config ?? {};
@@ -82,7 +86,9 @@ export class SpyBoard {
     const incoming=request.method==='POST' ? await request.json() : null;
     const saved=await this.storage.get('board');
     if (!incoming) {
-      return saved && saved.expires>Date.now() ? Response.json(saved.snapshot) : fail(404);
+      if(!saved || saved.expires<=Date.now())return fail(404);
+      const {snapshot}=saved;
+      return Response.json(snapshot.timer?{...snapshot,timer:toWire(snapshot.timer)}:snapshot);
     }
     const deadline=request.headers.get('X-Room-Expires');
     const expires=saved?.expires ?? (deadline ? Number(deadline) : Date.now()+lifetime);

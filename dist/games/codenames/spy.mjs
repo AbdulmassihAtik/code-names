@@ -1,4 +1,5 @@
 import {germanWord} from './card-text.mjs';
+import {mountTimer,fromWire} from './timer.mjs';
 import {readLanguage} from '../../shared/i18n.mjs';
 import {translator} from './strings.mjs';
 const player=new URL(location.href).searchParams.get('view')==='player';
@@ -13,13 +14,14 @@ const title=player?t('playerBoard'):t('key');
 document.title=title+' · '+t('brand');
 document.body.className='spy';
 document.body.innerHTML=`<main>
-  <div class="board-head"><h1></h1><span id="total"></span></div>
+  <div class="board-head"><h1></h1><div class="timer-bar"></div><span id="total"></span></div>
   <p id="status" role="status"></p>
   <div class="board-scroll" dir="rtl"><div class="board"></div></div>
 </main>`;
 const status=document.getElementById('status');
 const grid=document.querySelector('.board');
 const total=document.getElementById('total');
+const showTimer=mountTimer(document.querySelector('.timer-bar'),t);
 document.querySelector('h1').textContent=title;
 status.textContent=t('spyLoading');
 let revision=-1, reset=0, marks=new Set();
@@ -55,6 +57,7 @@ function draw(snapshot){
 
 function update(snapshot){
   if(snapshot.rev<=revision)return;
+  showTimer(snapshot.timer?fromWire(snapshot.timer):undefined);
   if(revision===-1)draw(snapshot);
   if(!player && snapshot.reset!==reset){reset=snapshot.reset;marks.clear();save();}
   const revealed=new Set(snapshot.revealed);
@@ -82,13 +85,14 @@ async function refresh(){
   if(busy || document.hidden)return;
   clearTimeout(timer);
   busy=true;
-  let delay=3000;
+  let delay=1000;
   try{
     const endpoint=player?'/api/codenames/player':'/api/codenames/spy';
     const response=await fetch(endpoint+'?id='+id,{signal:AbortSignal.timeout(8000)});
     if(response.status===401){location.reload();return;}
     if(response.status===404){
       status.textContent=t('spyExpired');grid.replaceChildren();total.textContent='';
+      document.querySelector('.timer-bar').hidden=true;
       document.removeEventListener('visibilitychange',refresh);
       return;
     }

@@ -1,4 +1,5 @@
 import {germanWord} from './card-text.mjs';
+import {mountTimer} from './timer.mjs';
 import {shareLinks,syncSpies} from './share.mjs';
 import {initDesign} from '../../shared/design.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
@@ -33,6 +34,11 @@ let durable=true;
 let state, pending, toastTimer;
 try{state=restore(localStorage.getItem(storageKey));}catch{state=fresh();durable=false;}
 if(viewer) document.body.classList.add('viewer');
+const timerBar=document.createElement('div');
+timerBar.className='timer-bar';
+if(viewer)$('total').before(timerBar);
+else $('board').parentElement.before(timerBar);
+const showTimer=mountTimer(timerBar,key=>t(key),viewer?null:command=>change({type:'timer',command}));
 const dialog=$('dialog');
 dialog.setAttribute('aria-labelledby','modal-title');
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i));
@@ -76,7 +82,7 @@ async function change(action, expected=snapshot()){
     if(next===current)return false;
     if(durable){try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{durable=false;message(t('noSave'));}}
     state=next;channel?.postMessage({state:next});render();
-    if(['generate','reveal','undo','reset','rename','switch'].includes(action.type))
+    if(['generate','reveal','undo','reset','rename','switch','timer'].includes(action.type))
       syncSpies(next,action.type==='generate' && next.config===current.config?'switch':action.type,error=>message(spyError(error)));
     return true;
   };
@@ -160,6 +166,7 @@ function localize(){
   document.title=t('pageTitle');document.querySelector('meta[name="description"]').content=t('description');
 }
 function render(){
+  showTimer(state.timers?.[state.active]);
   $('bilingual').checked=bilingual;
   document.body.classList.toggle('bilingual',bilingual);
   const languages=bilingual?['ar','de']:[language];

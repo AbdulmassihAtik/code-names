@@ -1,4 +1,5 @@
 import {boards} from './boards.mjs';
+import {changeTimer,validTimer} from './timer.mjs';
 import {teams, generate, valid, edition} from './generator.mjs';
 export {teams};
 export const activeTeams = board => teams.slice(0,board.count ?? teams.length);
@@ -43,6 +44,10 @@ function cleanNames(input) {
 }
 
 export function reduce(s, action) {
+  if(action.type==='timer'){
+    const timer=changeTimer(s.timers?.[s.active],action.command,action.now);
+    return {...s,rev:s.rev+1,timers:{...s.timers,[s.active]:timer}};
+  }
   if(action.type==='rename') {
     const teamNames=cleanNames({...s.teamNames,...action.names});
     if(JSON.stringify(teamNames)===JSON.stringify(s.teamNames ?? {}))return s;
@@ -54,8 +59,9 @@ export function reduce(s, action) {
     const config={seed,count,size,difficulty,target,edition};
     if(s.config && !s.logs[boards.length].length && Object.keys(config).every(k=>config[k]===s.config[k]))
       return reduce(s,{type:'switch',index:boards.length});
-    return {...s, config, active:boards.length, rev:s.rev+1,
+    const next={...s, config, active:boards.length, rev:s.rev+1,
       logs:[...s.logs.slice(0,boards.length), []]};
+    return clearTimer(next,boards.length);
   }
   const i=s.active, board=boardAt(s), teams=activeTeams(board), v=view(board,s.logs[i]);
   if(action.type==='switch') {
@@ -73,7 +79,14 @@ export function reduce(s, action) {
   } else if(action.type==='end' && !v.done && (!v.trapThisTurn||v.hitTeams.length)) next=[...log,{type:'end'}];
   else return s;
   const logs=s.logs.slice();logs[i]=next;
-  return {...s,rev:s.rev+1,logs};
+  const updated={...s,rev:s.rev+1,logs};
+  return action.type==='reset'?clearTimer(updated,i):updated;
+}
+function clearTimer(state,index){
+  if(!state.timers?.[index])return state;
+  const timers={...state.timers};
+  delete timers[index];
+  return {...state,timers};
 }
 export function restore(raw) {
   if(!raw)return fresh();
@@ -82,6 +95,7 @@ export function restore(raw) {
     if(s?.version!==2 || !Number.isSafeInteger(s.rev) || s.rev<0 ||
       !Number.isInteger(s.active) || !Array.isArray(s.logs)) return fresh();
     if(s.teamNames!==undefined) s.teamNames=cleanNames(s.teamNames);
+    if(s.timers)s.timers=Object.fromEntries(Object.entries(s.timers).filter(([i,timer])=>/^[0-5]$/.test(i) && validTimer(timer)));
     function validLog(list, length, roles) {
       return Array.isArray(list) && list.every(e=>e && (e.type==='end' ||
         (e.type==='reveal' && Number.isInteger(e.id) && e.id>=0 && e.id<length) ||

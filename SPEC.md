@@ -108,7 +108,10 @@ The Worker gates GET and POST at `/api/codenames/spy` and GET at
 Publishing requires a same-origin request and a random host token. The
 Worker derives separate spy and player IDs from the token. It stores a
 second snapshot under a player-specific Durable Object name with bilingual
-words, revealed roles only, team names, size and revision. It omits the
+words, revealed roles only, team names, size, revision and optional timer.
+Both APIs exchange the remaining whole milliseconds and a running flag.
+The Worker tracks elapsed time between updates so joining clients do not
+need synchronized device clocks. The player snapshot omits the
 board index, seed and configuration. Custom snapshots require a supported bank edition (or no edition for legacy games) and a trimmed seed. Optional team names are limited to active colors and 20 UTF-16 units per name. Snapshots expire
 at the same deadline, 12 hours after the first spy publication. The player
 snapshot uses the revision accepted by the spy object, including on stale
@@ -377,3 +380,5 @@ The manual acceptance checks are:
 - 2027-01-01T22:39:57Z - Added authenticated, read-only Codenames player snapshots with separate IDs and storage.
 
 - 2027-01-01T22:54:40Z - Keep player snapshots on the accepted spy revision and original expiry during retries.
+
+- 2027-01-01T23:07:27Z - Synchronize optional Codenames countdowns through both protected board APIs.

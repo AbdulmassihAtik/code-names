@@ -1,6 +1,14 @@
 import {translator as createTranslator} from '../../shared/i18n.mjs';
 
 export const labels = {
+  timerStart: ["ابدأ","Start"],
+  timerPause: ["إيقاف مؤقت","Pause"],
+  timerReset: ["إعادة المؤقت إلى 30 ثانية","Timer auf 30 Sekunden zurücksetzen"],
+  timerAdd: ["إضافة 15 ثانية","15 Sekunden hinzufügen"],
+  timerSubtract: ["طرح 15 ثانية","15 Sekunden abziehen"],
+  timerPaused: ["المؤقت متوقف","Timer pausiert"],
+  timerRunning: ["المؤقت يعمل","Timer läuft"],
+  timerDone: ["انتهى الوقت","Zeit abgelaufen"],
   brand: ["الأسماء الحركية","Codenames"],
   pageTitle: ["الأسماء الحركية · لوحة اللعب","Codenames · Spielbrett"],
   description: ["لوحات مخصصة بالعربية والألمانية لفريقين إلى أربعة فرق.","Eigene Spielbretter für 2 bis 4 Teams auf Deutsch und Arabisch."],

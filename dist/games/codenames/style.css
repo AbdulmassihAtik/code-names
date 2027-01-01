@@ -348,3 +348,32 @@ body.bilingual .board .card{container-type:inline-size;flex-direction:column;pad
   .viewer.bilingual[data-size="8"] .card-word[lang=ar]{font-size:1rem}
   .viewer.bilingual[data-size="8"] .card-word[lang=de]{font-size:.875rem}
 }
+
+/* Keep the countdown outside the horizontally scrolling grid. */
+.board-shell>.timer-bar,.viewer .board-head,.spy .board-head{
+  position:sticky;top:0;z-index:3;background:inherit;padding-block:5px
+}
+.spy .board-head{background:var(--page);flex-wrap:wrap}
+.timer-bar:not([hidden]){display:flex;align-items:center;justify-content:center;direction:ltr;gap:6px;flex-wrap:wrap}
+.board-head>.timer-bar[hidden]{display:none}
+.board-shell>.timer-bar{margin:0 0 5px}
+.timer-face{display:inline-flex;align-items:center;gap:8px;justify-content:center;
+  padding:0 13px;min-height:42px;border-radius:10px;background:var(--ink);color:var(--page);
+  font:700 clamp(1.4rem,2.1vw,1.9rem)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.timer-face span{font-size:.52em}
+.timer-face.urgent{background:#b21c38;color:#fff}
+.timer-bar button{min-height:42px;min-width:44px;padding:3px 11px;border:1px solid var(--line);
+  border-radius:9px;font-weight:700;color:var(--purple);background:var(--surface)}
+.timer-bar button:disabled{opacity:.55}
+.timer-bar button:enabled:hover{border-color:var(--purple)}
+.timer-bar [data-timer=toggle]{background:var(--action);color:var(--on-action);min-width:98px}
+.timer-bar [data-timer=reset]{font:700 1.45rem system-ui}
+@media(max-width:520px){
+  .timer-bar:not([hidden]){gap:4px}
+  .timer-face{padding:0 8px;gap:5px;font-size:1.26rem}
+  .timer-bar button{padding-inline:5px;font-size:.9rem;min-width:39px}
+  .timer-bar [data-timer=toggle]{min-width:66px}
+  :is(.spy,.viewer) .board-head{display:grid;grid-template-columns:1fr auto}
+  :is(.spy,.viewer) .board-head .timer-bar{grid-area:1/2/3/3}
+  :is(.spy,.viewer) .board-head #total{grid-area:2/1}
+}

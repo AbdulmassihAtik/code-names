@@ -124,6 +124,21 @@ and BroadcastChannel; the display cannot perform host actions and hides the
 **All games** host link. On both views, the header logo and name form one
 link back to the game library.
 
+## Countdown
+
+Each board starts paused at 00:30. The host can start, pause, resume, add
+or subtract 15 seconds, or reset to a paused 00:30. Adjustments work while
+running or paused. The last five seconds use a warning color. At zero the
+clock stops without affecting play. Start at zero starts a fresh 30 seconds.
+The projector, spy and player views show the countdown without controls.
+The timer stays above the cards as the board scrolls.
+
+The optional save field `timers` maps board indices to remaining milliseconds
+and a local start timestamp (zero when paused). Timers keep running through
+reloads and board switches. Timer controls advance the revision independently
+of undo history. Reveals, undo and turn changes leave the timer alone.
+Resetting a board or replacing a generated board clears that board's timer.
+
 ## Spy and player links
 
 Opening the leader key creates two links for the current board, each with
@@ -141,7 +156,7 @@ There are no game controls.
 Tapping a tile toggles a private X saved in this browser for this link.
 Official reveals lock the tile with a faded X for all spies. Undo restores
 the previous private mark. Reset clears marks. Visible pages check every
-three seconds and retry connection failures. Both links expire together
+second and retry connection failures. Both links expire together
 12 hours after the board was first shared, even if the player link was added later.
 The host checks both IDs before offering links. Reopening the key replaces an expired link or one whose last attempted revision is ahead of the restored game. Expired tokens
 are discarded on sync. Authentication failures prompt sign-in in another tab.
@@ -153,13 +168,14 @@ game. Superseded updates stop retrying and suppress stale errors.
 The host saves a per-slot token under `asmaa.plus.codenames.spy.host.`
 and spies save marks under `asmaa.plus.codenames.spy.marks.` plus the read ID.
 Snapshots contain the board index, optional generation settings, revision,
-reset revision, optional team names and revealed indices. Older updates cannot replace newer ones.
+reset revision, optional team names, optional timer and revealed indices. Older updates cannot replace newer ones.
 
 ## Game code map
 
 | File in dist/games/codenames | Responsibility |
 |---|---|
 | index.html | Board, host controls, scores, dialogs, display controls, and return link |
+| timer.mjs | Countdown arithmetic, shared display, host controls and duration exchange |
 | entry.mjs, share.mjs, spy.mjs | Choose host, display, spy or player mode, publish snapshots and render private spy marks |
 | card-text.mjs | German word breaks shared by cards and spy maps |
 | app.mjs | Input handling, rendering, confirmation dialogs, language updates, local persistence, and display synchronization |
@@ -192,6 +208,8 @@ reset revision, optional team names and revealed indices. Older updates cannot r
    links. Check positions, spy colors, private marks after reload, host reveal,
    undo, reset, and isolation from other boards and the projector. Confirm
    players see only revealed colors and cannot mark or reveal cards.
+9. Start the timer, join mid-countdown and compare all four views. Check
+   pause, ±15 seconds, reset, reload, zero and visibility while scrolling.
 
 ## Layout and controls
 
@@ -247,3 +265,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2027-01-01T22:39:57Z - Added a bilingual player link alongside the leader key that follows host reveals, undo and reset.
 
 - 2027-01-01T22:54:40Z - Document paired link validation, shared expiry and player acceptance checks.
+
+- 2027-01-01T23:07:27Z - Added a shared per-board countdown with host controls and read-only displays.

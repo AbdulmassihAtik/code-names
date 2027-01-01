@@ -68,6 +68,49 @@ test('bilingual bank and board constraints across every legal setting',()=>{
   }
 });
 
+test('sequential deals reserve a trap and neutral while giving earlier teams extra words',()=>{
+  for(const size of sizes)for(const count of [2,3,4])for(const difficulty of difficulties){
+    const max=maximum(size,count,true);
+    assert.ok(max>=2 && recommended(size,count,true)<=max);
+    const options={...config,sequential:true,size,count,difficulty};
+    assert.throws(()=>generate({...options,target:max+1}),RangeError);
+    for(let target=2;target<=max;target++){
+      const {cards}=generate({...options,target});
+      const total=role=>cards.filter(c=>c.role===role).length;
+      assert.equal(cards.length,size**2);
+      assert.equal(total('X'),1);
+      assert.ok(total('N')>=1);
+      teams.forEach((role,i)=>assert.equal(total(role),i<count?target+count-1-i:0));
+    }
+  }
+});
+
+test('sequential reveals win immediately at each individual target and undo reopens play',()=>{
+  const options={...config,sequential:true,size:4,target:2};
+  const start=reduce(fresh(),{type:'generate',config:options});
+  const board=boardAt(start);
+  const ids=role=>board.cards.flatMap((card,i)=>card.role===role?[i]:[]);
+  const reveal=(s,id)=>reduce(s,{type:'reveal',id});
+  const result=s=>view(board,s.logs[s.active]);
+  const trap=reveal(start,ids('X')[0]);
+  assert.equal(reduce(trap,{type:'trap',teams:['B']}),trap);
+  assert.equal(reduce(trap,{type:'end'}),trap);
+  for(const role of teams){
+    const cards=ids(role);
+    const last=cards.pop();
+    const before=cards.reduce(reveal,trap);
+    assert.equal(result(before).done,false);
+    const won=reveal(before,last);
+    assert.deepEqual(result(restore(JSON.stringify(won))).winners,[role]);
+    assert.equal(reveal(won,ids('N')[0]),won);
+    assert.deepEqual(result(reduce(won,{type:'undo'})),result(before));
+  }
+  assert.equal(reduce(start,{type:'generate',config:options}),start);
+  const regular=reduce(start,{type:'generate',config:{...options,sequential:false}});
+  assert.ok(!boardAt(regular).sequential);
+  assert.equal(view(boardAt(regular),[{type:'end'}]).turn,2);
+});
+
 test('difficulty changes clean and contested associations equally for each team',()=>{
   for(const count of [2,3,4]) for(const difficulty of difficulties){
     const {cards}=generate({...config,count,difficulty});

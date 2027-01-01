@@ -6,15 +6,19 @@ export const edition = 2;
 export const teams = ['R', 'B', 'G', 'Y'];
 export const difficulties = ['easy', 'normal', 'hard'];
 export const sizes = [4, 5, 6, 7, 8];
-export const recommended = (size, count) => Math.round(size ** 2 * .76 / count);
-export const maximum = (size, count) => Math.floor((size ** 2 - 2) / count);
+export const extras = (count,sequential) => sequential ? count*(count-1)/2 : 0;
+export const maximum = (size,count,sequential=false) => Math.floor((size**2-2-extras(count,sequential))/count);
+export const recommended = (size,count,sequential=false) =>
+  Math.min(maximum(size,count,sequential),Math.round(size**2*.76/count));
+export const teamTarget = (board,role) => board.target+(board.sequential?board.count-1-teams.indexOf(role):0);
 
 export function valid(config) {
   const {seed, count, size, difficulty, target} = config ?? {};
   return (config?.edition === undefined || [1,edition].includes(config.edition)) &&
     typeof seed === 'string' && seed.length <= 48 && seed.trim() === seed && !!seed &&
     [2,3,4].includes(count) && sizes.includes(size) && difficulties.includes(difficulty) &&
-    Number.isInteger(target) && target >= 2 && target <= maximum(size, count);
+    (config.sequential===undefined || typeof config.sequential==='boolean') &&
+    Number.isInteger(target) && target >= 2 && target <= maximum(size,count,config.sequential);
 }
 
 // FNV-style string mixing followed by Mulberry32. Keep all sampling local to this seed.
@@ -79,7 +83,13 @@ export function generate(config) {
     }
     while (left-- > 0) deal(team);
   });
+  // Deal the unequal extras separately so rival assignments stay balanced.
+  if(config.sequential){
+    for(const role of teams.slice(0,count)){
+      for(let n=target;n<teamTarget(config,role);n++)deal(role);
+    }
+  }
   deal('X');
   while (cards.length < size ** 2) deal('N');
-  return {custom:true, size, target, limit:target+3, count, cards:shuffle(cards)};
+  return {custom:true, size, target, ...(config.sequential?{sequential:true}:{limit:target+3}), count, cards:shuffle(cards)};
 }

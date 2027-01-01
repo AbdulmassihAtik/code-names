@@ -1,6 +1,6 @@
 import {boards} from './boards.mjs';
 import {changeTimer,validTimer} from './timer.mjs';
-import {teams, generate, valid, edition} from './generator.mjs';
+import {teams, generate, valid, edition, teamTarget} from './generator.mjs';
 export {teams};
 export const activeTeams = board => teams.slice(0,board.count ?? teams.length);
 export const boardAt = (s,i=s.active) => i===boards.length && s.config ? generate({...s.config,edition:s.config.edition ?? 1}) : boards[i];
@@ -17,11 +17,16 @@ export function view(board, events) {
     if (e.type === 'reveal' && Number.isInteger(e.id) && board.cards[e.id] && !cards.has(e.id)) {
       cards.add(e.id); last=e.id; count++;
       const role=board.cards[e.id].role;
-      if (role === 'X') trapThisTurn=true;
-      if (teams.includes(role)) scores[role]++;
+      if (role === 'X' && !board.sequential) trapThisTurn=true;
+      if (teams.includes(role)) {
+        scores[role]++;
+        if(board.sequential && scores[role]===teamTarget(board,role)){
+          done=true;winners=[role];
+        }
+      }
     } else if(e.type === 'trap' && trapThisTurn && Array.isArray(e.teams)) {
       hitTeams=teams.filter(t=>e.teams.includes(t));
-    } else if(e.type === 'end' && (!trapThisTurn || hitTeams.length)) {
+    } else if(e.type === 'end' && !board.sequential && (!trapThisTurn || hitTeams.length)) {
       const highest=Math.max(...Object.values(scores));
       if (highest===board.target || turn===board.limit) {
         done=true; winners=teams.filter(t=>scores[t]===highest);
@@ -57,7 +62,8 @@ export function reduce(s, action) {
     if(!valid(action.config)) return s;
     const {seed,count,size,difficulty,target}=action.config;
     const config={seed,count,size,difficulty,target,edition};
-    if(s.config && !s.logs[boards.length].length && Object.keys(config).every(k=>config[k]===s.config[k]))
+    if(action.config.sequential)config.sequential=true;
+    if(s.config && !!config.sequential===!!s.config.sequential && !s.logs[boards.length].length && Object.keys(config).every(k=>config[k]===s.config[k]))
       return reduce(s,{type:'switch',index:boards.length});
     const next={...s, config, active:boards.length, rev:s.rev+1,
       logs:[...s.logs.slice(0,boards.length), []]};
@@ -76,7 +82,7 @@ export function reduce(s, action) {
     const hits=teams.filter(k=>action.teams.includes(k));
     if(!hits.length || hits.join()===v.hitTeams.join())return s;
     next=[...log,{type:'trap',teams:hits}];
-  } else if(action.type==='end' && !v.done && (!v.trapThisTurn||v.hitTeams.length)) next=[...log,{type:'end'}];
+  } else if(action.type==='end' && !board.sequential && !v.done && (!v.trapThisTurn||v.hitTeams.length)) next=[...log,{type:'end'}];
   else return s;
   const logs=s.logs.slice();logs[i]=next;
   const updated={...s,rev:s.rev+1,logs};

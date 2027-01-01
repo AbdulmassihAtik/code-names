@@ -112,7 +112,10 @@ words, revealed roles only, team names, size, revision and optional timer.
 Both APIs exchange the remaining whole milliseconds and a running flag.
 The Worker tracks elapsed time between updates so joining clients do not
 need synchronized device clocks. The player snapshot omits the
-board index, seed and configuration. Custom snapshots require a supported bank edition (or no edition for legacy games) and a trimmed seed. Optional team names are limited to active colors and 20 UTF-16 units per name. Snapshots expire
+board index, seed and configuration. Custom snapshots use the board generator's
+validation, including a supported bank edition (or no edition for legacy games),
+a trimmed seed and enough room for extra words if the optional boolean
+`sequential` is enabled. Optional team names are limited to active colors and 20 UTF-16 units per name. Snapshots expire
 at the same deadline, 12 hours after the first spy publication. The player
 snapshot uses the revision accepted by the spy object, including on stale
 retries. Durable Object alarms remove expired snapshots. Static hosting
@@ -382,3 +385,5 @@ The manual acceptance checks are:
 - 2027-01-01T22:54:40Z - Keep player snapshots on the accepted spy revision and original expiry during retries.
 
 - 2027-01-01T23:07:27Z - Synchronize optional Codenames countdowns through both protected board APIs.
+
+- 2027-01-01T23:27:58Z - Share Codenames board validation with the Worker for sequential room settings.

@@ -244,7 +244,7 @@ test('spy links require login and only the host token can publish to its board',
     assert.equal((await post({...snapshot,teamNames})).status,400);
   }
   const settings={seed:'game',size:6,count:4,target:7,difficulty:'normal'};
-  for(const invalid of [{edition:3},{edition:'2'},{edition:null},{seed:' game'},{seed:'game '}]){
+  for(const invalid of [{edition:3},{edition:'2'},{edition:null},{seed:' game'},{seed:'game '},{sequential:1},{sequential:true,target:8}]){
     assert.equal((await post({...snapshot,index:5,config:{...settings,...invalid}})).status,400);
   }
   for(const edition of [undefined,1,2]){
@@ -258,6 +258,13 @@ test('spy links require login and only the host token can publish to its board',
   async function readPlayer(id){
     return (await request('/api/codenames/player?id='+id,{headers:{Cookie:cookie}})).json();
   }
+  const sequential={...settings,edition:2,sequential:true};
+  const shared=await (await post({...snapshot,index:5,config:sequential},crypto.randomUUID().replaceAll('-','').repeat(2))).json();
+  const spy=await (await request(path+'?id='+shared.id,{headers:{Cookie:cookie}})).json();
+  assert.deepEqual(spy.config,sequential);
+  const {boardAt}=await import('../dist/games/codenames/game.mjs');
+  const expected=boardAt(spy,spy.index).cards.map(({ar,de,role},i)=>i===2?{ar,de,role}:{ar,de});
+  assert.deepEqual((await readPlayer(shared.playerId)).cards,expected);
   const {id,playerId}=await (await post(snapshot)).json();
   const playerPath='/api/codenames/player?id='+playerId;
   assert.match(playerId,/^[a-f0-9]{64}$/);

@@ -3,6 +3,7 @@ import {mountTimer} from './timer.mjs';
 import {shareLinks,syncSpies} from './share.mjs';
 import {initDesign} from '../../shared/design.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
+import {teamTarget} from './generator.mjs';
 import {boards} from './boards.mjs';
 import {setupBoard} from './setup.mjs';
 import {boardAt,activeTeams,maxTeamName,icons,fresh,view,reduce,restore} from './game.mjs';
@@ -111,7 +112,11 @@ function reveal(id){
   openModal({title:t('question'),mark:'eye',body:'<p>'+t('explainReveal')+'</p><div class="sample"><strong>'+word(id)+'</strong><span>'+t('number',{n:id+1})+'</span></div>',ok:t('confirm'),accept:async stamp=>{
     if(await change({type:'reveal',id},stamp)){
       message(t('notice',{word:word(id),team:teamName(role)}));
-      if(role==='X') trapForm();
+      if(currentBoard.sequential){
+        const result=view(currentBoard,state.logs[state.active]);
+        if(result.done)message(t('winners',{names:names(result.winners)}));
+        else if(role==='X')message(t('sequentialTrap'));
+      }else if(role==='X')trapForm();
     }
   }});
 }
@@ -176,7 +181,7 @@ function render(){
   document.body.dataset.size=b.size;
   document.documentElement.style.setProperty('--team-count',activeTeams(b).length);
   document.documentElement.style.setProperty('--columns',b.size);
-  document.documentElement.style.setProperty('--target',b.target);
+
   $('title').textContent=b.custom?t('custom'):t('board',{n:index+1});
   $('generate').textContent=t(state.config?'settings':'create');
   $('total').textContent=t('revealed',{n:v.cards.size,max:b.cards.length});
@@ -219,7 +224,10 @@ function render(){
   const prev=document.activeElement?.dataset.card;
   $('board').replaceChildren(fragment);
   if(prev!==undefined && !dialog.open)$('board').querySelector('[data-card="'+prev+'"]:not(:disabled)')?.focus({preventScroll:true});
-  $('scores').innerHTML=activeTeams(b).map(k=>'<div class="team '+k+'"><div class="team-head"><span class="crest">'+icon(icons[k])+'</span><span class="team-name"></span><span class="score-val" aria-label="'+t('score',{n:v.scores[k],max:b.target})+'"><b>'+v.scores[k]+'</b><span>/</span>'+b.target+'</span></div><div class="meter" aria-hidden="true">'+Array.from({length:b.target},(_,j)=>'<span class="'+(j<v.scores[k]?'filled':'')+'"></span>').join('')+'</div>'+(v.restricted.includes(k)&&!v.done?'<small class="restriction">'+t('limited')+'</small>':'')+'</div>').join('');
+  $('scores').innerHTML=activeTeams(b).map(k=>{
+    const target=teamTarget(b,k);
+    return '<div class="team '+k+'" style="--target:'+target+'"><div class="team-head"><span class="crest">'+icon(icons[k])+'</span><span class="team-name"></span><span class="score-val" aria-label="'+t('score',{n:v.scores[k],max:target})+'"><b>'+v.scores[k]+'</b><span>/</span>'+target+'</span></div><div class="meter" aria-hidden="true">'+Array.from({length:target},(_,j)=>'<span class="'+(j<v.scores[k]?'filled':'')+'"></span>').join('')+'</div>'+(v.restricted.includes(k)&&!v.done?'<small class="restriction">'+t('limited')+'</small>':'')+'</div>';
+  }).join('');
   activeTeams(b).forEach((role,i)=>{
     const slot=$('scores').children[i].querySelector('.team-name');
     const label=document.createElement(viewer?'bdi':'button');
@@ -235,14 +243,15 @@ function render(){
   });
   $('hint').textContent=t(v.done?'counted':viewer?'adminReveals':'choose');
   $('undo').disabled=!events.length;$('reset').disabled=!events.length;
-  $('round-title').textContent=v.done?t('outcome'):t('roundNumber',{n:v.turn,max:b.limit});
-  $('round-note').textContent=v.done?t(v.winners.length>1?'tied':'winners',{names:names(v.winners)}):v.count?t('roundCount',{n:v.count}):t('wait');
+  $('round-title').textContent=v.done?t('outcome'):b.sequential?t('sequential'):t('roundNumber',{n:v.turn,max:b.limit});
+  $('round-note').textContent=v.done?t(v.winners.length>1?'tied':'winners',{names:names(v.winners)}):
+    b.sequential?t(b.cards[v.last]?.role==='X'?'sequentialTrap':'sequentialWin'):v.count?t('roundCount',{n:v.count}):t('wait');
   $('penalty').replaceChildren();
   if(v.trapThisTurn&&!v.done){
     if(!viewer){const btn=document.createElement('button');btn.className='trap-set';btn.textContent=v.hitTeams.length?t('trapHits',{names:names(v.hitTeams)}):t('markTrap');btn.onclick=trapForm;$('penalty').append(btn);}
     else if(v.hitTeams.length)$('penalty').textContent=t('trapHits',{names:names(v.hitTeams)});
   }
-  $('end').hidden=v.done;$('end').innerHTML=icon('check')+t('end');layout();
+  $('end').hidden=v.done||!!b.sequential;$('end').innerHTML=icon('check')+t('end');layout();
 }
 $('key').onclick=async()=>{
   if(viewer)return;
@@ -304,7 +313,8 @@ $('undo').onclick=()=>{
 $('reset').onclick=()=>openModal({title:currentBoard.custom?t('reset'):t('resetTitle',{n:state.active+1}),mark:'turn',body:'<p>'+t('resetDesc')+'</p>',ok:t('resetConfirm'),accept:stamp=>change({type:'reset'},stamp)});
 $('help').onclick=()=>{
   const b=currentBoard,vars={target:b.target,neutral:b.cards.filter(c=>c.role==='N').length,max:b.limit};
-  openModal({title:t('help'),mark:'help',body:'<ul>'+['rule1','rule2','rule3','rule4','rule5'].map(k=>'<li>'+t(k,vars)+'</li>').join('')+'</ul>'+(viewer?'':'<p>'+t('projectInfo')+'</p>')});
+  const rules=b.sequential?['sequentialHint','sequentialPlay','sequentialWin','sequentialTrap']:['rule1','rule2','rule3','rule4','rule5'];
+  openModal({title:t('help'),mark:'help',body:'<ul>'+rules.map(k=>'<li>'+t(k,vars)+'</li>').join('')+'</ul>'+(viewer?'':'<p>'+t('projectInfo')+'</p>')});
 };
 $('project').onclick=()=>{const url=new URL(location.href);url.hash='';url.searchParams.set('view','display');const w=window.open(url.href,'asmaa_plus_projector');if(w)w.focus();else message(t('popups'));};
 $('full').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{message(t('fullError'));}};

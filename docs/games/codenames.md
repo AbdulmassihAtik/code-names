@@ -32,7 +32,7 @@ boards, changing language or resetting reveals never rerolls the board.
 - Enter a case-sensitive seed (1–48 UTF-16 units after trimming), or use the
   random suggestion. Choose 2–4 teams, a square side of 4–8, and difficulty.
   Defaults are four teams, 6×6 and medium. Teams use R, B, G, Y in order.
-- The target defaults to round(0.76 × area / teams), matching the original
+- In simultaneous play the target defaults to round(0.76 × area / teams), matching the original
   four-team targets. Changing size or team count restores this default.
   Extra options contains a slider from 2 to floor((area − 2) / teams) and
   an automatic reset. Keep one trap and at least one neutral. The turn
@@ -57,6 +57,31 @@ boards, changing language or resetting reveals never rerolls the board.
   New boards store `config.edition = 2`. Unversioned saves and spy links
   still use the original 128 groups and generation rules. Setup warns
   before replacing a legacy board. Freeze each edition’s bank and rules.
+
+### Sequential play
+
+Custom setup offers an optional **اللعب بالتناوب / Reihum spielen** switch.
+The default and all five printed boards use simultaneous play. Changing mode
+creates a replacement board with new links. The usual confirmation applies
+when the custom slot has progress. Old saves without `config.sequential`
+keep their original rules and layouts.
+
+The slider sets the last team's target. Each earlier team gets one more
+word than the team after it, in score list order (R, B, G, Y). Two teams
+get offsets +1/0, three get +2/+1/0 and four get +3/+2/+1/0. For n teams
+reserve n(n−1)/2 extra cards and cap the base at
+floor((area − 2 − extras) / n). Keep one trap and at least one neutral.
+Deal the usual equal base first, then the extras from separate word groups
+in team order before the trap, neutrals and final shuffle. Setup previews
+the targets and the host and projector show an individual meter per team.
+
+Teams manage turns at the table in list order. A correct guess allows
+another guess. Stopping, a neutral, a rival word or the trap passes play
+to the next team. The team that hit the trap gets just one guess on its
+next turn, tracked at the table. The app confirms and scores each reveal
+independently. There is no trap form, round button or turn limit. The first
+team to complete its own target wins immediately, even on a rival's guess.
+Undoing the final reveal reopens play.
 
 ### Choosing words
 
@@ -91,8 +116,8 @@ those names. Only the host can edit them.
 ## Rules and state
 
 - Hidden tiles start with a neutral appearance. Selecting a tile asks for confirmation. Cancel preserves the board. A confirmed reveal scores for the team that owns the tile, regardless of who guessed it. Revealing the same tile twice cannot award another point.
-- Neutral tiles score zero. After a trap, the host identifies all teams that reached it. Each affected team is limited to one guess next turn. The host resolves guesses and applies this limit in play.
-- At turn end, finish if a team reached the target or the turn limit was reached. Highest score wins and equal highest scores share the win.
+- Neutral tiles score zero. In simultaneous play, after a trap, the host identifies all teams that reached it. Each affected team is limited to one guess next turn. The host resolves guesses and applies this limit in play.
+- In simultaneous play, finish at turn end if a team reached the target or the turn limit was reached. Highest score wins and equal highest scores share the win.
 - Each board has its own action history. Undo removes the latest action on the active board. Reset clears that board. Switching boards preserves the others.
 - The browser stores game progress locally and synchronizes the admin and display tabs in the same browser profile and origin. Another device or hostname has independent progress.
 - Display mode is for projection in a trusted game. Spy and player pages follow host reveals across devices. The player API omits hidden roles, but signed-in users can still look up the five fixed boards in the game assets or reproduce a generated board if they know its settings and seed.
@@ -210,6 +235,9 @@ reset revision, optional team names, optional timer and revealed indices. Older 
    players see only revealed colors and cannot mark or reveal cards.
 9. Start the timer, join mid-countdown and compare all four views. Check
    pause, ±15 seconds, reset, reload, zero and visibility while scrolling.
+10. Create a sequential 4×4 board with four teams. Check 5/4/3/2 targets,
+    a trap without a team form, immediate victory and undo. Switch back
+    to simultaneous play and confirm the round button returns.
 
 ## Layout and controls
 
@@ -267,3 +295,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2027-01-01T22:54:40Z - Document paired link validation, shared expiry and player acceptance checks.
 
 - 2027-01-01T23:07:27Z - Added a shared per-board countdown with host controls and read-only displays.
+
+- 2027-01-01T23:27:58Z - Added optional sequential play with staggered word targets and immediate wins on custom boards.

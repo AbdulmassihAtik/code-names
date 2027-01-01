@@ -205,6 +205,8 @@ aside{grid-template-columns:minmax(0,1fr);}
 .setup label,.setup #seed{flex:1;min-width:0}
 .setup input:not([type=range]),.setup select{width:100%;font:inherit;color:var(--ink);background:var(--surface,#fff);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 .setup select{display:block;margin-top:4px}
+.setup .mode{display:flex;align-items:center;gap:9px;cursor:pointer}
+.setup .mode input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--action);cursor:pointer}
 .setup small{font-weight:500;line-height:1.45;color:var(--muted)}
 .setup summary{cursor:pointer;padding-block:6px}
 .setup strong{background:#8065cd18;padding:10px;border-radius:8px;text-align:center;font-size:.94rem}

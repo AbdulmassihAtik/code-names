@@ -1,4 +1,5 @@
 import {boardAt} from '../dist/games/codenames/game.mjs';
+import {valid} from '../dist/games/codenames/generator.mjs';
 import {fromWire,toWire} from '../dist/games/codenames/timer.mjs';
 
 const lifetime = 12 * 60 * 60 * 1000;
@@ -63,13 +64,8 @@ function validSnapshot(data) {
       data.timer.ms<0 || typeof data.timer.running!=='boolean'))return false;
   let size = [6,6,6,7,8][data.index];
   if (data.index===5) {
-    const {seed,count,size:side,target,difficulty,edition}=data.config ?? {};
-    if (typeof seed!=='string' || !seed || seed.trim()!==seed || seed.length>48 ||
-        (edition!==undefined && edition!==1 && edition!==2) ||
-        ![2,3,4].includes(count) || ![4,5,6,7,8].includes(side) ||
-        !['easy','normal','hard'].includes(difficulty) ||
-        !Number.isInteger(target) || target<2 || target*count>side**2-2) return false;
-    size=side;
+    if(!valid(data.config))return false;
+    size=data.config.size;
   }
   if(data.teamNames!==undefined){
     const roles=['R','B','G','Y'].slice(0,data.index===5?data.config.count:4);

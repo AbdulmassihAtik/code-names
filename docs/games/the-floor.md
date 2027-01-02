@@ -42,6 +42,14 @@ in addition to the original local mode.
     levels. Adjacent levels overlap smoothly while Level 1 and Level 5 stay
     disjoint, keeping even narrow single-subcategory pools playable at every
     difficulty.
+  - For this beta audience, levels 1 and 2 prioritize North Africa and
+    familiar American countries. Keep Brazil and Mexico accessible, with
+    Argentina and South Africa from level 2. Most sub-Saharan, Central and
+    South American flags and outlines start at level 3 or higher.
+  - Landmark starter rounds favor widely recognized silhouettes. Keep less
+    familiar structures and similar skyline towers for higher levels. Use
+    architectural details and landscape cues without text on the image.
+    Rebalance both catalog tables together without reordering saved card IDs.
   - The setup form shows a live matching card count and prevents preparing an
     empty deck when no subcategories or no difficulty levels are selected.
 
@@ -293,3 +301,5 @@ Sign in on both devices before creating or joining a remote room.
 - 2027-01-02T00:18:36Z - Refresh clocks on wake, recover from connection failures, show phone penalties and limit image preloads.
 
 - 2027-01-02T00:23:43Z - Handle missed offline events on wake, clear stale room indicators and refine the Arabic beta description.
+
+- 2027-01-02T02:24:00Z - Rebalance flags, maps and landmarks for beta players and redraw 39 landmark cards.

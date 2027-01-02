@@ -222,7 +222,16 @@ Focused acceptance checks:
 
 The logo returns to the library. The localized design slider shares the
 Studio, Arcade and Index preference without resetting play.
-The presentation follows the saved design with the slider hidden.
+Both the controller and windowed presentation expose the slider. Fullscreen
+hides the slider and navigation. Tabs in the same browser profile follow the
+saved preference. Separate devices can choose independently.
+
+Studio places illuminated clocks above a dark picture stage. Arcade places
+contrasting player tiles on either side of the picture, moving them below it
+on narrow stages. Index stacks clocks beside the picture and switches to a
+compact row above it on narrow stages. Each design also styles the private
+answer and judging controls. The compact phone room controller keeps the
+picture hidden. Changing designs must preserve the current card and timers.
 Sign in on both devices before creating or joining a remote room.
 
 ## Change history
@@ -263,3 +272,5 @@ Sign in on both devices before creating or joining a remote room.
 - 2026-12-27T03:04:48Z - Keep the design control stable across languages. Hide it on the presentation.
 
 - 2026-12-27T03:11:24Z - Use theme action colors for selected difficulty contrast.
+
+- 2027-01-01T22:27:56Z - Explore three duel layouts on the controller and presentation, with a windowed presentation slider.

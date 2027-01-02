@@ -51,7 +51,7 @@ scripts/
   source-tokens.mjs, check-site.test.mjs
   access.test.mjs
 worker/
-  index.mjs, spy.mjs
+  index.mjs, spy.mjs, room.mjs
 ```
 
 - Each game owns its code, state, translations, styles, assets, and manifest.
@@ -103,7 +103,23 @@ PINs are never sent in URLs or included in frontend code. POST `/auth/logout`
 clears the cookie and redirects to login; the library header supplies the action.
 Both auth endpoints require an exact same-origin Origin header and reject GET.
 
-The Worker gates GET and POST at `/api/codenames/spy` and GET at
+### Codenames rooms
+
+Same-origin POST requests to `/api/codenames/room` require the site cookie
+and a 32-byte random credential in `X-Room-Token`. Host operations address
+only the room derived from the host secret. Guests send a public invitation
+ID and a separate credential whose room-specific digest identifies a seat.
+The seat identifier used for assignments grants no access. The Worker
+forwards neither cookies nor credentials. Each room uses a separate
+`room:` name in `SPY_BOARDS` and expires 12 hours after creation.
+
+The server checks assignments on each read. Waiting guests receive their
+own seat and team names. Only assigned guests after Start get a board.
+Only designated spies get hidden roles. All guest responses omit the seed
+and generation settings. Rooms reuse the snapshot validation and timer
+handling below.
+
+For older links the Worker gates GET and POST at `/api/codenames/spy` and GET at
 `/api/codenames/player`. Both require a valid access cookie or return 401.
 Publishing requires a same-origin request and a random host token. The
 Worker derives separate spy and player IDs from the token. It stores a
@@ -321,6 +337,7 @@ The manual acceptance checks are:
 |---|---|
 | dist/index.html, dist/library.css, dist/library.mjs, dist/library-strings.mjs | Library presentation, reusable card template, metadata rendering, and library text |
 | dist/catalog.mjs | Manifest registration and display order |
+| worker/room.mjs | Lobby membership, assignments, start and role-filtered Codenames snapshots |
 | worker/spy.mjs | Authenticated Codenames spy and player snapshots via the SPY_BOARDS SQLite Durable Object binding in production and previews |
 | worker/index.mjs, wrangler.jsonc | Central access gate, signed sessions, rate-limit and asset bindings |
 | dist/access/ | Public bilingual PIN page and its interface assets |
@@ -387,3 +404,5 @@ The manual acceptance checks are:
 - 2027-01-01T23:07:27Z - Synchronize optional Codenames countdowns through both protected board APIs.
 
 - 2027-01-01T23:27:58Z - Share Codenames board validation with the Worker for sequential room settings.
+
+- 2027-01-02T00:11:07Z - Added authenticated Codenames lobby operations and role-filtered guest snapshots.

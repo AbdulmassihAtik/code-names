@@ -156,7 +156,7 @@ aside{grid-template-columns:1.15fr 1fr;gap:10px}
 .card-word{overflow-wrap: anywhere; hyphens: auto;}
 .meter{grid-template-columns: repeat(var(--target,7),1fr); margin-inline: 41px 0;}
 .restriction{margin: 0; margin-inline-start: 41px;}
-.key-button{margin-top: 15px; width: 100%; font-size: .87rem;}
+
 :lang(de) .card-word{font-size:clamp(1rem,1.38vw,1.45rem);}
 :lang(de) .card-role{font-size:.73rem;}
 body:is([data-size="7"],[data-size="8"]) .card{min-height:clamp(64px,calc((100dvh - 350px) / var(--columns)),100px);}
@@ -223,11 +223,50 @@ body.bilingual .board .card{container-type:inline-size;flex-direction:column;pad
 .generated .board .card-role{line-height:1.1}
 .generated .meter{gap:1px}
 
-.spy-settings{overflow-wrap:anywhere}
-#spy-link section{display:flex;flex-wrap:wrap;gap:8px}
-#spy-link section+section{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
-#spy-link input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:var(--ink)}
-#spy-link a{text-decoration:none}
+/* One invitation and a live, host-managed roster. */
+.board-shell .board-head{flex-wrap:wrap}
+#key{padding:6px 12px;font-size:.95rem;gap:6px}
+#key svg{width:1.15em;height:1.15em}
+dialog:has(.lobby){width:min(580px,calc(100% - 24px))}
+.lobby,.lobby>div:last-child,.join-panel form{display:grid;gap:12px;min-width:0}
+.lobby p,.lobby h3{margin:0}
+.lobby .room-error:empty,.join-panel p:empty{display:none}
+.lobby .room-error{color:var(--purple);font-weight:700}
+.room-teams,.join-head,.room-invite{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.room-teams span,#assignment{padding:5px 11px;background:var(--tint,var(--lilac));color:var(--text,var(--purple));border-radius:8px;font-weight:700;overflow-wrap:anywhere}
+.room-teams .subtle{font-size:.87rem;color:var(--purple)}
+.room-invite input,.join-panel input,.seat select{font:inherit;min-width:0;padding:9px 10px;border-radius:9px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.room-invite input{flex:1;min-width:80px;font: .85rem system-ui;min-height:43px}
+.roster{display:grid;gap:6px}
+.empty-room{background:var(--page);border:1px dashed var(--line);border-radius:12px;text-align:center;padding:24px 8px;color:var(--muted)}
+.seat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 85px 36px;gap:8px;align-items:center;padding:8px;border-radius:10px;background:var(--page);border-inline-start:5px solid var(--tone,var(--line))}
+.seat bdi{overflow-wrap:anywhere;font-weight:700}
+.seat select{width:100%;padding:6px 4px}
+.seat button{min-height:38px;border:1px solid var(--line);border-radius:8px;font-weight:700;background:var(--surface)}
+.seat .remove-seat{font:1.4rem system-ui;color:var(--muted);background:none;border:0}
+.role-button[aria-pressed=true]{background:var(--action);color:var(--on-action)}
+.seat:not(.R,.B,.G,.Y) .role-button{opacity:.55}
+.lobby .quiet,.join-panel .quiet{justify-content:center;margin:0 auto}
+.joining{display:grid;place-items:center;min-height:100dvh;padding:14px}
+.join-panel{width:min(420px,100%);min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,5vw,36px);box-shadow:0 12px 40px #23184d10}
+.join-head{justify-content:space-between;color:var(--purple)}
+.join-panel h1{font-size:1.65rem;line-height:1.35;margin:26px 0 16px}
+.join-panel p{color:var(--muted);margin:16px 0 0}
+.join-panel input{background:var(--page);width:100%}
+.join-panel form label{font-weight:700}
+#waiting{display:grid;gap:12px;text-align:center}
+#person{font-size:1.3rem;font-weight:700;overflow-wrap:anywhere}
+#room-scores{margin:0 0 12px;font-size:.9rem}
+.spy h1{overflow-wrap:anywhere;min-width:0}
+@media(max-width:520px){
+  dialog:has(.lobby){padding:14px}
+  .seat{grid-template-columns:minmax(0,1fr) 80px 34px;gap:5px}
+  .seat bdi{grid-column:1/3}
+  .seat .remove-seat{grid-area:1/3}
+  .seat select{grid-column:1/2}
+  .seat .role-button{grid-column:2/4}
+  .board-shell .board-head #key{order:-1}
+}
 .spy main{padding:clamp(8px,2vw,24px)}
 .spy .board-head{direction:var(--reading)}
 .spy h1{font-size:clamp(1rem,3vw,1.5rem);margin:0}

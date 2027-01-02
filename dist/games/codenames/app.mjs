@@ -1,6 +1,7 @@
 import {germanWord} from './card-text.mjs';
 import {mountTimer} from './timer.mjs';
-import {shareLinks,syncSpies} from './share.mjs';
+import {activeRoom,syncSpies,manageRoom,configureRoom} from './share.mjs';
+import {hostLobby} from './lobby.mjs';
 import {initDesign} from '../../shared/design.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
 import {teamTarget} from './generator.mjs';
@@ -76,14 +77,22 @@ if(channel)channel.onmessage=e=>{
 if(viewer)channel?.postMessage({ask:true});
 async function change(action, expected=snapshot()){
   if(viewer)return false;
-  const run=()=>{
+  const run=async()=>{
     const current=loadCurrent();
     if(current.rev!==expected.rev || current.active!==expected.index){refresh(current);message(t('stale'));return false;}
+    const room=activeRoom(current);
+    if(room && !room.started && ['reveal','end','timer','trap'].includes(action.type)){
+      showRoom();return false;
+    }
     const next=reduce(current,action);
     if(next===current)return false;
+    if(action.lobby){
+      try{await configureRoom(current,next,action.lobby);}
+      catch(error){message(error.code?t(error.code):spyError(error));return false;}
+    }
     if(durable){try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{durable=false;message(t('noSave'));}}
     state=next;channel?.postMessage({state:next});render();
-    if(['generate','reveal','undo','reset','rename','switch','timer'].includes(action.type))
+    if(!action.lobby && ['generate','reveal','undo','reset','rename','switch','timer'].includes(action.type))
       syncSpies(next,action.type==='generate' && next.config===current.config?'switch':action.type,error=>message(spyError(error)));
     return true;
   };
@@ -120,12 +129,15 @@ function reveal(id){
     }
   }});
 }
-function editNames(focusRole){
+function editNames(focusRole,after){
   if(viewer)return;
   const roles=activeTeams(currentBoard);
   const fields=roles.map(role=>'<label class="'+role+'"><span class="crest">'+icon(icons[role])+'</span><input dir="auto" id="name-'+role+'" maxlength="'+maxTeamName+'" autocomplete="off"></label>').join('');
   openModal({title:t('editNames'),mark:'teams',body:'<p>'+t('namesHint')+'</p><div class="name-fields">'+fields+'</div>',ok:t('saveNames'),
-    accept:stamp=>change({type:'rename',names:Object.fromEntries(roles.map(role=>[role,$('name-'+role).value]))},stamp)});
+    accept:async stamp=>{
+      await change({type:'rename',names:Object.fromEntries(roles.map(role=>[role,$('name-'+role).value]))},stamp);
+      after?.();
+    }});
   for(const role of roles){
     const field=$('name-'+role);
     field.placeholder=t(role);
@@ -172,6 +184,7 @@ function localize(){
 }
 function render(){
   showTimer(state.timers?.[state.active]);
+  updateRoomButton();
   $('bilingual').checked=bilingual;
   document.body.classList.toggle('bilingual',bilingual);
   const languages=bilingual?['ar','de']:[language];
@@ -253,45 +266,31 @@ function render(){
   }
   $('end').hidden=v.done||!!b.sequential;$('end').innerHTML=icon('check')+t('end');layout();
 }
-$('key').onclick=async()=>{
+function updateRoomButton(waiting=0){
   if(viewer)return;
-  openModal({title:t('key'),mark:'eye',body:'<p>'+t('keyWarning')+'</p><div id="spy-link" role="status"></div>',cancel:t('close')});
-  const box=$('spy-link');
-  if(currentBoard.custom){
-    const settings=document.createElement('p');
-    settings.dir='auto';settings.className='spy-settings';
-    settings.textContent=t(state.config.difficulty)+' · '+t('seed')+' · '+state.config.seed;
-    box.before(settings);
-  }
-  box.textContent=t('spyLoading');
+  const room=activeRoom(state);
+  $('room-label').textContent=t(!room?'room':room.started?'manageRoom':'lobby')+(waiting?' · '+waiting:'');
+}
+function showRoom(){
+  if(viewer)return;
+  const requested=state;
+  hostLobby({state,board:currentBoard,t,openModal,current:()=>loadCurrent().rev===requested.rev,
+    rename:()=>editNames('R',showRoom),setup:id=>configure(showRoom,id),refresh:updateRoomButton,
+    canConfigure:currentBoard.custom || !activeRoom({...state,active:boards.length})});
+}
+$('key').onclick=showRoom;
+let checking=false;
+if(!viewer)setInterval(async()=>{
+  if(checking || document.hidden || dialog.open)return;
+  const room=activeRoom(state);
+  if(!room)return;
+  checking=true;
   try{
-    const requested=state;
-    const links=await shareLinks(requested,()=>loadCurrent().rev===requested.rev);
-    box.replaceChildren(linkRow(links.spy,t('key'),t('openKey')),linkRow(links.player,t('playerBoard'),t('openBoard')));
-  }catch(error){box.textContent=spyError(error);}
-
-  function linkRow(url,title,openLabel){
-    const row=document.createElement('section');
-    const heading=document.createElement('strong');
-    heading.textContent=title;
-    const input=document.createElement('input');
-    input.readOnly=true;input.dir='ltr';input.value=url;input.setAttribute('aria-label',title);
-    input.onclick=()=>input.select();
-    const copy=document.createElement('button');
-    copy.type='button';
-    copy.className='primary';copy.textContent=t('copyLink');
-    copy.setAttribute('aria-label',t('copyLink')+' · '+title);
-    copy.onclick=async()=>{
-      try{await navigator.clipboard.writeText(url);copy.textContent=t('copied');}
-      catch{input.select();message(t('manualCopy'));}
-    };
-    const open=document.createElement('a');
-    open.className='alt';open.href=url;open.target='_blank';open.rel='noopener noreferrer';
-    open.textContent=openLabel;
-    row.append(heading,input,copy,open);
-    return row;
-  }
-};
+    const result=await manageRoom(state.active,room.room,{op:'status'});
+    if(activeRoom(state)?.room===room.room)updateRoomButton(result.seats.filter(s=>!s.team).length);
+  }catch{/* Opening the room retries and reports connection errors. */}
+  finally{checking=false;}
+},5000);
 $('language').onclick=()=>{
   const next=language==='ar'?'de':'ar';setLanguage(next);
   try{localStorage.setItem(langKey,next);}catch{}
@@ -300,10 +299,18 @@ $('layout-toggle').onclick=()=>{compact=!compact;layout();};
 smallScreen.addEventListener('change',layout);
 $('board').onclick=e=>{const card=e.target.closest('[data-card]');if(card&&!card.disabled&&!viewer)reveal(Number(card.dataset.card));};
 $('tabs').onclick=e=>{const btn=e.target.closest('[data-board]');if(btn)change({type:'switch',index:Number(btn.dataset.board)});};
-$('generate').onclick=()=>{
-  if(!viewer) setupBoard({t, openModal, config:state.config, hasProgress:!!state.logs[boards.length]?.length,
-    start:(config,stamp)=>change({type:'generate',config},stamp)});
-};
+$('generate').onclick=()=>configure();
+function configure(after,lobby){
+  const existing=activeRoom(state);
+  if(currentBoard.custom && existing && !existing.started)lobby=existing.room;
+  if(!viewer)setupBoard({t,openModal,config:state.config,
+    hasProgress:!!state.logs[boards.length]?.length,
+    closesRoom:!lobby && !!activeRoom({...state,active:boards.length}),
+    start:async(config,stamp)=>{
+      await change({type:'generate',config,lobby},stamp);
+      after?.();
+    }});
+}
 $('end').onclick=finishTurn;
 $('undo').onclick=()=>{
   const e=state.logs[state.active].at(-1);if(!e)return;

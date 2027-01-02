@@ -22,7 +22,7 @@
 </div>
 <div class="workspace">
 <section class="board-shell" aria-labelledby="title">
-<div class="board-head"><div><span class="board-icon" data-i="grid"></span><b data-t="words">لوحة الكلمات</b></div><label class="admin language-mode"><input type="checkbox" role="switch" id="bilingual" checked><span data-t="bilingual">اللغتان</span></label><span class="board-count" id="total"></span></div>
+<div class="board-head"><button type="button" class="primary admin" id="key"><span data-i="teams"></span><span id="room-label" data-t="room">غرفة اللعب</span></button><div><span class="board-icon" data-i="grid"></span><b data-t="words">لوحة الكلمات</b></div><label class="admin language-mode"><input type="checkbox" role="switch" id="bilingual" checked><span data-t="bilingual">اللغتان</span></label><span class="board-count" id="total"></span></div>
 <div class="mobile-layout" hidden id="layout-controls"><a class="jump" href="#round-controls" data-t="controls">إدارة الجولة</a><button id="layout-toggle" class="subtle"></button></div>
 <div class="board-scroll" dir="rtl"><div class="board" id="board" tabindex="-1" data-label="words" aria-label="لوحة الكلمات"></div></div>
 <div class="board-foot"><span class="hint"><span data-i="pointer"></span><span id="hint">اختر كلمة ثم أكّد كشفها.</span></span><button id="undo" class="subtle admin"><span data-i="undo"></span><span data-t="undo">تراجع</span></button></div>
@@ -30,7 +30,7 @@
 <aside>
 <section class="panel scores"><div class="panel-title"><span class="square-icon" data-i="teams"></span><h2 data-t="teams">نتائج الفرق</h2></div><div id="scores"></div></section>
 <section class="panel turn-control" id="round-controls" tabindex="-1"><div class="panel-title"><span class="square-icon" data-i="turn"></span><h2 id="round-title">إدارة الجولة</h2></div>
-<p id="round-note"></p><div id="penalty"></div><button id="end" class="primary wide admin"></button><button data-t="reset" id="reset" class="quiet admin">إعادة ضبط هذه اللوحة</button><button type="button" class="key-button alt admin" id="key"><span data-i="eye"></span><span data-t="key">مفتاح القادة</span></button><a class="jump" href="#board" data-t="backToBoard">العودة إلى اللوحة</a></section>
+<p id="round-note"></p><div id="penalty"></div><button id="end" class="primary wide admin"></button><button data-t="reset" id="reset" class="quiet admin">إعادة ضبط هذه اللوحة</button><a class="jump" href="#board" data-t="backToBoard">العودة إلى اللوحة</a></section>
 </aside></div></main>
 <dialog id="dialog"><div class="modal-head"><span id="modal-icon" class="modal-icon"></span><button class="close" id="close" data-label="close" aria-label="إغلاق"><span data-i="close"></span></button></div><h2 id="modal-title"></h2><div id="modal-content"></div><div class="modal-actions" id="actions"></div></dialog>
 <div role="status" aria-live="polite" class="toast" id="toast" hidden></div>

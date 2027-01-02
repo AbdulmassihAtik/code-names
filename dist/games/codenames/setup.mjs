@@ -2,7 +2,7 @@ import {teams, teamTarget, extras, recommended, maximum, valid, edition, sizes, 
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0].toString(36).padStart(7,'0');
 
-export function setupBoard({t, openModal, config, hasProgress, start}) {
+export function setupBoard({t, openModal, config, hasProgress, closesRoom, start}) {
   const initial = config ?? {size:6, count:4, difficulty:'normal', seed:randomSeed()};
   const select = (name, label, values, format=String) =>
     `<label>${t(label)}<select id="${name}">${values.map(v=>
@@ -26,8 +26,8 @@ export function setupBoard({t, openModal, config, hasProgress, start}) {
   </div>`;
   let settings;
   openModal({title:t(config?'settings':'create'), body, ok:t('create'), accept:stamp=>{
-    if(!hasProgress) return start(settings,stamp);
-    openModal({title:t('replace'), body:'<p>'+t('warning')+'</p>', ok:t('confirmReplace'),
+    if(!hasProgress && !closesRoom) return start(settings,stamp);
+    openModal({title:t('replace'), body:'<p>'+t(closesRoom?'roomReplace':'warning')+'</p>', ok:t('confirmReplace'),
       accept:()=>start(settings,stamp)});
   }});
 

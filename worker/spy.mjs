@@ -1,6 +1,7 @@
 import {boardAt} from '../dist/games/codenames/game.mjs';
 import {valid} from '../dist/games/codenames/generator.mjs';
 import {fromWire,toWire} from '../dist/games/codenames/timer.mjs';
+import {handleRoom} from './room.mjs';
 
 const lifetime = 12 * 60 * 60 * 1000;
 const token = /^[a-f0-9]{64}$/;
@@ -21,6 +22,28 @@ function playerSnapshot(snapshot){
 
 export async function spyRequest(request, env, readBody) {
   const url = new URL(request.url);
+  if(url.pathname==='/api/codenames/room'){
+    if(request.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}});
+    if(request.headers.get('Origin')!==url.origin)return fail(403);
+    const secret=request.headers.get('X-Room-Token');
+    if(!token.test(secret))return fail(403);
+    let data;
+    try{data=JSON.parse(await readBody(request));}catch{return fail(400);}
+    if(!data || typeof data.op!=='string')return fail(400);
+    const guest=['join','watch','leave'].includes(data.op);
+    const id=guest?data.id:await digestId('room:'+secret);
+    if(typeof id!=='string' || !token.test(id))return fail(400);
+    if(['create','publish','configure'].includes(data.op)){
+      if(!validSnapshot(data.snapshot))return fail(400);
+      if(data.snapshot.timer)data.snapshot.timer=fromWire(data.snapshot.timer);
+    }
+    // Host operations can only address the room derived from the host secret.
+    const member=guest?await digestId('seat:'+id+':'+secret):null;
+    const ns=env.SPY_BOARDS;
+    return ns.get(ns.idFromName('room:'+id)).fetch('https://spy.internal/room',{
+      method:'POST',body:JSON.stringify({data,id,member})
+    });
+  }
   const player=url.pathname==='/api/codenames/player';
   if(request.method!=='GET' && (player || request.method!=='POST')){
     return new Response(null,{status:405,headers:{Allow:player?'GET':'GET, POST'}});
@@ -79,6 +102,7 @@ function validSnapshot(data) {
 export class SpyBoard {
   constructor(ctx) { this.storage=ctx.storage; }
   async fetch(request) {
+    if(new URL(request.url).pathname==='/room')return handleRoom(this.storage,await request.json());
     const incoming=request.method==='POST' ? await request.json() : null;
     const saved=await this.storage.get('board');
     if (!incoming) {

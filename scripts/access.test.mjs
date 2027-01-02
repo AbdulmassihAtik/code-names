@@ -208,12 +208,7 @@ test('HTTPS and browser security headers protect login without breaking game scr
   assert.match(gate.headers.get('Content-Security-Policy'), /form-action 'self'/);
 });
 
-test('spy links require login and only the host token can publish to its board', async () => {
-  const {request,login,env}=setup();
-  const path='/api/codenames/spy';
-  assert.equal((await request(path)).status,401);
-  assert.equal((await request(path,{method:'POST'})).status,401);
-  const cookie=(await login()).headers.get('Set-Cookie').split(';')[0];
+async function roomStorage(env){
   const {SpyBoard}=await import('../worker/spy.mjs');
   const rooms=new Map();
   env.SPY_BOARDS={
@@ -230,6 +225,97 @@ test('spy links require login and only the host token can publish to its board',
       return rooms.get(id);
     }
   };
+  return rooms;
+}
+
+test('one invite gates cards on start and server assignments, with isolated guest credentials',async()=>{
+  const {request,login,env}=setup();
+  const rooms=await roomStorage(env);
+  const path='/api/codenames/room';
+  const cookie=(await login()).headers.get('Set-Cookie').split(';')[0];
+  const host='1'.repeat(64),a='2'.repeat(64),b='3'.repeat(64),c='4'.repeat(64);
+  const snapshot={index:5,config:{seed:'private',size:4,count:2,target:5,difficulty:'easy',edition:2},
+    rev:0,reset:0,revealed:[],teamNames:{R:'Red',B:'Blue'}};
+  let id;
+  const send=(secret,op,body={},site=origin)=>request(path,{method:'POST',
+    headers:{Origin:site,Cookie:cookie,'X-Room-Token':secret},body:JSON.stringify({id,op,...body})});
+  const read=async(...args)=>{
+    const response=await send(...args);
+    assert.equal(response.status,200);
+    return response.json();
+  };
+  assert.equal((await request(path,{method:'POST'})).status,401);
+  assert.equal((await send(host,'create',{snapshot},'https://elsewhere.test')).status,403);
+  assert.equal((await send(host,'create',{snapshot:{}})).status,400);
+  ({id}=await read(host,'create',{snapshot}));
+  assert.notEqual(id,host);
+  for(const endpoint of ['spy','player']){
+    assert.equal((await request('/api/codenames/'+endpoint+'?id='+id,{headers:{Cookie:cookie}})).status,404);
+  }
+  const first=await read(a,'join',{name:' Alice ',spy:true,team:'R'});
+  assert.equal(first.me.spy,false);
+  assert.equal(first.me.team,null);
+  assert.equal(first.board,undefined);
+  assert.deepEqual(await read(a,'join',{name:'another'}),first);
+  assert.equal((await send(b,'join',{name:'alice'})).status,409);
+  assert.equal((await send(b,'join',{name:'   '})).status,400);
+  const second=await read(b,'join',{name:'Bob'});
+  const status=await read(host,'status');
+  assert.equal(status.seats.length,2);
+  assert.ok(status.seats.every(seat=>!('member' in seat)));
+  assert.equal((await send(host,'start')).status,409);
+  const assign={key:first.me.key,team:'R',spy:true};
+  for(const op of ['assign','remove','close','status','publish','start']){
+    assert.equal((await send(b,op,{...assign,snapshot})).status,404);
+  }
+  assert.equal((await send(host,'assign',{...assign,team:'Y'})).status,400);
+  await read(host,'assign',assign);
+  await read(host,'assign',{key:second.me.key,team:'B',spy:false});
+  assert.equal((await read(a,'watch')).board,undefined);
+  await read(host,'start');
+  const spy=await read(a,'watch');
+  assert.ok(spy.board.cards.every(card=>card.role));
+  const player=await read(b,'watch',{...assign,started:true});
+  assert.ok(player.board.cards.every(card=>!('role' in card)));
+  assert.ok(!JSON.stringify(player).includes('private'));
+  assert.equal(player.seats,undefined);
+  assert.equal((await send(host,'assign',{...assign,spy:false})).status,409);
+  const late=await read(c,'join',{name:'Charlie'});
+  assert.equal(late.board,undefined);
+  assert.equal((await send(host,'assign',{key:late.me.key,team:'R',spy:true})).status,400);
+  assert.equal((await send(host,'configure',{snapshot:{...snapshot,rev:1}})).status,409);
+  await read(host,'assign',{key:late.me.key,team:'R',spy:false});
+  await read(host,'publish',{snapshot:{...snapshot,rev:1,revealed:[1],timer:{ms:30000,running:false}}});
+  await read(host,'publish',{snapshot});
+  const board=(await read(c,'watch')).board;
+  assert.deepEqual(board.timer,{ms:30000,running:false});
+  assert.equal(board.cards[1].role,spy.board.cards[1].role);
+  assert.equal(board.cards.filter(card=>card.role).length,1);
+  await read(host,'remove',{key:first.me.key});
+  assert.equal((await send(a,'watch')).status,403);
+  await read(c,'leave');
+  assert.equal((await send(c,'watch')).status,403);
+  rooms.get('room:'+id).records.get('board').expires=Date.now()-1;
+  assert.equal((await send(b,'watch')).status,410);
+  const other='5'.repeat(64);
+  ({id}=await read(other,'create',{snapshot:{...snapshot,index:0,config:undefined}}));
+  const guest=await read(b,'join',{name:'Bob'});
+  await read(other,'assign',{key:guest.me.key,team:'Y',spy:true});
+  const adjusted=await read(other,'configure',{snapshot:{...snapshot,rev:1}});
+  assert.equal(adjusted.id,id);
+  assert.deepEqual(adjusted.seats,[guest.me]);
+  assert.equal((await send(other,'start')).status,409);
+  await read(other,'close');
+  assert.equal((await send(b,'watch')).status,404);
+});
+
+test('spy links require login and only the host token can publish to its board', async () => {
+  const {request,login,env}=setup();
+  const path='/api/codenames/spy';
+  assert.equal((await request(path)).status,401);
+  assert.equal((await request(path,{method:'POST'})).status,401);
+  const cookie=(await login()).headers.get('Set-Cookie').split(';')[0];
+  const rooms=await roomStorage(env);
   const secret=crypto.randomUUID().replaceAll('-','').repeat(2);
   const snapshot={index:0,rev:4,reset:0,revealed:[2],teamNames:{R:'Rot',B:'البحر'}};
   const post=(data,token=secret,site=origin)=>request(path,{

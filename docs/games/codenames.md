@@ -24,7 +24,7 @@ Roles in boards.mjs are R (Falcons), B (Wolves), G (Tigers), Y (Bears), N (neutr
 ## Generated boards
 
 The host can create one custom board (★) alongside the five published boards.
-The leader key shows difficulty and seed. The host can reopen settings to
+The host can reopen settings to
 retrieve or reroll the seed. A non-default target opens extra options. Creating a
 replacement requires confirmation if that slot has any actions. Switching
 boards, changing language or resetting reveals never rerolls the board.
@@ -62,7 +62,7 @@ boards, changing language or resetting reveals never rerolls the board.
 
 Custom setup offers an optional **اللعب بالتناوب / Reihum spielen** switch.
 The default and all five printed boards use simultaneous play. Changing mode
-creates a replacement board with new links. The usual confirmation applies
+replaces the board. A waiting room can keep its invitation during setup. The usual confirmation applies
 when the custom slot has progress. Old saves without `config.sequential`
 keep their original rules and layouts.
 
@@ -109,7 +109,7 @@ teams. A name is plain text up to 20 UTF-16 units. Clearing it restores the
 localized animal name. Names follow team colors across boards, languages,
 reloads and resets. Renaming never changes scoring, turns or undo history.
 The optional `teamNames` map is stored with the host's version-2 save.
-The projector follows the host, and both links for the active board receive
+The projector follows the host, and participants on the active board receive
 only its active teams' names. Switching back to a shared board refreshes
 those names. Only the host can edit them.
 
@@ -164,36 +164,44 @@ reloads and board switches. Timer controls advance the revision independently
 of undo history. Reveals, undo and turn changes leave the timer alone.
 Resetting a board or replacing a generated board clears that board's timer.
 
-## Spy and player links
+## Shared room
 
-Opening the leader key creates two links for the current board, each with
-its own copy and open controls. Both require site login. The player link
-opens `?view=player` with a separate read ID in the fragment. It shows
-numbered bilingual words and a reveal count. Colors and labels appear
-only on revealed cards and disappear on undo or reset. Players cannot
-mark cards or control the game.
+The host opens **غرفة اللعب / Spielraum** above the cards. Use the current
+board or configure 2–4 teams. Name teams before or after creating the room.
+One invitation (`?view=room#…`) lasts 12 hours and requires normal site
+sign-in. A waiting room can move to the custom slot if it has no other
+active room. Changing settings through the lobby keeps the invitation and
+roster. Removing a team clears affected assignments. Replacing a live
+custom board closes its room.
 
-Share the leader link only with leaders. It opens `?view=spy` with a read ID in
-the fragment after the normal site login. The bilingual map keeps numbered
-positions, role colors and labels, with horizontal scrolling on small screens.
-There are no game controls.
+Up to 64 guests choose unique trimmed names (1–24 UTF-16 units,
+case-insensitive, NFC). A browser saves a random credential under
+`asmaa.plus.codenames.seat.` plus room ID. Refreshing in that profile
+resumes the seat. A name alone cannot reclaim one. Guests can leave while
+waiting. The host can remove guests or close the room.
 
-Tapping a tile toggles a private X saved in this browser for this link.
-Official reveals lock the tile with a faded X for all spies. Undo restores
-the previous private mark. Reset clears marks. Visible pages check every
-second and retry connection failures. Both links expire together
-12 hours after the board was first shared, even if the player link was added later.
-The host checks both IDs before offering links. Reopening the key replaces an expired link or one whose last attempted revision is ahead of the restored game. Expired tokens
-are discarded on sync. Authentication failures prompt sign-in in another tab.
-Replacing a generated board requires a new link. Resubmitting unchanged
-settings on an unplayed current-edition board preserves its link.
+The lobby lists arrivals, team selectors and spy toggles. Waiting guests
+see their own assignment without cards. At least one person must join
+and everyone must have a team before Start. Missing spies get a warning
+so teams sharing a physical screen can still play. Start locks roles.
+Late arrivals wait for an assignment and join as regular players.
+The host button shows the number waiting for assignment outside the dialog.
 
-The host saves a new token only after successful publication for the current
-game. Superseded updates stop retrying and suppress stale errors.
-The host saves a per-slot token under `asmaa.plus.codenames.spy.host.`
-and spies save marks under `asmaa.plus.codenames.spy.marks.` plus the read ID.
-Snapshots contain the board index, optional generation settings, revision,
-reset revision, optional team names, optional timer and revealed indices. Older updates cannot replace newer ones.
+During play everyone sees numbered bilingual cards, team scores, reveal
+count and timer. Only spies see unrevealed colors and can toggle private
+X marks. Official reveals lock the mark, undo restores private marks and
+reset clears them. Guests check every 1.2 seconds while visible and retry
+connection failures. Removal, closure and expiry clear the view on the
+next successful check. Hidden information seen earlier cannot be recalled.
+
+Existing split spy and player links keep their legacy views and continue
+syncing until replaced by a room or expired. New rooms never issue those
+links. The host stores a per-board credential under
+`asmaa.plus.codenames.spy.host.` plus board index. Spy marks use
+`asmaa.plus.codenames.spy.marks.` plus room and seat identifiers.
+The host saves a new credential only after successful creation for the
+current board. Superseded updates stop retrying. Older board revisions
+cannot overwrite newer ones.
 
 ## Game code map
 
@@ -201,7 +209,9 @@ reset revision, optional team names, optional timer and revealed indices. Older 
 |---|---|
 | index.html | Board, host controls, scores, dialogs, display controls, and return link |
 | timer.mjs | Countdown arithmetic, shared display, host controls and duration exchange |
-| entry.mjs, share.mjs, spy.mjs | Choose host, display, spy or player mode, publish snapshots and render private spy marks |
+| entry.mjs, share.mjs, room-api.mjs | Route views, persist host credentials, publish snapshots and call the room API |
+| lobby.mjs, join.mjs | Host roster, invitations, participant sign-in and waiting room |
+| shared-board.mjs, spy.mjs | Shared participant board, private marks and legacy links |
 | card-text.mjs | German word breaks shared by cards and spy maps |
 | app.mjs | Input handling, rendering, confirmation dialogs, language updates, local persistence, and display synchronization |
 | game.mjs | Action validation, scoring, turns, undo, reset, and save restoration |
@@ -229,10 +239,10 @@ reset revision, optional team names, optional timer and revealed indices. Older 
    state checks. Create a custom board, check the key and projector, reload,
    cancel replacement, then replace it and check original progress.
 
-8. With Wrangler, sign in from separate browsers using the spy and player
-   links. Check positions, spy colors, private marks after reload, host reveal,
-   undo, reset, and isolation from other boards and the projector. Confirm
-   players see only revealed colors and cannot mark or reveal cards.
+8. With Wrangler, open one invitation in separate browser profiles. Join,
+   check duplicate names, assign teams, choose a spy, verify no cards until
+   Start and compare the spy and regular board. Test private marks, refresh,
+   a late arrival, undo, removal and closing the room.
 9. Start the timer, join mid-countdown and compare all four views. Check
    pause, ±15 seconds, reset, reload, zero and visibility while scrolling.
 10. Create a sequential 4×4 board with four teams. Check 5/4/3/2 targets,
@@ -250,9 +260,11 @@ tabs and scores in the same order. Score and round heading icons stay on the
 right while the heading text follows the language. The player display follows the saved design
 without showing the host slider. Switching designs never changes match state.
 
-## Planned behavior
+## Room recovery
 
-A friend can host an independent match using the Cloudflare URL while the owner's computer is off. Later, for shared rooms, a phone can host while a separate laptop spectates. Reloading either device restores the same room. Duplicate submissions have a single effect, spectators cannot reveal tiles, and spectator responses contain no unrevealed roles.
+Reloading the host in its original browser profile restores local progress
+and room management. The shared server snapshot does not contain the host's
+full event history. Moving host control between devices remains future work.
 
 ## Change history
 
@@ -297,3 +309,5 @@ A friend can host an independent match using the Cloudflare URL while the owner'
 - 2027-01-01T23:07:27Z - Added a shared per-board countdown with host controls and read-only displays.
 
 - 2027-01-01T23:27:58Z - Added optional sequential play with staggered word targets and immediate wins on custom boards.
+
+- 2027-01-02T00:11:07Z - Replaced separate invitations with a shared lobby, team assignment, spy selection and explicit start.

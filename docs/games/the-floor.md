@@ -1,6 +1,6 @@
 # The Floor specification
 
-Code: [dist/games/the-floor/](../../dist/games/the-floor/). Status: playable demo.
+Code: [dist/games/the-floor/](../../dist/games/the-floor/). Status: playable beta, labeled in the library and on both screens.
 Controller: `/games/the-floor/`. Presentation: `/games/the-floor/display.html`.
 [The global specification](../../SPEC.md) owns shared website contracts.
 
@@ -128,6 +128,9 @@ other sockets in the room even if the sender socket drops. It never trusts a
 client deadline or full state. A stale revision returns 409 and the latest
 snapshot; the client updates the view and does not replay the command. Expiry is
 derived in both clients and persisted by the server on the next interaction.
+If that interaction is a rematch, validate its revision before persisting the
+timeout so the host can prepare the next duel immediately. Late judging and
+duplicate commands still fail. A finished duel needs no reset confirmation.
 
 Clients keep a single WebSocket open with an adaptive `ping`/`pong` heartbeat
 (`10 s` while a duel is running, `25 s` while idle/paused/finished) handled via
@@ -137,9 +140,11 @@ attempts only after a valid snapshot arrives, pause while offline, and reconnect
 promptly on `online` and page wake events, with a four-second ack/pong timeout.
 The render timer runs only while a duel is actively running and avoids redundant
 DOM writes; state and status updates are coalesced into one render per message.
-Both screens connect first and then preload/decode only the upcoming cards in
-the active duel's deck (skipping preloads on narrow remote controllers where the
-duplicate picture preview is hidden). On remote judging actions (`correct`, `pass`, `pause`,
+Both screens connect first, decode the current and next three pictures on
+a deck or cursor change, and preload up to three more. Hidden or replaced
+pictures lose their previous source. Skip preloads on narrow controllers where the
+duplicate picture preview is hidden. Show the pass countdown in the phone
+status line. Keyboard shortcuts respect disabled controls. On remote judging actions (`correct`, `pass`, `pause`,
 `resume`), the controller applies an optimistic local preview immediately so the
 host can read the next flag and answer without waiting for the round-trip, then
 reconciles to the authoritative server ack (or rolls back on 409 conflict or
@@ -147,12 +152,16 @@ disconnect). Timers interpolate with a monotonic client clock calibrated to
 server timestamps and half the round-trip on connect sync and low-jitter command
 acks; different device wall clocks do not change game time. Commands take effect
 at server receipt, so network latency still affects live judging. Offline
-clients hide stale pictures/clocks and disable judging; they retry and load the
+clients hide stale answers, pictures and clocks and disable judging; they retry and load the
 latest snapshot on reconnect. A failed command is not automatically resent
 because the server may already have applied it. Clocks continue through
 disconnection or closure: pause before leaving. Expired/invalid room responses
 (`4004`/404, `4003`/403) stop retries and display their specific reason across
-status and presentation areas. One room cannot read or modify another room's
+status and presentation areas. Invalid controller links offer local recovery.
+Opening a socket times out after eight seconds. On wake, require a fresh
+timestamped sync within four seconds before enabling controls. After repeated
+handshake failures, probe room access over HTTP. A 401 stops retries and
+prompts the player to reload and sign in again. One room cannot read or modify another room's
 state.
 
 ## State and localization
@@ -182,7 +191,7 @@ filenames and accessible image labels do not reveal answers in the presentation.
 
 - `engine.mjs`: pure duel transitions, deadline calculations, and shuffling.
 - `app.mjs`: controller/presentation rendering, storage sync, exclusive ownership.
-- `room.mjs`: remote credentials, share URLs, polling, clock calibration, commands.
+- `room.mjs`: remote credentials, share URLs, WebSocket sync, clock calibration, commands.
 - `config.mjs`: server/client catalog metadata, topic normalization, and smooth
   difficulty deck filtering, aligned with the visual deck.
 - `worker/floor-room.mjs`: room storage, authorization, command validation, expiry.
@@ -274,3 +283,13 @@ Sign in on both devices before creating or joining a remote room.
 - 2026-12-27T03:11:24Z - Use theme action colors for selected difficulty contrast.
 
 - 2027-01-01T22:27:56Z - Explore three duel layouts on the controller and presentation, with a windowed presentation slider.
+
+- 2027-01-02T00:11:43Z - Mark the playable duel as a beta for player testing in Arabic and German.
+
+- 2027-01-02T00:13:49Z - Allow immediate remote rematches after timeout and include the full flag-icons license.
+
+- 2027-01-02T00:15:45Z - Avoid repeated picture decoding on clock ticks and lock local judging during room creation.
+
+- 2027-01-02T00:18:36Z - Refresh clocks on wake, recover from connection failures, show phone penalties and limit image preloads.
+
+- 2027-01-02T00:23:43Z - Handle missed offline events on wake, clear stale room indicators and refine the Arabic beta description.

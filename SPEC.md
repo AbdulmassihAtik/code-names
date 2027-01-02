@@ -24,9 +24,10 @@ checks, and change history.
 step or automatic directory scanning. `worker/index.mjs` is the Cloudflare
 backend that checks access before serving assets through its `ASSETS` binding.
 Wrangler is required for full local runtime testing and deployment; the existing
-`previews` block declares its own login rate limiter with the same policy but a
-separate namespace. Previews also require both runtime secrets (`SITE_PIN` and
-`SESSION_SECRET`). Direct static hosting bypasses access control and is
+`previews` block binds LOGIN_RATE_LIMITER with the same policy in a separate
+namespace. Each preview also needs valid SITE_PIN and SESSION_SECRET runtime
+secrets. Only previews enable ACCESS_DIAGNOSTICS to name missing or invalid
+settings on 503 responses without disclosing secret values. Direct static hosting bypasses access control and is
 only suitable for local game/visual development.
 
 The boundaries support independent work on different games:
@@ -51,7 +52,7 @@ scripts/
   source-tokens.mjs, check-site.test.mjs
   access.test.mjs, the-floor.test.mjs, the-floor-room.test.mjs
 worker/
-  index.mjs, floor-room.mjs
+  index.mjs, spy.mjs, floor-room.mjs
 ```
 
 - Each game owns its code, state, translations, styles, assets, and manifest.
@@ -85,7 +86,8 @@ access control. `/api/the-floor/rooms` creates a room, and a room-specific path
 reads or commands one. These API paths run the Worker before static assets via
 `assets.run_worker_first`. Other games and their saves remain independent.
 The `FLOOR_ROOMS` Durable Object binding and `floor-rooms-v1` SQLite migration
-provide persistent, serialized game state. Because Cloudflare Worker Previews do
+provide persistent, serialized game state. Keep the existing production
+`spy-boards-v1` migration first and append the room migration. Because Cloudflare Worker Previews do
 not inherit top-level Durable Object bindings, `wrangler.jsonc` also declares
 `FLOOR_ROOMS` under `previews.durable_objects.bindings` so branch previews get
 their own isolated room storage. Rooms expire after 24 hours and are
@@ -135,6 +137,24 @@ limits return 429 with Retry-After, and unavailable configuration returns 503.
 PINs are never sent in URLs or included in frontend code. POST `/auth/logout`
 clears the cookie and redirects to login; the library header supplies the action.
 Both auth endpoints require an exact same-origin Origin header and reject GET.
+
+The Worker gates GET and POST at `/api/codenames/spy` and GET at
+`/api/codenames/player`. Both require a valid access cookie or return 401.
+Publishing requires a same-origin request and a random host token. The
+Worker derives separate spy and player IDs from the token. It stores a
+second snapshot under a player-specific Durable Object name with bilingual
+words, revealed roles only, team names, size, revision and optional timer.
+Both APIs exchange the remaining whole milliseconds and a running flag.
+The Worker tracks elapsed time between updates so joining clients do not
+need synchronized device clocks. The player snapshot omits the
+board index, seed and configuration. Custom snapshots use the board generator's
+validation, including a supported bank edition (or no edition for legacy games),
+a trimmed seed and enough room for extra words if the optional boolean
+`sequential` is enabled. Optional team names are limited to active colors and 20 UTF-16 units per name. Snapshots expire
+at the same deadline, 12 hours after the first spy publication. The player
+snapshot uses the revision accepted by the spy object, including on stale
+retries. Durable Object alarms remove expired snapshots. Static hosting
+cannot synchronize either link.
 
 Cookies use Web Crypto HMAC-SHA-256 and server-checked expiry. The issuing-clock
 upper bound allows 60 seconds of skew without extending the signed expiry.
@@ -336,6 +356,7 @@ The manual acceptance checks are:
 |---|---|
 | dist/index.html, dist/library.css, dist/library.mjs, dist/library-strings.mjs | Library presentation, reusable card template, metadata rendering, and library text |
 | dist/catalog.mjs | Manifest registration and display order |
+| worker/spy.mjs | Authenticated Codenames spy and player snapshots via the SPY_BOARDS SQLite Durable Object binding in production and previews |
 | worker/floor-room.mjs | The Floor room persistence, controller authorization, and authoritative commands |
 | worker/index.mjs, wrangler.jsonc | Room routing, central access gate, signed sessions, rate-limit and asset bindings |
 | dist/access/ | Public bilingual PIN page and its interface assets |
@@ -401,8 +422,28 @@ The manual acceptance checks are:
   no-op command write/broadcast skipping, out-of-lock HTTP body parsing, and
   guarded WebSocket sends.
 
+- 2026-12-25T17:27:44Z - Bound the preview login rate limiter and added preview-only configuration diagnostics.
+
+- 2026-12-25T17:51:58Z - Added authenticated Codenames spy snapshots and separate preview and production Durable Object bindings.
+
 - 2026-12-27T02:44:13Z - Validate optional bilingual preview teasers in the site checker.
 
 - 2026-12-27T02:50:13Z - Restore layouts before paint, retain all Arcade details and test slider synchronization.
 
+- 2026-12-27T02:57:07Z - Combined the shared redesign with preview diagnostics and the protected Codenames spy API.
+
 - 2026-12-27T02:57:59Z - Gate The Floor rooms and WebSocket upgrades behind site access while retaining preview room storage.
+
+- 2026-12-27T03:06:28Z - Matched spy snapshot validation to the board generator and checked design module protection.
+
+- 2027-01-01T15:38:07Z - Validated optional active team names in protected Codenames spy snapshots.
+
+- 2027-01-01T22:39:57Z - Added authenticated, read-only Codenames player snapshots with separate IDs and storage.
+
+- 2027-01-01T22:54:40Z - Keep player snapshots on the accepted spy revision and original expiry during retries.
+
+- 2027-01-01T23:07:27Z - Synchronize optional Codenames countdowns through both protected board APIs.
+
+- 2027-01-01T23:27:58Z - Share Codenames board validation with the Worker for sequential room settings.
+
+- 2027-01-02T00:11:43Z - Combine authenticated Floor rooms with Codenames sharing, retaining both production and preview bindings.

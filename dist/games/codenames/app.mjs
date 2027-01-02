@@ -1,7 +1,12 @@
+import {germanWord} from './card-text.mjs';
+import {mountTimer} from './timer.mjs';
+import {shareLinks,syncSpies} from './share.mjs';
 import {initDesign} from '../../shared/design.mjs';
 import {languageKey,readLanguage,localizeDocument} from '../../shared/i18n.mjs';
+import {teamTarget} from './generator.mjs';
 import {boards} from './boards.mjs';
-import {teams,icons,fresh,view,reduce,restore} from './game.mjs';
+import {setupBoard} from './setup.mjs';
+import {boardAt,activeTeams,maxTeamName,icons,fresh,view,reduce,restore} from './game.mjs';
 import {translator} from './strings.mjs';
 import {icon} from './icons.mjs';
 
@@ -9,19 +14,20 @@ const $=id=>document.getElementById(id);
 const design=initDesign();
 const viewer=new URL(location.href).searchParams.get('view')==='display';
 const storageKey='asmaa.plus.game.v2';
+const bilingualKey='asmaa.plus.codenames.bilingual';
+let bilingual=true;
+try{bilingual=localStorage.getItem(bilingualKey)!=='false';}catch{}
 const langKey=languageKey;
 let language=readLanguage();
 let t=translator(language);
-function word(id){return boards[state.active].cards[id][language];}
-function names(list){return new Intl.ListFormat(language==='ar'?'ar':'de',{type:'conjunction'}).format(list.map(k=>t(k)));}
-// Mark natural breaks for long compounds on handheld boards.
-const germanBreaks = {
-  Durchmesser:'Durch&shy;messer', Gleichgewicht:'Gleich&shy;gewicht', Anlegestelle:'Anlege&shy;stelle',
-  Unterschrift:'Unter&shy;schrift', Waagschale:'Waag&shy;schale', Kurzbericht:'Kurz&shy;bericht',
-  Briefmarke:'Brief&shy;marke', Bienenstock:'Bienen&shy;stock', Leuchtturm:'Leucht&shy;turm',
-  Umlaufbahn:'Umlauf&shy;bahn', Reichweite:'Reich&shy;weite', Oberfläche:'Ober&shy;fläche',
-  Handschuh:'Hand&shy;schuh', Fahrkarte:'Fahr&shy;karte'
-};
+let currentBoard;
+function word(id){
+  const card=currentBoard.cards[id];
+  return bilingual?card.ar+' / '+card.de:card[language];
+}
+const spyError=error=>t(error?.status===401?'spyLogin':'spyFailed');
+function teamName(role){return state.teamNames?.[role] || t(role);}
+function names(list){return new Intl.ListFormat(language==='ar'?'ar':'de',{type:'conjunction'}).format(list.map(teamName));}
 const smallScreen=window.matchMedia('(max-width: 700px)');
 let compact=true;
 
@@ -29,6 +35,11 @@ let durable=true;
 let state, pending, toastTimer;
 try{state=restore(localStorage.getItem(storageKey));}catch{state=fresh();durable=false;}
 if(viewer) document.body.classList.add('viewer');
+const timerBar=document.createElement('div');
+timerBar.className='timer-bar';
+if(viewer)$('total').before(timerBar);
+else $('board').parentElement.before(timerBar);
+const showTimer=mountTimer(timerBar,key=>t(key),viewer?null:command=>change({type:'timer',command}));
 const dialog=$('dialog');
 dialog.setAttribute('aria-labelledby','modal-title');
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i));
@@ -42,9 +53,24 @@ function refresh(s){
   if(dialog.open && pending && (pending.rev!==s.rev || pending.index!==s.active)){dialog.close();message(t('stale'));}
   render();
 }
-window.addEventListener('storage',e=>{if(e.key===storageKey && e.newValue)refresh(restore(e.newValue)); if(e.key===langKey||e.key===null)setLanguage(e.newValue);});
+function setBilingual(value){
+  if(value===bilingual)return;
+  bilingual=value;
+  render();
+}
+$('bilingual').onchange=()=>{
+  setBilingual($('bilingual').checked);
+  try{localStorage.setItem(bilingualKey,String(bilingual));}catch{}
+  channel?.postMessage({bilingual});
+};
+window.addEventListener('storage',e=>{
+  if(e.key===storageKey && e.newValue)refresh(restore(e.newValue));
+  if(e.key===langKey||e.key===null)setLanguage(e.newValue);
+  if(e.key===bilingualKey||e.key===null)setBilingual(e.newValue!=='false');
+});
 if(channel)channel.onmessage=e=>{
-  if(e.data?.ask && !viewer){channel.postMessage({state});return;}
+  if(e.data?.ask && !viewer){channel.postMessage({state,bilingual});return;}
+  if(typeof e.data?.bilingual==='boolean')setBilingual(e.data.bilingual);
   if(e.data?.state)refresh(restore(JSON.stringify(e.data.state)));
 };
 if(viewer)channel?.postMessage({ask:true});
@@ -56,14 +82,16 @@ async function change(action, expected=snapshot()){
     const next=reduce(current,action);
     if(next===current)return false;
     if(durable){try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{durable=false;message(t('noSave'));}}
-    state=next;channel?.postMessage({state:next});render();return true;
+    state=next;channel?.postMessage({state:next});render();
+    if(['generate','reveal','undo','reset','rename','switch','timer'].includes(action.type))
+      syncSpies(next,action.type==='generate' && next.config===current.config?'switch':action.type,error=>message(spyError(error)));
+    return true;
   };
   if(navigator.locks?.request)return navigator.locks.request(storageKey,run);
   return run();
 }
 function openModal({title,body,mark='grid',ok,cancel,accept,track=true}){
   if(dialog.open)dialog.close();
-  dialog.classList.remove('key-modal');
   pending=track?snapshot():null;
   $('modal-title').textContent=title;$('modal-icon').innerHTML=icon(mark);
   $('modal-content').innerHTML=body;$('actions').replaceChildren();
@@ -80,23 +108,44 @@ function openModal({title,body,mark='grid',ok,cancel,accept,track=true}){
 $('close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
 function reveal(id){
-  const {role}=boards[state.active].cards[id];
+  const {role}=currentBoard.cards[id];
   openModal({title:t('question'),mark:'eye',body:'<p>'+t('explainReveal')+'</p><div class="sample"><strong>'+word(id)+'</strong><span>'+t('number',{n:id+1})+'</span></div>',ok:t('confirm'),accept:async stamp=>{
     if(await change({type:'reveal',id},stamp)){
-      message(t('notice',{word:word(id),team:t(role)}));
-      if(role==='X') trapForm();
+      message(t('notice',{word:word(id),team:teamName(role)}));
+      if(currentBoard.sequential){
+        const result=view(currentBoard,state.logs[state.active]);
+        if(result.done)message(t('winners',{names:names(result.winners)}));
+        else if(role==='X')message(t('sequentialTrap'));
+      }else if(role==='X')trapForm();
     }
   }});
 }
+function editNames(focusRole){
+  if(viewer)return;
+  const roles=activeTeams(currentBoard);
+  const fields=roles.map(role=>'<label class="'+role+'"><span class="crest">'+icon(icons[role])+'</span><input dir="auto" id="name-'+role+'" maxlength="'+maxTeamName+'" autocomplete="off"></label>').join('');
+  openModal({title:t('editNames'),mark:'teams',body:'<p>'+t('namesHint')+'</p><div class="name-fields">'+fields+'</div>',ok:t('saveNames'),
+    accept:stamp=>change({type:'rename',names:Object.fromEntries(roles.map(role=>[role,$('name-'+role).value]))},stamp)});
+  for(const role of roles){
+    const field=$('name-'+role);
+    field.placeholder=t(role);
+    field.setAttribute('aria-label',t(role));
+    field.value=state.teamNames?.[role] || '';
+    field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('accept').click();};
+  }
+  $('name-'+focusRole).focus();
+  $('name-'+focusRole).select();
+}
 function trapForm(){
-  const v=view(boards[state.active],state.logs[state.active]);
+  const v=view(currentBoard,state.logs[state.active]);
   if(!v.trapThisTurn||v.done||viewer)return;
-  openModal({title:t('trapWho'),mark:'trap',body:'<p>'+t('trapInfo')+'</p><div class="checks">'+teams.map(k=>'<label class="'+k+'"><input type="checkbox" value="'+k+'" '+(v.hitTeams.includes(k)?'checked':'')+'>'+t(k)+'</label>').join('')+'</div>',ok:t('save'),cancel:t('later'),accept:(stamp,values)=>change({type:'trap',teams:values},stamp)});
+  openModal({title:t('trapWho'),mark:'trap',body:'<p>'+t('trapInfo')+'</p><div class="checks">'+activeTeams(currentBoard).map(k=>'<label class="'+k+'"><input type="checkbox" value="'+k+'" '+(v.hitTeams.includes(k)?'checked':'')+'><bdi></bdi></label>').join('')+'</div>',ok:t('save'),cancel:t('later'),accept:(stamp,values)=>change({type:'trap',teams:values},stamp)});
+  dialog.querySelectorAll('.checks input').forEach(input=>input.nextElementSibling.textContent=teamName(input.value));
   const sync=()=>{$('accept').disabled=!dialog.querySelector('input:checked');};
   dialog.querySelectorAll('input').forEach(el=>el.onchange=sync);sync();
 }
 function finishTurn(){
-  const b=boards[state.active],v=view(b,state.logs[state.active]);
+  const b=currentBoard,v=view(b,state.logs[state.active]);
   if(v.trapThisTurn&&!v.hitTeams.length){trapForm();return;}
   const ending=v.turn===b.limit || Math.max(...Object.values(v.scores))===b.target;
   openModal({title:t('endQuestion',{n:v.turn}),mark:'flag',body:'<p>'+t(v.count?'allLists':'pass')+'</p><p>'+(ending?t('finalCount'):t('next',{n:v.turn+1}))+'</p>',ok:t(ending?'approve':'end'),accept:stamp=>change({type:'end'},stamp)});
@@ -122,47 +171,127 @@ function localize(){
   document.title=t('pageTitle');document.querySelector('meta[name="description"]').content=t('description');
 }
 function render(){
-  const index=state.active,b=boards[index],events=state.logs[index],v=view(b,events);
+  showTimer(state.timers?.[state.active]);
+  $('bilingual').checked=bilingual;
+  document.body.classList.toggle('bilingual',bilingual);
+  const languages=bilingual?['ar','de']:[language];
+  currentBoard=boardAt(state);
+  const index=state.active,b=currentBoard,events=state.logs[index],v=view(b,events);
+  document.body.classList.toggle('generated',!!b.custom);
   document.body.dataset.size=b.size;
+  document.documentElement.style.setProperty('--team-count',activeTeams(b).length);
   document.documentElement.style.setProperty('--columns',b.size);
-  document.documentElement.style.setProperty('--target',b.target);
-  $('title').textContent=t('board',{n:index+1});
+
+  $('title').textContent=b.custom?t('custom'):t('board',{n:index+1});
+  $('generate').textContent=t(state.config?'settings':'create');
   $('total').textContent=t('revealed',{n:v.cards.size,max:b.cards.length});
-  $('tabs').innerHTML=boards.map((item,i)=>'<button class="tab" aria-label="'+t('board',{n:i+1})+' · '+item.size+' × '+item.size+'" aria-pressed="'+(i===index)+'" data-board="'+i+'">'+(i+1)+'<small>'+item.size+'×'+item.size+'</small></button>').join('');
+  const choices=state.config?[...boards,state.config]:boards;
+  $('tabs').replaceChildren(...choices.map((item,i)=>{
+    const tab=document.createElement('button');
+    const custom=i===boards.length;
+    tab.className='tab';tab.dataset.board=i;
+    tab.textContent=custom?'★':String(i+1);
+    const size=document.createElement('small');
+    size.textContent=item.size+'×'+item.size;
+    tab.append(size);
+    tab.setAttribute('aria-label',(custom?t('custom'):t('board',{n:i+1}))+' · '+size.textContent);
+    tab.setAttribute('aria-pressed',String(i===index));
+    return tab;
+  }));
   const fragment=document.createDocumentFragment();
   for(const [id,entry] of b.cards.entries()){
     const role=entry.role,shown=v.cards.has(id),card=document.createElement('button');
     card.type='button';card.className='card '+(shown?'shown '+role:'open');card.disabled=viewer||shown||v.done;
     card.dir=document.documentElement.dir;
-    card.dataset.card=id;card.setAttribute('aria-label',t('word',{n:id+1})+' · '+entry[language]+(shown?' · '+t(role):''));
-    card.innerHTML='<span class="card-num">'+(id+1)+'</span><span class="card-word">'+(language==='de'?(germanBreaks[entry.de]??entry.de):entry.ar)+'</span>'+(shown?'<span class="card-role">'+t(role)+'</span>':'');
+    card.dataset.card=id;card.setAttribute('aria-label',t('word',{n:id+1})+' · '+languages.map(lang=>entry[lang]).join(' · ')+(shown?' · '+teamName(role):''));
+    card.innerHTML='<span class="card-num">'+(id+1)+'</span>';
+    for(const lang of languages){
+      const label=document.createElement('span');
+      label.className='card-word';
+      label.lang=lang;
+      label.dir=lang==='ar'?'rtl':'ltr';
+      label.textContent=lang==='de'?germanWord(entry.de):entry.ar;
+      card.append(label);
+    }
+    if(shown){
+      const label=document.createElement('bdi');
+      label.className='card-role';
+      label.textContent=label.title=teamName(role);
+      card.append(label);
+    }
     fragment.append(card);
   }
   const prev=document.activeElement?.dataset.card;
   $('board').replaceChildren(fragment);
   if(prev!==undefined && !dialog.open)$('board').querySelector('[data-card="'+prev+'"]:not(:disabled)')?.focus({preventScroll:true});
-  $('scores').innerHTML=teams.map(k=>'<div class="team '+k+'"><div class="team-head"><span class="crest">'+icon(icons[k])+'</span><span class="team-name">'+t(k)+'</span><span class="score-val" aria-label="'+t('score',{n:v.scores[k],max:b.target})+'"><b>'+v.scores[k]+'</b><span>/</span>'+b.target+'</span></div><div class="meter" aria-hidden="true">'+Array.from({length:b.target},(_,j)=>'<span class="'+(j<v.scores[k]?'filled':'')+'"></span>').join('')+'</div>'+(v.restricted.includes(k)&&!v.done?'<small class="restriction">'+t('limited')+'</small>':'')+'</div>').join('');
+  $('scores').innerHTML=activeTeams(b).map(k=>{
+    const target=teamTarget(b,k);
+    return '<div class="team '+k+'" style="--target:'+target+'"><div class="team-head"><span class="crest">'+icon(icons[k])+'</span><span class="team-name"></span><span class="score-val" aria-label="'+t('score',{n:v.scores[k],max:target})+'"><b>'+v.scores[k]+'</b><span>/</span>'+target+'</span></div><div class="meter" aria-hidden="true">'+Array.from({length:target},(_,j)=>'<span class="'+(j<v.scores[k]?'filled':'')+'"></span>').join('')+'</div>'+(v.restricted.includes(k)&&!v.done?'<small class="restriction">'+t('limited')+'</small>':'')+'</div>';
+  }).join('');
+  activeTeams(b).forEach((role,i)=>{
+    const slot=$('scores').children[i].querySelector('.team-name');
+    const label=document.createElement(viewer?'bdi':'button');
+    label.dir='auto';
+    label.textContent=teamName(role);
+    label.title=teamName(role);
+    if(!viewer){
+      label.setAttribute('aria-label',t('editNames')+' · '+teamName(role));
+      label.insertAdjacentHTML('beforeend',icon('edit'));
+      label.onclick=()=>editNames(role);
+    }
+    slot.append(label);
+  });
   $('hint').textContent=t(v.done?'counted':viewer?'adminReveals':'choose');
   $('undo').disabled=!events.length;$('reset').disabled=!events.length;
-  $('round-title').textContent=t(v.done?'outcome':viewer?'current':'status');
-  $('round-note').textContent=v.done?t(v.winners.length>1?'tied':'winners',{names:names(v.winners)}):v.count?t('roundCount',{n:v.count}):t('wait');
+  $('round-title').textContent=v.done?t('outcome'):b.sequential?t('sequential'):t('roundNumber',{n:v.turn,max:b.limit});
+  $('round-note').textContent=v.done?t(v.winners.length>1?'tied':'winners',{names:names(v.winners)}):
+    b.sequential?t(b.cards[v.last]?.role==='X'?'sequentialTrap':'sequentialWin'):v.count?t('roundCount',{n:v.count}):t('wait');
   $('penalty').replaceChildren();
   if(v.trapThisTurn&&!v.done){
     if(!viewer){const btn=document.createElement('button');btn.className='trap-set';btn.textContent=v.hitTeams.length?t('trapHits',{names:names(v.hitTeams)}):t('markTrap');btn.onclick=trapForm;$('penalty').append(btn);}
     else if(v.hitTeams.length)$('penalty').textContent=t('trapHits',{names:names(v.hitTeams)});
   }
-  $('end').hidden=v.done;$('end').innerHTML=icon('check')+t('end');layout();
+  $('end').hidden=v.done||!!b.sequential;$('end').innerHTML=icon('check')+t('end');layout();
 }
-function showKey(){
+$('key').onclick=async()=>{
   if(viewer)return;
-  const b=boards[state.active];
-  openModal({title:t('keyTitle',{n:state.active+1}),mark:'eye',body:'<div class="key-list">'+[...teams,'N','X'].map(role=>{
-    const ids=b.cards.flatMap((c,i)=>c.role===role?[i]:[]);
-    return '<section class="key-group '+role+'"><h3>'+t(role)+' <small>('+ids.length+')</small></h3><ul>'+ids.map(id=>'<li><bdi>'+String(id+1)+'</bdi> '+word(id)+'</li>').join('')+'</ul></section>';
-  }).join('')+'</div>',cancel:t('close')});
-  dialog.classList.add('key-modal');
-}
-$('key').onclick=()=>{if(!viewer)openModal({title:t('key'),body:'<p>'+t('keyWarning')+'</p>',mark:'eye',ok:t('openKey'),accept:showKey});};
+  openModal({title:t('key'),mark:'eye',body:'<p>'+t('keyWarning')+'</p><div id="spy-link" role="status"></div>',cancel:t('close')});
+  const box=$('spy-link');
+  if(currentBoard.custom){
+    const settings=document.createElement('p');
+    settings.dir='auto';settings.className='spy-settings';
+    settings.textContent=t(state.config.difficulty)+' · '+t('seed')+' · '+state.config.seed;
+    box.before(settings);
+  }
+  box.textContent=t('spyLoading');
+  try{
+    const requested=state;
+    const links=await shareLinks(requested,()=>loadCurrent().rev===requested.rev);
+    box.replaceChildren(linkRow(links.spy,t('key'),t('openKey')),linkRow(links.player,t('playerBoard'),t('openBoard')));
+  }catch(error){box.textContent=spyError(error);}
+
+  function linkRow(url,title,openLabel){
+    const row=document.createElement('section');
+    const heading=document.createElement('strong');
+    heading.textContent=title;
+    const input=document.createElement('input');
+    input.readOnly=true;input.dir='ltr';input.value=url;input.setAttribute('aria-label',title);
+    input.onclick=()=>input.select();
+    const copy=document.createElement('button');
+    copy.type='button';
+    copy.className='primary';copy.textContent=t('copyLink');
+    copy.setAttribute('aria-label',t('copyLink')+' · '+title);
+    copy.onclick=async()=>{
+      try{await navigator.clipboard.writeText(url);copy.textContent=t('copied');}
+      catch{input.select();message(t('manualCopy'));}
+    };
+    const open=document.createElement('a');
+    open.className='alt';open.href=url;open.target='_blank';open.rel='noopener noreferrer';
+    open.textContent=openLabel;
+    row.append(heading,input,copy,open);
+    return row;
+  }
+};
 $('language').onclick=()=>{
   const next=language==='ar'?'de':'ar';setLanguage(next);
   try{localStorage.setItem(langKey,next);}catch{}
@@ -171,16 +300,21 @@ $('layout-toggle').onclick=()=>{compact=!compact;layout();};
 smallScreen.addEventListener('change',layout);
 $('board').onclick=e=>{const card=e.target.closest('[data-card]');if(card&&!card.disabled&&!viewer)reveal(Number(card.dataset.card));};
 $('tabs').onclick=e=>{const btn=e.target.closest('[data-board]');if(btn)change({type:'switch',index:Number(btn.dataset.board)});};
+$('generate').onclick=()=>{
+  if(!viewer) setupBoard({t, openModal, config:state.config, hasProgress:!!state.logs[boards.length]?.length,
+    start:(config,stamp)=>change({type:'generate',config},stamp)});
+};
 $('end').onclick=finishTurn;
 $('undo').onclick=()=>{
   const e=state.logs[state.active].at(-1);if(!e)return;
   const desc=e.type==='reveal'?t('undoCard',{word:word(e.id)}):t(e.type==='trap'?'undoTrap':'undoTurn');
   openModal({title:t('undoTitle'),mark:'undo',body:'<p>'+desc+'</p>',ok:t('undoConfirm'),accept:stamp=>change({type:'undo'},stamp)});
 };
-$('reset').onclick=()=>openModal({title:t('resetTitle',{n:state.active+1}),mark:'turn',body:'<p>'+t('resetDesc')+'</p>',ok:t('resetConfirm'),accept:stamp=>change({type:'reset'},stamp)});
+$('reset').onclick=()=>openModal({title:currentBoard.custom?t('reset'):t('resetTitle',{n:state.active+1}),mark:'turn',body:'<p>'+t('resetDesc')+'</p>',ok:t('resetConfirm'),accept:stamp=>change({type:'reset'},stamp)});
 $('help').onclick=()=>{
-  const b=boards[state.active],vars={target:b.target,neutral:b.cards.filter(c=>c.role==='N').length,max:b.limit};
-  openModal({title:t('help'),mark:'help',body:'<ul>'+['rule1','rule2','rule3','rule4','rule5'].map(k=>'<li>'+t(k,vars)+'</li>').join('')+'</ul>'+(viewer?'':'<p>'+t('projectInfo')+'</p>')});
+  const b=currentBoard,vars={target:b.target,neutral:b.cards.filter(c=>c.role==='N').length,max:b.limit};
+  const rules=b.sequential?['sequentialHint','sequentialPlay','sequentialWin','sequentialTrap']:['rule1','rule2','rule3','rule4','rule5'];
+  openModal({title:t('help'),mark:'help',body:'<ul>'+rules.map(k=>'<li>'+t(k,vars)+'</li>').join('')+'</ul>'+(viewer?'':'<p>'+t('projectInfo')+'</p>')});
 };
 $('project').onclick=()=>{const url=new URL(location.href);url.hash='';url.searchParams.set('view','display');const w=window.open(url.href,'asmaa_plus_projector');if(w)w.focus();else message(t('popups'));};
 $('full').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{message(t('fullError'));}};

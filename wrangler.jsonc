@@ -8,10 +8,6 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
-  "durable_objects": {
-    "bindings": [{"name": "FLOOR_ROOMS", "class_name": "FloorRoom"}]
-  },
-  "migrations": [{"tag": "floor-rooms-v1", "new_sqlite_classes": ["FloorRoom"]}],
   "ratelimits": [
     {
       "name": "LOGIN_RATE_LIMITER",
@@ -19,10 +15,18 @@
       "simple": { "limit": 5, "period": 60 }
     }
   ],
+  "durable_objects": {
+    "bindings": [{"name": "SPY_BOARDS", "class_name": "SpyBoard"}, {"name": "FLOOR_ROOMS", "class_name": "FloorRoom"}]
+  },
+  "migrations": [
+    {"tag": "spy-boards-v1", "new_sqlite_classes": ["SpyBoard"]},
+    {"tag": "floor-rooms-v1", "new_sqlite_classes": ["FloorRoom"]}
+  ],
   "previews": {
     "durable_objects": {
-      "bindings": [{"name": "FLOOR_ROOMS", "class_name": "FloorRoom"}]
+      "bindings": [{"name": "SPY_BOARDS", "class_name": "SpyBoard"}, {"name": "FLOOR_ROOMS", "class_name": "FloorRoom"}]
     },
+    "vars": { "ACCESS_DIAGNOSTICS": "enabled" },
     "ratelimits": [
       {
         "name": "LOGIN_RATE_LIMITER",

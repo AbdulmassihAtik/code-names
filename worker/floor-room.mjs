@@ -78,10 +78,14 @@ export class FloorRoom {
     return {room, expiredTick: false};
   }
   async applyCommand(room, body, now) {
+    // A rematch can itself be the first interaction that persists a timeout.
+    // Compare prepare with the incoming revision, but reject late judging.
+    const expectedRevision = room.revision;
     const ticked = await this.tickExpired(room, now);
     room = ticked.room;
     const expiredTick = ticked.expiredTick;
-    if (!body || !Number.isInteger(body.revision) || body.revision !== room.revision) {
+    if (!body || !Number.isInteger(body.revision) || body.revision !== expectedRevision ||
+        (expiredTick && body.action !== 'prepare')) {
       return {status: 409, body: {...this.packet(room), error: 'conflict'}, changed: false, expiredTick};
     }
     let nextState;

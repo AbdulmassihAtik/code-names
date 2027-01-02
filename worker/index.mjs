@@ -1,3 +1,5 @@
+import {spyRequest} from './spy.mjs';
+export {SpyBoard} from './spy.mjs';
 export {FloorRoom} from './floor-room.mjs';
 
 const prefix = '/api/the-floor/rooms';
@@ -141,8 +143,18 @@ async function route(request, env) {
     url.protocol = 'https:';
     return new Response(null, {status: 308, headers: {Location: url.href}});
   }
-  if (typeof env.SITE_PIN !== 'string' || !/^\d{6,12}$/.test(env.SITE_PIN) || typeof env.SESSION_SECRET !== 'string' || env.SESSION_SECRET.trim().length < 32 || !env.LOGIN_RATE_LIMITER || !env.ASSETS) {
-    return new Response('Access is not configured. Zugang ist noch nicht eingerichtet. الدخول غير متاح حالياً.', {status: 503});
+  const issues = [];
+  if (typeof env.SITE_PIN !== 'string' || !/^\d{6,12}$/.test(env.SITE_PIN)) {
+    issues.push(env.SITE_PIN == null ? 'SITE_PIN missing' : 'SITE_PIN invalid');
+  }
+  if (typeof env.SESSION_SECRET !== 'string' || env.SESSION_SECRET.trim().length < 32) {
+    issues.push(env.SESSION_SECRET == null ? 'SESSION_SECRET missing' : 'SESSION_SECRET invalid');
+  }
+  if (!env.LOGIN_RATE_LIMITER) issues.push('LOGIN_RATE_LIMITER missing');
+  if (!env.ASSETS) issues.push('ASSETS missing');
+  if (issues.length) {
+    const details = env.ACCESS_DIAGNOSTICS === 'enabled' ? '\n' + issues.join('\n') : '';
+    return new Response('Access is not configured. Zugang ist noch nicht eingerichtet. الدخول غير متاح حالياً.' + details, {status: 503});
   }
   if (url.pathname === '/auth/login' || url.pathname === '/auth/logout') {
     if (request.method !== 'POST') return new Response('Method not allowed', {status: 405, headers: {Allow: 'POST'}});
@@ -168,6 +180,10 @@ async function route(request, env) {
   if (url.pathname.startsWith('/api/the-floor/')) {
     if (!await authenticated(request, env)) return json({error: 'unauthorized'}, 401);
     return handleRoom(request, env, url);
+  }
+  if (url.pathname === '/api/codenames/spy' || url.pathname === '/api/codenames/player') {
+    if (!await authenticated(request, env)) return new Response(null, {status:401});
+    return spyRequest(request, env, boundedBody);
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', {status: 405, headers: {Allow: 'GET, HEAD'}});
   if (PUBLIC.has(url.pathname)) return env.ASSETS.fetch(request);

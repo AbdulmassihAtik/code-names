@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import worker from '../worker/index.mjs';
+import {RoomConnection, createRoom} from '../dist/games/the-floor/room.mjs';
 import {FloorRoom} from '../worker/floor-room.mjs';
 import {cards} from '../dist/games/the-floor/deck.mjs';
 import {cardCount, defaultTopic, selectDeckIndices} from '../dist/games/the-floor/config.mjs';
@@ -130,6 +131,19 @@ test('expired player clock is persisted and revision prevents a late correct com
   assert.equal(packet.state.status, 'finished'); assert.equal(packet.state.winner, 1);
   assert.equal(f.data.get('room').state.status, 'finished');
 });
+test('the first rematch after timeout succeeds once without accepting stale commands', async () => {
+  const f = fixture(); await f.initialize(); await f.post(prepare); await f.post({action: 'resume', revision: 1});
+  f.data.get('room').state.deadline = Date.now() - 1;
+  f.reload();
+  const rematch = {...prepare, revision: 2, names: ['New', 'Players']};
+  const response = await f.post(rematch);
+  assert.equal(response.status, 200);
+  const packet = await response.json();
+  assert.equal(packet.state.status, 'ready');
+  assert.deepEqual(packet.state.names, rematch.names);
+  assert.equal((await f.post(rematch)).status, 409);
+  assert.equal((await f.post({action: 'correct', revision: 2})).status, 409);
+});
 test('expired and cleaned rooms cannot be read or changed', async () => {
   const f = fixture(); assert.equal((await f.get()).status, 404); await f.initialize();
   f.data.get('room').expires = Date.now() - 1;
@@ -231,7 +245,80 @@ test('WebSocket commands verify capability, broadcast to peers, handle conflicts
 test('wrangler config binds FLOOR_ROOMS for both production and preview deployments', () => {
   const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
   const expected = [{name: 'FLOOR_ROOMS', class_name: 'FloorRoom'}];
-  assert.deepEqual(config.durable_objects?.bindings, expected);
-  assert.deepEqual(config.previews?.durable_objects?.bindings, expected);
+  for (const scope of [config, config.previews]) {
+    assert.deepEqual(scope.durable_objects.bindings.filter(b => b.name === 'FLOOR_ROOMS'), expected);
+  }
+  assert.deepEqual(config.migrations.slice(0, 2).map(m => m.tag), ['spy-boards-v1', 'floor-rooms-v1']);
   assert.ok(config.migrations?.some(m => m.new_sqlite_classes?.includes('FloorRoom')));
+});
+
+test('room wake requires a fresh timestamp and failed handshakes or sync time out', t => {
+  t.mock.timers.enable({apis: ['setTimeout', 'setInterval']});
+  class Socket extends EventTarget {
+    static OPEN = 1;
+    static CLOSING = 2;
+    readyState = 0;
+    open() { this.readyState = 1; this.dispatchEvent(new Event('open')); }
+    send(data) { this.last = JSON.parse(data); }
+    close() { this.readyState = 3; }
+    snapshot(id, serverNow) {
+      this.dispatchEvent(new MessageEvent('message', {data: JSON.stringify({type: 'state', id, revision: 1, serverNow})}));
+    }
+  }
+  const old = {WebSocket: globalThis.WebSocket, location: globalThis.location};
+  globalThis.WebSocket = Socket;
+  globalThis.location = new URL(origin);
+  const c = new RoomConnection({room: 'test'}, () => {});
+  t.after(() => {
+    c.failFatal('roomExpired');
+    globalThis.WebSocket = old.WebSocket;
+    delete globalThis.location;
+  });
+  c.connect();
+  const hung = c.ws;
+  t.mock.timers.tick(8000);
+  assert.equal(hung.readyState, 3);
+  c.wake();
+  const ws = c.ws;
+  ws.open();
+  const initial = ws.last.id;
+  ws.snapshot(initial, 1000);
+  assert.ok(c.healthy());
+  c.wake();
+  assert.equal(c.healthy(), false);
+  assert.equal(ws.last.type, 'sync');
+  ws.snapshot(initial, 2000);
+  assert.equal(c.healthy(), false);
+  ws.snapshot(ws.last.id, 60000);
+  assert.ok(c.healthy());
+  assert.ok(c.now() >= 60000);
+  c.wake();
+  t.mock.timers.tick(4000);
+  assert.equal(c.healthy(), false);
+  assert.equal(ws.readyState, 3);
+  c.wake();
+  const resumed = c.ws;
+  resumed.open();
+  resumed.snapshot(resumed.last.id, 70000);
+  assert.ok(c.healthy());
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {onLine: false}});
+  try {
+    c.wake();
+    assert.equal(c.healthy(), false);
+    assert.equal(resumed.readyState, 3);
+    assert.equal(c.reconnectTimer, null);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'navigator', previous);
+    else delete globalThis.navigator;
+  }
+});
+
+test('expired access stops reconnects and explains failed room creation', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, {status: 401}));
+  await assert.rejects(createRoom(), /roomSignIn/);
+  const c = new RoomConnection({room: 'test'}, () => {});
+  await c.checkAccess();
+  assert.ok(c.stopped);
+  assert.equal(c.stopReason, 'roomSignIn');
 });

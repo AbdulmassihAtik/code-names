@@ -16,11 +16,11 @@ const narrowQuery = window.matchMedia('(max-width: 760px)');
 const preloaded = new Map();
 let state = null, optimisticState = null, ownsControl = false, language, t, errorKey = null;
 let remote = roomFromLocation(display), connection = null, releaseLocal = null, creatingRoom = false;
-let tickTimer = null, idlePreloadScheduled = false, warmedDeckKey = '';
+let tickTimer = null, warmDeckRef = null, warmCursor = -1;
 let draftTopic = {category: defaultTopic.category, subcategories: [...defaultTopic.subcategories], difficulties: [...defaultTopic.difficulties]};
 let draftTouched = false;
 const gameNow = () => connection ? connection.now() : Date.now();
-const canControl = () => ownsControl && (!remote || (connection?.healthy() && !connection.pending && !connection.stopped));
+const canControl = () => !creatingRoom && ownsControl && (!remote || (connection?.healthy() && !connection.pending && !connection.stopped));
 const pictureVisible = () => display || !(document.body.classList.contains('room-controller') && narrowQuery.matches);
 
 function warmCard(index, eager = false) {
@@ -37,18 +37,17 @@ function warmCard(index, eager = false) {
 function warmDeck(view) {
   if (!pictureVisible() || !view?.deck?.length) return;
   const deck = view.deck;
-  const count = Math.min(4, deck.length);
-  for (let i = 0; i < count; i++) warmCard(deck[(view.cursor + i) % deck.length], true);
-  const deckKey = deck.join(',');
-  if (idlePreloadScheduled || warmedDeckKey === deckKey) return;
-  idlePreloadScheduled = true;
-  const schedule = window.requestIdleCallback || (fn => setTimeout(fn, 250));
-  schedule(() => {
-    idlePreloadScheduled = false;
-    if (!pictureVisible()) return;
-    warmedDeckKey = deckKey;
-    for (const idx of deck) warmCard(idx, false);
-  });
+  // Clock ticks share a deck and cursor. Only decode when the prompt changes.
+  if (warmDeckRef === deck && warmCursor === view.cursor) return;
+  warmDeckRef = deck;
+  warmCursor = view.cursor;
+  const upcoming = new Set();
+  for (let i = 0; i < Math.min(7, deck.length); i++) {
+    const index = deck[(view.cursor + i) % deck.length];
+    upcoming.add(index);
+    warmCard(index, i < 4);
+  }
+  for (const index of preloaded.keys()) if (!upcoming.has(index)) preloaded.delete(index);
 }
 function syncTicker(running) {
   if (running && !tickTimer) {
@@ -260,29 +259,39 @@ function render() {
   for (let i = 0; i < 2; i++) {
     setText($('name-' + i), view?.names[i] || t(i === 0 ? 'playerOne' : 'playerTwo'));
     setText($('clock-' + i), disconnected ? '—' : (times[i] / 1000).toFixed(1));
-    $('player-' + i).classList.toggle('active', view?.status === 'running' && view.active === i);
-    $('player-' + i).classList.toggle('winner', view?.status === 'finished' && view.winner === i);
-    $('player-' + i).classList.toggle('low', times[i] <= 10000);
+    $('player-' + i).classList.toggle('active', running && view.active === i);
+    $('player-' + i).classList.toggle('winner', !disconnected && view?.status === 'finished' && view.winner === i);
+    $('player-' + i).classList.toggle('low', !disconnected && times[i] <= 10000);
   }
-  const disconnectKey = connection?.stopReason || (connection?.stopped ? 'roomExpired' : 'roomReconnecting');
+  const terminal = connection?.stopReason || (remote && !connection ? errorKey : null);
+  const disconnectKey = terminal || 'roomReconnecting';
+  const penalty = blocked ? t('penalty', {seconds: Math.ceil((view.blockedUntil - now) / 1000)}) : '';
   const showPicture = running && !blocked;
-  setHidden($('picture'), !showPicture);
+  const showImage = showPicture && pictureVisible();
+  const picture = $('picture');
+  if (picture.hasAttribute('src') && (!showImage || picture.getAttribute('src') !== card.image)) {
+    picture.removeAttribute('src');
+  }
+  setHidden(picture, !showImage);
   const alt = promptAltFor(card, activeTopic);
   if ($('picture').alt !== alt) $('picture').alt = alt;
-  if (showPicture && $('picture').getAttribute('src') !== card.image) $('picture').src = card.image;
+  if (showImage && !picture.hasAttribute('src')) picture.src = card.image;
   setHidden($('picture-message'), showPicture);
-  setText($('picture-message'), disconnected ? t(disconnectKey) : blocked ? t('penalty', {seconds: Math.ceil((view.blockedUntil - now) / 1000)}) :
+  setText($('picture-message'), disconnected ? t(disconnectKey) : blocked ? penalty :
     view?.status === 'finished' ? t('finished', {name: view.names[view.winner]}) : t('hiddenPicture'));
   const status = disconnected ? t(disconnectKey) : !view ? t('waiting') : t(view.status, {name: view.names[view.status === 'finished' ? view.winner : view.active]});
-  setText($('status'), status);
+  setText($('status'), blocked && !pictureVisible() ? status + ' · ' + penalty : status);
   setHidden($('room-status'), !remote);
   setText($('room-status'), remote ? t(disconnected ? disconnectKey : 'roomConnected') : '');
   if (display) return;
   setHidden($('create-room'), Boolean(remote));
-  setDisabled($('create-room'), creatingRoom || Boolean(state?.status === 'running'));
-  setHidden($('room-sharing'), !remote || !remote.valid);
+  setDisabled($('create-room'), creatingRoom || running);
+  setHidden($('room-sharing'), !remote || Boolean(terminal));
+  setHidden($('room-recovery'), !terminal);
+  setHidden($('presentation-link'), Boolean(terminal));
+  setHidden($('connection-hint'), Boolean(terminal));
   setText($('connection-hint'), t(remote ? 'roomInstructions' : 'connection'));
-  setText($('answer'), card && view.status !== 'ready' ? localized(card.answer, language) : '—');
+  setText($('answer'), !disconnected && card && view.status !== 'ready' ? localized(card.answer, language) : '—');
   const judgingDisabled = !canControl() || view?.status !== 'running' || blocked;
   setDisabled($('correct'), judgingDisabled);
   setDisabled($('pass'), judgingDisabled);
@@ -291,8 +300,9 @@ function render() {
   setDisabled($('new-game'), !canControl() || draftCount === 0);
 }
 function connectRoom() {
+  showError(null);
   state = null; optimisticState = null; ownsControl = !display;
-  if (!remote.valid || (!display && !remote.token)) { ownsControl = false; showError('roomForbidden'); render(); return; }
+  if (!remote.valid || (!display && !remote.token)) { ownsControl = false; showError(display ? 'roomExpired' : 'roomForbidden'); render(); return; }
   if (!display) {
     document.body.classList.add('room-controller');
     const url = presentationURL(remote.room);
@@ -328,7 +338,7 @@ initPage({labels, onLanguageChange: (lang, translate) => {
 if (remote) connectRoom();
 else { state = read(); hydrateTopicFromState(state); warmDeck(state); }
 render();
-narrowQuery.addEventListener('change', () => warmDeck((!display && optimisticState) ? optimisticState : state));
+narrowQuery.addEventListener('change', render);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 window.addEventListener('storage', event => {
   if (remote) return;
@@ -369,7 +379,7 @@ if (display) {
     render();
   });
   $('create-room').addEventListener('click', async () => {
-    if (creatingRoom || state?.status === 'running') return;
+    if (creatingRoom || remote || (state?.status === 'running' && gameNow() < state.deadline)) return;
     creatingRoom = true; render();
     try {
       const credentials = await createRoom();
@@ -377,7 +387,7 @@ if (display) {
       const hash = new URLSearchParams({room: remote.room, control: remote.token});
       history.replaceState(null, '', '#' + hash);
       releaseLocal?.(); connectRoom();
-    } catch { showError('roomUnavailable'); }
+    } catch (error) { showError(error.message === 'roomSignIn' ? 'roomSignIn' : 'roomUnavailable'); }
     finally { creatingRoom = false; render(); }
   });
   $('copy-link').addEventListener('click', async () => {
@@ -391,7 +401,8 @@ if (display) {
     const topic = normalizeTopic(draftTopic);
     const matching = topic ? selectDeckIndices(topic) : [];
     if (!topic || !matching.length) return;
-    if (state && ['running', 'paused'].includes(state.status) && !window.confirm(t('confirmReset'))) return;
+    const inProgress = state?.status === 'paused' || (state?.status === 'running' && gameNow() < state.deadline);
+    if (inProgress && !window.confirm(t('confirmReset'))) return;
     const names = [$('one').value.trim() || t('playerOne'), $('two').value.trim() || t('playerTwo')];
     if (remote) {
       connection.command({action: 'prepare', names, seconds: Number($('duration').value), topic});
@@ -402,8 +413,8 @@ if (display) {
   document.addEventListener('keydown', event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
       event.target.closest('input, select, textarea, button, a, summary, label')) return;
-    const action = {ArrowLeft: 'correct', ArrowRight: 'pass', ' ': state?.status === 'running' ? 'pause' : 'resume'}[event.key];
-    if (action) { event.preventDefault(); act(action); }
+    const action = {ArrowLeft: 'correct', ArrowRight: 'pass', ' ': $('pause').disabled ? 'resume' : 'pause'}[event.key];
+    if (action && !$(action).disabled) { event.preventDefault(); act(action); }
   });
   if (state) {
     $('one').value = state.names[0]; $('two').value = state.names[1];

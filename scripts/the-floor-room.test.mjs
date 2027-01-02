@@ -248,8 +248,12 @@ test('wrangler config binds FLOOR_ROOMS for both production and preview deployme
   for (const scope of [config, config.previews]) {
     assert.deepEqual(scope.durable_objects.bindings.filter(b => b.name === 'FLOOR_ROOMS'), expected);
   }
-  assert.deepEqual(config.migrations.slice(0, 2).map(m => m.tag), ['floor-rooms-v1', 'game-rooms-v1']);
-  assert.ok(config.migrations?.some(m => m.new_sqlite_classes?.includes('FloorRoom')));
+  // Production already has SpyBoard. The original Floor preview reached
+  // game-rooms-v1 separately, starting with FloorRoom instead.
+  assert.deepEqual(config.migrations.slice(0, 2), [
+    {tag: 'spy-boards-v1', new_sqlite_classes: ['SpyBoard']},
+    {tag: 'game-rooms-v1', new_sqlite_classes: ['FloorRoom']}
+  ]);
 });
 
 test('room wake requires a fresh timestamp and failed handshakes or sync time out', t => {

@@ -19,8 +19,8 @@
     "bindings": [{"name": "SPY_BOARDS", "class_name": "SpyBoard"}, {"name": "FLOOR_ROOMS", "class_name": "FloorRoom"}]
   },
   "migrations": [
-    {"tag": "floor-rooms-v1", "new_sqlite_classes": ["FloorRoom"]},
-    {"tag": "game-rooms-v1", "new_sqlite_classes": ["SpyBoard"]}
+    {"tag": "spy-boards-v1", "new_sqlite_classes": ["SpyBoard"]},
+    {"tag": "game-rooms-v1", "new_sqlite_classes": ["FloorRoom"]}
   ],
   "previews": {
     "durable_objects": {

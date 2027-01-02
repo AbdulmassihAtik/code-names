@@ -21,7 +21,7 @@ function setup() {
 
 test('all pages, future games, and game assets require access; login dependencies are public', async () => {
   const {request, served} = setup();
-  for (const path of ['/', '/index.html', '/games/codenames/', '/games/codenames/boards.mjs', '/games/future/', '/catalog.mjs', '/shared/placeholder.mjs', '/access/../library.mjs']) {
+  for (const path of ['/', '/index.html', '/games/codenames/', '/games/codenames/boards.mjs', '/games/future/', '/catalog.mjs', '/shared/placeholder.mjs', '/shared/design.mjs', '/access/../library.mjs']) {
     const response = await request(path);
     assert.equal(response.status, 303, path);
     assert.match(response.headers.get('Location'), /^\/access\/\?next=/);
@@ -206,4 +206,129 @@ test('HTTPS and browser security headers protect login without breaking game scr
   assert.equal(login.headers.get('X-Frame-Options'), 'DENY');
   const gate = await request('/');
   assert.match(gate.headers.get('Content-Security-Policy'), /form-action 'self'/);
+});
+
+test('spy links require login and only the host token can publish to its board', async () => {
+  const {request,login,env}=setup();
+  const path='/api/codenames/spy';
+  assert.equal((await request(path)).status,401);
+  assert.equal((await request(path,{method:'POST'})).status,401);
+  const cookie=(await login()).headers.get('Set-Cookie').split(';')[0];
+  const {SpyBoard}=await import('../worker/spy.mjs');
+  const rooms=new Map();
+  env.SPY_BOARDS={
+    idFromName:id=>id,
+    get(id){
+      if(!rooms.has(id)){
+        const records=new Map();
+        const room=new SpyBoard({storage:{
+          get:key=>records.get(key),put:(key,value)=>records.set(key,value),
+          setAlarm:()=>{},deleteAll:()=>records.clear()
+        }});
+        rooms.set(id,{records,fetch:(url,init)=>room.fetch(new Request(url,init))});
+      }
+      return rooms.get(id);
+    }
+  };
+  const secret=crypto.randomUUID().replaceAll('-','').repeat(2);
+  const snapshot={index:0,rev:4,reset:0,revealed:[2],teamNames:{R:'Rot',B:'البحر'}};
+  const post=(data,token=secret,site=origin)=>request(path,{
+    method:'POST',headers:{Origin:site,Cookie:cookie,'X-Spy-Host':token},body:JSON.stringify(data)
+  });
+  assert.equal((await post(snapshot,secret,'https://other.example')).status,403);
+  assert.equal((await post({...snapshot,revealed:[36]})).status,400);
+  for(const timer of [null,{ms:-1,running:false},{ms:250.5,running:true},{ms:1000,running:'yes'}]){
+    assert.equal((await post({...snapshot,timer})).status,400);
+  }
+  for(const teamNames of [{N:'invalid'},{X:'invalid'},{R:3},{B:' '},{G:'a'.repeat(21)}]){
+    assert.equal((await post({...snapshot,teamNames})).status,400);
+  }
+  const settings={seed:'game',size:6,count:4,target:7,difficulty:'normal'};
+  for(const invalid of [{edition:3},{edition:'2'},{edition:null},{seed:' game'},{seed:'game '},{sequential:1},{sequential:true,target:8}]){
+    assert.equal((await post({...snapshot,index:5,config:{...settings,...invalid}})).status,400);
+  }
+  for(const edition of [undefined,1,2]){
+    const other=crypto.randomUUID().replaceAll('-','').repeat(2);
+    const {playerId}=await (await post({...snapshot,index:5,config:{...settings,edition}},other)).json();
+    const player=await readPlayer(playerId);
+    assert.deepEqual(Object.keys(player).sort(),['cards','rev','size','teamNames']);
+    assert.equal(player.cards.length,36);
+    player.cards.forEach((card,i)=>assert.deepEqual(Object.keys(card).sort(),i===2?['ar','de','role']:['ar','de']));
+  }
+  async function readPlayer(id){
+    return (await request('/api/codenames/player?id='+id,{headers:{Cookie:cookie}})).json();
+  }
+  const sequential={...settings,edition:2,sequential:true};
+  const shared=await (await post({...snapshot,index:5,config:sequential},crypto.randomUUID().replaceAll('-','').repeat(2))).json();
+  const spy=await (await request(path+'?id='+shared.id,{headers:{Cookie:cookie}})).json();
+  assert.deepEqual(spy.config,sequential);
+  const {boardAt}=await import('../dist/games/codenames/game.mjs');
+  const expected=boardAt(spy,spy.index).cards.map(({ar,de,role},i)=>i===2?{ar,de,role}:{ar,de});
+  assert.deepEqual((await readPlayer(shared.playerId)).cards,expected);
+  const {id,playerId}=await (await post(snapshot)).json();
+  const playerPath='/api/codenames/player?id='+playerId;
+  assert.match(playerId,/^[a-f0-9]{64}$/);
+  assert.notEqual(playerId,id);
+  assert.equal((await request(playerPath)).status,401);
+  const denied=await request(playerPath,{method:'POST',headers:{Cookie:cookie}});
+  assert.equal(denied.status,405);
+  assert.equal(denied.headers.get('Allow'),'GET');
+  for(const suffix of ['','?id=bad','?id='+id]){
+    assert.equal((await request('/api/codenames/player'+suffix,{headers:{Cookie:cookie}})).status,suffix.endsWith(id)?404:400);
+  }
+  assert.equal((await request(path+'?id='+playerId,{headers:{Cookie:cookie}})).status,404);
+  const player=await readPlayer(playerId);
+  assert.deepEqual(player.cards[0],{ar:'ريشة',de:'Feder'});
+  assert.equal(player.cards[2].role,'G');
+  assert.match(id,/^[a-f0-9]{64}$/);
+  assert.notEqual(id,secret);
+  const read=()=>request(path+'?id='+id,{headers:{Cookie:cookie}});
+  assert.equal((await request(path+'?id='+id)).status,401);
+  assert.deepEqual(await (await read()).json(),snapshot);
+  // Simulate an existing spy room getting its first player link on a stale retry.
+  const expires=Date.now()+60000;
+  rooms.get(id).records.get('board').expires=expires;
+  rooms.delete('player:'+playerId);
+  await post({...snapshot,rev:3,revealed:[]});
+  assert.equal(rooms.get('player:'+playerId).records.get('board').expires,expires);
+  assert.deepEqual(await readPlayer(playerId),player);
+  await post({...snapshot,rev:5,revealed:[]},id);
+  assert.deepEqual(await readPlayer(playerId),player);
+  assert.deepEqual(await (await read()).json(),snapshot);
+  await post({...snapshot,rev:5,teamNames:{G:'Green'}});
+  assert.deepEqual((await readPlayer(playerId)).teamNames,{G:'Green'});
+  const reset={index:0,rev:6,reset:6,revealed:[]};
+  assert.equal((await (await post(reset)).json()).playerId,playerId);
+  assert.ok(!('teamNames' in await readPlayer(playerId)));
+  assert.ok((await readPlayer(playerId)).cards.every(card=>!('role' in card)));
+  assert.deepEqual(await (await read()).json(),reset);
+  const timer={ms:45000,running:false};
+  await post({...reset,rev:7,timer});
+  assert.deepEqual((await readPlayer(playerId)).timer,timer);
+  assert.deepEqual((await (await read()).json()).timer,timer);
+  await post({...reset,rev:8,timer:{...timer,running:true,extra:'discard'}});
+  for(const key of [id,'player:'+playerId]){
+    rooms.get(key).records.get('board').snapshot.timer.at-=10000;
+  }
+  for(const result of [await readPlayer(playerId),await (await read()).json()]){
+    assert.deepEqual(Object.keys(result.timer).sort(),['ms','running']);
+    assert.equal(result.timer.running,true);
+    assert.ok(result.timer.ms>0 && result.timer.ms<=35000);
+  }
+  const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
+  for(const scope of [config,config.previews]){
+    assert.ok(scope.durable_objects.bindings.some(b=>b.name==='SPY_BOARDS' && b.class_name==='SpyBoard'));
+  }
+});
+
+test('expired spy boards reject even same-revision updates before alarm cleanup', async () => {
+  const {SpyBoard}=await import('../worker/spy.mjs');
+  const snapshot={index:0,rev:4,reset:0,revealed:[2]};
+  const room=new SpyBoard({storage:{get:async()=>({snapshot,expires:Date.now()-1})}});
+  const url='https://spy.internal/';
+  assert.equal((await room.fetch(new Request(url))).status,404);
+  for(const rev of [4,5]){
+    const request=new Request(url,{method:'POST',body:JSON.stringify({...snapshot,rev})});
+    assert.equal((await room.fetch(request)).status,410);
+  }
 });

@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import vm from 'node:vm';
+import {games} from '../dist/catalog.mjs';
 import {initPlaceholder} from '../dist/shared/placeholder.mjs';
 import {initDesign} from '../dist/shared/design.mjs';
 
@@ -37,7 +38,7 @@ test('structural checker accepts the site and rejects reported regressions', asy
     const run = () => spawnSync(process.execPath, [join(fixture, 'scripts/check-site.mjs')], {cwd: temporary, encoding: 'utf8'});
     const baseline = run();
     assert.equal(baseline.status, 0, baseline.stderr);
-    assert.match(baseline.stdout, /4 games/);
+    assert.ok(baseline.stdout.startsWith('Checked ' + games.length + ' games and '), baseline.stdout);
     const memory = 'dist/games/memory/app.mjs';
     const page = 'dist/games/codenames/index.html';
     const manifest = 'dist/games/codenames/manifest.mjs';
@@ -71,7 +72,7 @@ test('structural checker accepts the site and rejects reported regressions', asy
       ['unknown detail icon', replace(manifest, '"icon":"teams"', '"icon":"teamz"'), /Unknown detail icon/],
       ['invalid demo flag', replace('dist/games/memory/manifest.mjs', 'demo: true', 'demo: "yes"'), /Invalid demo flag for memory/],
       ['manifest ID differs from folder', replace('dist/games/memory/manifest.mjs', 'id: "memory"', 'id: "quiz"'), /folder's default manifest/],
-      ['catalog clones manifest', replace('dist/catalog.mjs', '[codenames, memory, quiz, ticTacToe]', '[codenames, {...memory}, quiz, ticTacToe]'), /folder's default manifest/],
+      ['catalog clones manifest', replace('dist/catalog.mjs', 'memory,', '{...memory},'), /folder's default manifest/],
       ['global storage clearing', append(memory, 'localStorage.clear();'), /saved data/],
       ['bracket storage clearing', append(memory, "window.localStorage['clear']();"), /saved data/],
       ['optional-chain storage clearing', append(memory, 'localStorage?.clear?.();'), /saved data/],

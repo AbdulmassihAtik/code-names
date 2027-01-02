@@ -15,7 +15,17 @@
       "simple": { "limit": 5, "period": 60 }
     }
   ],
+  "durable_objects": {
+    "bindings": [{"name": "SPY_BOARDS", "class_name": "SpyBoard"}, {"name": "FLOOR_ROOMS", "class_name": "FloorRoom"}]
+  },
+  "migrations": [
+    {"tag": "spy-boards-v1", "new_sqlite_classes": ["SpyBoard"]},
+    {"tag": "game-rooms-v1", "new_sqlite_classes": ["FloorRoom"]}
+  ],
   "previews": {
+    "durable_objects": {
+      "bindings": [{"name": "SPY_BOARDS", "class_name": "SpyBoard"}, {"name": "FLOOR_ROOMS", "class_name": "FloorRoom"}]
+    },
     "vars": { "ACCESS_DIAGNOSTICS": "enabled" },
     "ratelimits": [
       {

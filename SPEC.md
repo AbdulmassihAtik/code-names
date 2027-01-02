@@ -137,8 +137,6 @@ bilingual HTML message and retry link; enhanced submissions receive JSON.
 Return URLs are checked after URL normalization to reject protocol-relative
 destinations and authentication loops. Incorrect PINs return 401, rate
 limits return 429 with Retry-After, and unavailable configuration returns 503.
-Only previews enable `ACCESS_DIAGNOSTICS` to list missing or invalid setting
-names on that response. Secret values are never included.
 PINs are never sent in URLs or included in frontend code. POST `/auth/logout`
 clears the cookie and redirects to login; the library header supplies the action.
 Both auth endpoints require an exact same-origin Origin header and reject GET.
@@ -168,10 +166,7 @@ bound to the configured PIN, so rotating either `SITE_PIN` or `SESSION_SECRET`
 invalidates existing sessions. `SESSION_SECRET` must be at least 32 characters;
 use 32 cryptographically random bytes encoded as hex. No production secrets or
 defaults are committed. Local `.dev.vars` is ignored; production uses Cloudflare
-secrets, and Worker Previews require their own `SITE_PIN` and `SESSION_SECRET`
-configured on the Preview base config (or per preview) because previews do not
-inherit production secrets. Missing secrets, bindings, or infrastructure
-failures fail closed.
+secrets. Missing secrets, bindings, or infrastructure failures fail closed.
 
 Login bodies are limited to 1 KiB. Cloudflare's rate-limit binding allows five
 attempts per IPv4 address or canonical IPv6 /64 network per 60 seconds;
@@ -489,3 +484,6 @@ The manual acceptance checks are:
 
 - 2027-01-02T02:57:59Z - Render `demo: true` games in their own bilingual Demo
   games section below the main games across Studio, Arcade, and Index layouts.
+
+- 2027-01-02T03:01:28Z - Keep Arcade tile widths uniform across main and demo
+  sections (`auto-fill`) and remove duplicate preview-access text in `SPEC.md`.

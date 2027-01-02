@@ -48,7 +48,7 @@
 [data-design=studio] .demo-list .play-game{margin-top:auto;width:100%;min-height:42px;padding:8px 16px;font-size:.95rem}
 .library-note{text-align:center;font-size:.9rem;color:var(--muted);margin:24px 0 0}
 [data-design=arcade] .demo-section{border-top:2px dashed var(--line)}
-[data-design=arcade] .game-list{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+[data-design=arcade] .game-list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 [data-design=arcade] .game-list>li{grid-column:auto}
 [data-design=arcade] .game-card{display:flex;flex-direction:column;border:2px solid var(--line);box-shadow:5px 5px var(--line)}
 [data-design=arcade] .game-art{height:180px;padding:16px;border-bottom:2px solid var(--line)}

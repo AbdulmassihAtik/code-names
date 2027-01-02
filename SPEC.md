@@ -216,7 +216,8 @@ artwork and controls stay in place when switching languages. Text follows the
 language's direction, including inside direction-stable layout containers.
 
 Protected pages use `shared/design.mjs` with a localized three-stop range input.
-Studio (default) features playable games above previews, Arcade uses equal tiles,
+Studio (default) features full games above compact previews and a separate demo
+games section, Arcade uses equal tiles,
 and Index uses compact rows. The design key `asmaa.plus.design` stores `studio`,
 `arcade` or `index` independently of appearance and game saves. Changes sync across
 tabs and still work in memory when storage is unavailable. Protected pages opt
@@ -286,10 +287,11 @@ storage clearing. This is a mistake-prevention check, not a security sandbox.
    in the desired display order. The library generates `/games/<id>/` links,
    marks manifests with `demo: true` using the shared bilingual demo badge
    (`.demo-badge` / `demoBadge`) and dashed card styling, and automatically
-   places demo games at the bottom of the games list (preserving catalog order
-   within full games and within demo games). No shared translations, card
-   markup, library styling, or renderer changes are needed for ordinary
-   registrations or artwork changes.
+   renders demo games in a separate **Demo games** section below the main games
+   list (preserving catalog order within main games and within demo games, and
+   hiding the demo section when no demos are registered). No shared
+   translations, card markup, library styling, or renderer changes are needed
+   for ordinary registrations or artwork changes.
 4. Add an **All games** link to `../../`. Load common assets using paths such
    as `../../shared/base.css` and `../../shared/theme.js`, followed by the
    game's own stylesheet. Module imports resolve from the importing module,
@@ -356,9 +358,10 @@ folder can cause 404s; use the full path to `dist` in that case.
 The manual acceptance checks are:
 
 - Follow every library link, refresh each game directly, and return using
-  **All games**. Check full games appear before `demo: true` games (preserving
-  catalog order within each group), demo cards and demo pages show the demo
-  badge, and missing artwork uses the generic icon.
+  **All games**. Check main games appear in the primary list and `demo: true`
+  games appear in their own demo games section below it (preserving catalog
+  order within each group), demo cards and demo pages show the demo badge, and
+  missing artwork uses the generic icon.
 - Switch languages on the home page and game pages. Confirm saved language,
   RTL/LTR direction, and updates between open tabs.
 - Check desktop/mobile layouts, keyboard navigation, and light/dark/system
@@ -483,3 +486,6 @@ The manual acceptance checks are:
 - 2027-01-02T02:32:04Z - Prepare the existing Floor preview for both Durable Objects without deleting its rooms.
 
 - 2027-01-02T02:32:37Z - Restore production migration order and verify the combined game-rooms-v1 schema.
+
+- 2027-01-02T02:57:59Z - Render `demo: true` games in their own bilingual Demo
+  games section below the main games across Studio, Arcade, and Index layouts.

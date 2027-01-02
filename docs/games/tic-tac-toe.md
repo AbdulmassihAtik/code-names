@@ -29,7 +29,8 @@ and whose turn it is. Columns follow the document's reading direction.
 `app.mjs` owns the round and interface updates. `strings.mjs` owns game labels,
 `style.css` owns the responsive board, and `manifest.mjs` supplies bilingual
 catalog copy, the page description, and `demo: true` so the library marks the
-card as a demo and places it at the bottom of the games list. The game page
+card as a demo and renders it in the separate demo games section below the main
+games. The game page
 displays the shared bilingual demo badge beside its heading.
 
 ## Acceptance checks
@@ -71,3 +72,5 @@ Studio, Arcade and Index preference without resetting play.
 - 2026-12-27T03:04:48Z - Keep the design control stable across languages.
 
 - 2026-12-27T03:11:26Z - Align the library link with the design slider.
+
+- 2027-01-02T02:57:59Z - Document placement in the separate library demo games section.

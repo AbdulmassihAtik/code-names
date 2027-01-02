@@ -16,7 +16,7 @@ See [SPEC.md](SPEC.md) for the architecture, manifest format, and game directory
 [AGENTS.md](AGENTS.md) for the spec-update convention before commits.
 
 Memory, Quiz, and Tic-tac-toe are playable local demos, labeled with a Demo
-badge and ordered at the bottom of the games list below full games.
+badge and shown in a separate Demo games section below the main games.
 
 The deployed site is protected by a shared PIN checked by a Cloudflare Worker.
 All game pages and assets pass through the gate; individual games need no auth

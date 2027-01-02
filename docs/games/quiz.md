@@ -20,8 +20,8 @@ Starting a new round returns to setup with the previous selections.
 ## Code and state
 
 `manifest.mjs` supplies the playable demo's library copy and sets `demo: true`
-so the library marks the card as a demo and places it at the bottom of the
-games list. `index.html` and `style.css` provide the shared header, appearance
+so the library marks the card as a demo and renders it in the separate demo
+games section below the main games. `index.html` and `style.css` provide the shared header, appearance
 controls, demo badge beside the title, and the Quiz interface. `strings.mjs` holds the Arabic/German labels and question sets.
 `app.mjs` keeps the shuffled questions, turn, selected answer, and points in
 memory. It uses the shared language preference to translate the current screen in
@@ -67,3 +67,5 @@ Studio, Arcade and Index preference without resetting play.
 - 2026-12-27T02:58:00Z - Retain playable demo controls and the design slider, removing the preview teaser.
 
 - 2026-12-27T03:04:48Z - Keep the design control stable across languages.
+
+- 2027-01-02T02:57:59Z - Document placement in the separate library demo games section.

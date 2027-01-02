@@ -211,7 +211,8 @@ artwork and controls stay in place when switching languages. Text follows the
 language's direction, including inside direction-stable layout containers.
 
 Protected pages use `shared/design.mjs` with a localized three-stop range input.
-Studio (default) features playable games above previews, Arcade uses equal tiles,
+Studio (default) features full games above compact previews and a separate demo
+games section, Arcade uses equal tiles,
 and Index uses compact rows. The design key `asmaa.plus.design` stores `studio`,
 `arcade` or `index` independently of appearance and game saves. Changes sync across
 tabs and still work in memory when storage is unavailable. Protected pages opt
@@ -268,7 +269,8 @@ storage clearing. This is a mistake-prevention check, not a security sandbox.
 
    Replace the ellipses with real Arabic text. `id`, `name`, `category`,
    `description`, and `playLabel` are required. All text values are bilingual
-   pairs; they are not keys into a global translation file. `details` is
+   pairs; they are not keys into a global translation file. `demo` is an
+   optional boolean (`demo: true` marks a playable demo). `details` is
    optional; each detail needs a bilingual `label` and may have an icon name
    from `shared/icons.mjs`. `artwork` is optional and points to a game-local
    image. The library treats artwork as decorative, using the card text for
@@ -277,9 +279,14 @@ storage clearing. This is a mistake-prevention check, not a security sandbox.
    must resolve to an existing image file in that game directory, with exact
    filename casing. Detail icon names must exist in the shared icon registry.
 3. Import the manifest in `dist/catalog.mjs` and add it to the `games` array
-   in the desired display order. The library generates `/games/<id>/` links.
-   No shared translations, card markup, library styling, or renderer changes
-   are needed for ordinary registrations or artwork changes.
+   in the desired display order. The library generates `/games/<id>/` links,
+   marks manifests with `demo: true` using the shared bilingual demo badge
+   (`.demo-badge` / `demoBadge`) and dashed card styling, and automatically
+   renders demo games in a separate **Demo games** section below the main games
+   list (preserving catalog order within main games and within demo games, and
+   hiding the demo section when no demos are registered). No shared
+   translations, card markup, library styling, or renderer changes are needed
+   for ordinary registrations or artwork changes.
 4. Add an **All games** link to `../../`. Load common assets using paths such
    as `../../shared/base.css` and `../../shared/theme.js`, followed by the
    game's own stylesheet. Module imports resolve from the importing module,
@@ -288,11 +295,13 @@ storage clearing. This is a mistake-prevention check, not a security sandbox.
 5. Choose a separate save-data namespace for a new game; never clear another
    game's progress. Keep game metadata separate from runtime state and data.
 6. Every listed game must have an existing entry page. Include unfinished
-   games only when placeholders are explicitly requested, and label them
-   clearly as unavailable. The current placeholders own their manifests and
-   entry scripts; their scripts call `initPlaceholder(game)` from
-   `shared/placeholder.mjs`. To implement one, replace its game-local files
-   without changing the library or another game's code.
+   games only when placeholders or demos are explicitly requested, and label
+   them clearly. Placeholder pages may call `initPlaceholder(game)` from
+   `shared/placeholder.mjs`. Playable demos set `demo: true` in their manifest
+   and display the shared demo badge on their game page as well as in the
+   library. To replace a placeholder or demo with a full game, update its
+   game-local files and remove `demo: true` from its manifest without changing
+   the library or another game's code.
 
 Library language changes update cards in place, preserving focused links.
 New game-specific translations or behavior should stay in the game's directory.
@@ -305,7 +314,8 @@ the available width on narrow phones.
 ## Validation at the current scale
 
 `node scripts/check-site.mjs` is a dependency-free structural check. It verifies
-unique game IDs, registered default manifests, bilingual preview teasers, valid detail icons and
+unique game IDs and their registered default manifests, optional boolean `demo`
+flags, bilingual preview teasers, valid detail icons and
 artwork files, every exported translation pair, literal `t('key')` calls and
 HTML translation references, exact local path casing, links/assets, HTML IDs
 and label references, literal module and asset dependencies, the documented
@@ -343,8 +353,10 @@ folder can cause 404s; use the full path to `dist` in that case.
 The manual acceptance checks are:
 
 - Follow every library link, refresh each game directly, and return using
-  **All games**. Check cards stay in catalog order and missing artwork uses
-  the generic icon.
+  **All games**. Check main games appear in the primary list and `demo: true`
+  games appear in their own demo games section below it (preserving catalog
+  order within each group), demo cards and demo pages show the demo badge, and
+  missing artwork uses the generic icon.
 - Switch languages on the home page and game pages. Confirm saved language,
   RTL/LTR direction, and updates between open tabs.
 - Check desktop/mobile layouts, keyboard navigation, and light/dark/system
@@ -409,6 +421,11 @@ The manual acceptance checks are:
   Durable Object binding/migration, controller capabilities, and independent
   browser-profile verification for cross-device The Floor presentation.
 
+- 2026-12-12T19:13:52Z - Added optional boolean `demo` manifest flag, shared
+  bilingual `.demo-badge` / `demoBadge` indicator, demo card styling, automatic
+  bottom-of-list ordering for demo games in the library, and checker validation
+  for `demo`.
+
 - 2026-12-12T23:27:06Z - Added three synchronized library designs, preview cards and stable bilingual navigation.
 
 - 2026-12-12T23:53:27Z - Configured and tested the separate preview login rate limiter.
@@ -425,6 +442,12 @@ The manual acceptance checks are:
   no-op command write/broadcast skipping, out-of-lock HTTP body parsing, and
   guarded WebSocket sends.
 
+- 2026-12-25T16:13:00Z - Added `LOGIN_RATE_LIMITER` to `previews.ratelimits`
+  with a separate namespace in `wrangler.jsonc`, verified it in
+  `scripts/access.test.mjs`, and documented separate Preview secret setup.
+
+- 2026-12-25T16:58:40Z - Added preview-only access configuration diagnostics.
+
 - 2026-12-25T17:27:44Z - Bound the preview login rate limiter and added preview-only configuration diagnostics.
 
 - 2026-12-25T17:51:58Z - Added authenticated Codenames spy snapshots and separate preview and production Durable Object bindings.
@@ -436,6 +459,10 @@ The manual acceptance checks are:
 - 2026-12-27T02:57:07Z - Combined the shared redesign with preview diagnostics and the protected Codenames spy API.
 
 - 2026-12-27T02:57:59Z - Gate The Floor rooms and WebSocket upgrades behind site access while retaining preview room storage.
+
+- 2026-12-27T02:58:00Z - Keep playable demo badges and ordering in all three library layouts without preview teasers.
+
+- 2026-12-27T03:04:48Z - Keep demo navigation in a fixed order and preserve artwork backgrounds and dashed borders across layouts.
 
 - 2026-12-27T03:06:28Z - Matched spy snapshot validation to the board generator and checked design module protection.
 
@@ -454,3 +481,9 @@ The manual acceptance checks are:
 - 2027-01-02T02:32:04Z - Prepare the existing Floor preview for both Durable Objects without deleting its rooms.
 
 - 2027-01-02T02:32:37Z - Restore production migration order and verify the combined game-rooms-v1 schema.
+
+- 2027-01-02T02:57:59Z - Render `demo: true` games in their own bilingual Demo
+  games section below the main games across Studio, Arcade, and Index layouts.
+
+- 2027-01-02T03:01:28Z - Keep Arcade tile widths uniform across main and demo
+  sections (`auto-fill`) and remove duplicate preview-access text in `SPEC.md`.

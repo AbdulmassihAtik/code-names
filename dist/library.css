@@ -13,7 +13,7 @@
 .game-cover{width:min(100%,264px);filter:drop-shadow(0 10px 10px #18094150)}
 .game-info{padding:clamp(24px,3vw,42px);direction:var(--reading);display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;min-width:0}
 .game-category{color:var(--purple);font-weight:750;font-size:.88rem;margin:0}
-.game-info h2{font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.4;margin:4px 0 8px}
+.game-info .game-title{font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.4;margin:4px 0 8px}
 .game-description{color:var(--muted);margin:0 0 16px;max-width:52ch;line-height:1.7}
 .game-details{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;color:var(--muted);font-size:.9rem}
 .game-details li{display:flex;align-items:center;gap:6px}
@@ -21,7 +21,11 @@
 .play-game:before{content:'';position:absolute;inset:0}
 .library .game-card:hover{border-color:var(--purple)}
 .library .game-card .play-game:hover{filter:none}
-.preview{--paper:#ffe0b6;--symbol:#9a4614}
+.game-meta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px}
+[data-design=index] .game-meta{justify-content:flex-start}
+.library .game-card.is-demo{border-style:dashed}
+.is-demo .game-art:has(.generic-game-icon){background:var(--paper,var(--lilac));color:var(--symbol,var(--purple))}
+.preview,[data-game=memory]{--paper:#ffe0b6;--symbol:#9a4614}
 [data-game=quiz]{--paper:#c0efdc;--symbol:#145f50}
 [data-game=tic-tac-toe]{--paper:#ffd6df;--symbol:#932647}
 .preview .game-card{grid-template-columns:32% 1fr}
@@ -30,21 +34,33 @@
 .preview .game-info{padding:18px}
 .preview .game-category{color:var(--muted);font-size:.82rem}
 .preview .game-description{display:none}
-.preview h2{font-size:1.3rem;margin:3px 0}
+.preview .game-title{font-size:1.3rem;margin:3px 0}
 .library .preview .play-game{padding:0;min-height:32px;background:none;color:var(--purple);box-shadow:none;font-size:.9rem;margin:0;text-decoration:underline;text-underline-offset:4px}
+.demo-section{margin-top:clamp(32px,5vw,52px);padding-top:clamp(22px,3vw,32px);border-top:1px solid var(--line)}
+.demo-intro{direction:ltr;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.demo-intro h2{direction:var(--reading);font-size:clamp(1.35rem,2.4vw,1.85rem);margin:0;line-height:1.35}
+[data-design=studio] .demo-list>li{grid-column:auto}
+[data-design=studio] .demo-list .game-card{display:flex;flex-direction:column}
+[data-design=studio] .demo-list .game-art{height:132px;padding:16px}
+[data-design=studio] .demo-list .game-info{padding:20px;flex:1;justify-content:flex-start}
+[data-design=studio] .demo-list .game-title{font-size:1.35rem;margin:6px 0 8px}
+[data-design=studio] .demo-list .game-description{font-size:.92rem;margin:0 0 14px}
+[data-design=studio] .demo-list .play-game{margin-top:auto;width:100%;min-height:42px;padding:8px 16px;font-size:.95rem}
 .library-note{text-align:center;font-size:.9rem;color:var(--muted);margin:24px 0 0}
-[data-design=arcade] .game-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+[data-design=arcade] .demo-section{border-top:2px dashed var(--line)}
+[data-design=arcade] .game-list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 [data-design=arcade] .game-list>li{grid-column:auto}
 [data-design=arcade] .game-card{display:flex;flex-direction:column;border:2px solid var(--line);box-shadow:5px 5px var(--line)}
 [data-design=arcade] .game-art{height:180px;padding:16px;border-bottom:2px solid var(--line)}
 [data-design=arcade] .game-cover{width:142px}
 [data-design=arcade] .game-info{padding:18px;align-items:center;text-align:center;flex:1;justify-content:flex-start}
-[data-design=arcade] .game-info h2{font-size:1.5rem;margin-bottom:12px}
+[data-design=arcade] .game-info .game-title{font-size:1.5rem;margin-bottom:12px}
 [data-design=arcade] .game-description{font-size:.91rem}
 [data-design=arcade] .game-details{justify-content:center;margin-bottom:16px}
 [data-design=arcade] .play-game{margin-top:auto;width:100%;padding-inline:6px}
 [data-design=arcade] .preview .game-description{display:block}
 [data-design=arcade] .preview .play-game{margin-top:auto;box-shadow:none;background:var(--lilac);min-height:44px;text-decoration:none}
+[data-design=index] .demo-section{margin-top:28px;padding-top:18px}
 [data-design=index] .game-list{grid-template-columns:1fr;gap:8px}
 [data-design=index] .game-card{grid-template-columns:86px 1fr;box-shadow:none;padding:12px;gap:20px}
 [data-design=index] .game-art{border-radius:4px;padding:10px}
@@ -52,19 +68,20 @@
 [data-design=index] .game-info{display:grid;text-align:start;direction:ltr;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:0;align-items:center}
 [data-design=index] .game-info>*{direction:var(--reading);grid-column:1;margin:0}
 [data-design=index] .game-details{justify-content:flex-start}
-[data-design=index] .game-info h2{font-size:1.35rem}
+[data-design=index] .game-info .game-title{font-size:1.35rem}
 [data-design=index] .game-description{max-width:none;font-size:.92rem}
 [data-design=index] .game-info .play-game{grid-column:2;grid-row:1/5;min-width:140px}
 @media(max-width:980px){
-  [data-design=arcade] .game-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-design=arcade] .game-list,[data-design=studio] .demo-list{grid-template-columns:repeat(2,minmax(0,1fr))}
   .game-list{gap:12px}
   .preview .game-info{padding:12px}
 }
 @media(max-width:740px){
   .library-main{padding-inline:16px}
-  .game-list{grid-template-columns:1fr}
+  .game-list,[data-design=studio] .demo-list{grid-template-columns:1fr}
   .game-card{grid-template-columns:1fr}
   .game-art{padding:14px}
+  [data-design=studio] .demo-list .game-art{height:112px}
   .game-cover{width:150px}
   .game-info{padding:20px}
   .library .play-game{width:100%}

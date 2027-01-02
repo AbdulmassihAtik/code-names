@@ -11,15 +11,33 @@ const symbols = {
   'tic-tac-toe': '<path d="M8 2v20M16 2v20M2 8h20M2 16h20M2 2l3 3m0-3L2 5m9 6 2 2m0-2-2 2"/><circle cx="20" cy="20" r="2"/><circle cx="12" cy="4" r="2"/>'
 };
 const list = document.getElementById('games');
+const demoSection = document.getElementById('demo-section');
+const demoList = document.getElementById('demo-games');
 const template = document.getElementById('game-card-template');
-const cards = games.map(game => {
+const mainGames = games.filter(game => !game.demo);
+const demoGames = games.filter(game => game.demo);
+demoSection.hidden = !demoGames.length;
+const renderCard = (game, target, headingTag) => {
   const item = template.content.firstElementChild.cloneNode(true);
   item.dataset.game = game.id;
   item.classList.toggle('preview', !!game.preview);
 
-  const heading = item.querySelector('h2');
+  const article = item.querySelector('article');
+  let heading = item.querySelector('.game-title');
+  if (heading.tagName.toLowerCase() !== headingTag) {
+    const replacement = document.createElement(headingTag);
+    replacement.className = heading.className;
+    heading.replaceWith(replacement);
+    heading = replacement;
+  }
   heading.id = game.id + '-title';
-  item.querySelector('article').setAttribute('aria-labelledby', heading.id);
+  article.setAttribute('aria-labelledby', heading.id);
+  if (game.demo) {
+    article.classList.add('is-demo');
+    article.dataset.demo = 'true';
+  } else {
+    item.querySelector('.demo-badge')?.remove();
+  }
   item.querySelector('.play-game').href = './games/' + game.id + '/';
   const details = (game.details ?? []).map(detail => {
     const tag = document.createElement('li');
@@ -44,9 +62,13 @@ const cards = games.map(game => {
   } else {
     artwork.querySelector('[data-i]').innerHTML = icon(game.id, symbols);
   }
-  list.append(item);
+  target.append(item);
   return {game, item, heading, details};
-});
+};
+const cards = [
+  ...mainGames.map(game => renderCard(game, list, 'h2')),
+  ...demoGames.map(game => renderCard(game, demoList, 'h3'))
+];
 
 initPage({
   labels,

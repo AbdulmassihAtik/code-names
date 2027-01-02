@@ -47,8 +47,11 @@ if (new URLSearchParams(location.search).get('view') === 'display') {
         <article class="game-card">
           <div class="game-art" aria-hidden="true"><span class="generic-game-icon" data-i="grid"></span></div>
           <div class="game-info">
-            <p class="game-category"></p>
-            <h2></h2>
+            <div class="game-meta">
+              <p class="game-category"></p>
+              <span class="demo-badge" data-t="demoBadge">نسخة تجريبية</span>
+            </div>
+            <h2 class="game-title"></h2>
             <p class="game-description"></p>
             <ul class="game-details"></ul>
             <a class="primary play-game"></a>
@@ -56,6 +59,12 @@ if (new URLSearchParams(location.search).get('view') === 'display') {
         </article>
       </li>
     </template>
+  </section>
+  <section class="demo-section" id="demo-section" aria-labelledby="demos-heading" hidden>
+    <div class="demo-intro">
+      <h2 id="demos-heading" data-t="demoGames">ألعاب تجريبية</h2>
+    </div>
+    <ul class="game-list demo-list" id="demo-games"></ul>
   </section>
   <p class="library-note" data-t="savedProgress">يُحفظ تقدّمك تلقائيًا في هذا المتصفّح.</p>
 </main>

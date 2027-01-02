@@ -15,8 +15,8 @@ See [SPEC.md](SPEC.md) for the architecture, manifest format, and game directory
 [docs/games/](docs/games/) for each game's behavior and acceptance checks, and
 [AGENTS.md](AGENTS.md) for the spec-update convention before commits.
 
-Memory, Quiz, and Tic-tac-toe are empty, labeled placeholder pages for testing
-the catalog's links and navigation back to the library.
+Memory, Quiz, and Tic-tac-toe are playable local demos, labeled with a Demo
+badge and shown in a separate Demo games section below the main games.
 
 The deployed site is protected by a shared PIN checked by a Cloudflare Worker.
 All game pages and assets pass through the gate; individual games need no auth
@@ -50,6 +50,16 @@ interactive prompts, then deploy:
 npx wrangler secret put SITE_PIN
 npx wrangler secret put SESSION_SECRET
 npx wrangler deploy
+```
+
+For Cloudflare Worker Previews (branch previews), secrets are not inherited
+from production. Set `SITE_PIN` and `SESSION_SECRET` on the Preview base config
+in the Cloudflare Dashboard (**Settings → Variables and secrets → Previews
+Base**) or via Wrangler:
+
+```powershell
+npx wrangler preview base-config secret put SITE_PIN
+npx wrangler preview base-config secret put SESSION_SECRET
 ```
 
 Secret values belong in Cloudflare's secret storage, never `wrangler.jsonc`.

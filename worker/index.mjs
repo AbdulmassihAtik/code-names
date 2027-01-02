@@ -1,5 +1,34 @@
 import {spyRequest} from './spy.mjs';
 export {SpyBoard} from './spy.mjs';
+export {FloorRoom} from './floor-room.mjs';
+
+const prefix = '/api/the-floor/rooms';
+const json = (body, status = 200) => Response.json(body, {
+  status, headers: {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}
+});
+
+async function handleRoom(request, env, url) {
+  if (!['GET', 'POST'].includes(request.method)) return json({error: 'method'}, 405);
+  const upgrade = request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
+  if ((request.method === 'POST' || upgrade) && request.headers.get('Origin') !== url.origin) return json({error: 'origin'}, 403);
+  if (upgrade && request.method !== 'GET') return json({error: 'method'}, 405);
+  if (!env.FLOOR_ROOMS) return json({error: 'unavailable'}, 503);
+  if (url.pathname === prefix && request.method === 'POST') {
+    const room = crypto.randomUUID();
+    const token = crypto.randomUUID() + crypto.randomUUID();
+    const stub = env.FLOOR_ROOMS.get(env.FLOOR_ROOMS.idFromName(room));
+    const response = await stub.fetch(new Request(url.origin + '/initialize', {
+      method: 'POST', body: JSON.stringify({token})
+    }));
+    if (!response.ok) return json({error: 'unavailable'}, 503);
+    return json({room, token}, 201);
+  }
+  const match = url.pathname.match(/^\/api\/the-floor\/rooms\/([a-f0-9-]{36})$/);
+  if (!match || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(match[1])) return json({error: 'notFound'}, 404);
+  const stub = env.FLOOR_ROOMS.get(env.FLOOR_ROOMS.idFromName(match[1]));
+  return stub.fetch(request);
+}
+
 const COOKIE = '__Host-site-access';
 const MAX_AGE = 7 * 24 * 60 * 60;
 const encoder = new TextEncoder();
@@ -12,6 +41,8 @@ const PUBLIC = new Set([
 ]);
 
 function finish(response, request) {
+  // Rebuilding an upgrade response would drop its WebSocket.
+  if (response.status === 101) return response;
   const result = new Response(response.body, response);
   result.headers.set('Cache-Control', 'private, no-store');
   result.headers.set('X-Content-Type-Options', 'nosniff');
@@ -145,6 +176,10 @@ async function route(request, env) {
     const cookie = `${COOKIE}=${await createToken(env)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`;
     if (request.headers.get('Accept') === 'application/json') return Response.json({next}, {headers: {'Set-Cookie': cookie}});
     return redirect(next, cookie);
+  }
+  if (url.pathname.startsWith('/api/the-floor/')) {
+    if (!await authenticated(request, env)) return json({error: 'unauthorized'}, 401);
+    return handleRoom(request, env, url);
   }
   if (url.pathname === '/api/codenames/spy' || url.pathname === '/api/codenames/player') {
     if (!await authenticated(request, env)) return new Response(null, {status:401});

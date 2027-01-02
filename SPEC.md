@@ -13,6 +13,7 @@ checks, and change history.
 | Game | Code | Game specification |
 |---|---|---|
 | Codenames | [dist/games/codenames/](dist/games/codenames/) | [docs/games/codenames.md](docs/games/codenames.md) |
+| The Floor | [dist/games/the-floor/](dist/games/the-floor/) | [docs/games/the-floor.md](docs/games/the-floor.md) |
 | Memory | [dist/games/memory/](dist/games/memory/) | [docs/games/memory.md](docs/games/memory.md) |
 | Quiz | [dist/games/quiz/](dist/games/quiz/) | [docs/games/quiz.md](docs/games/quiz.md) |
 | Tic-tac-toe | [dist/games/tic-tac-toe/](dist/games/tic-tac-toe/) | [docs/games/tic-tac-toe.md](docs/games/tic-tac-toe.md) |
@@ -49,9 +50,9 @@ docs/games/
 scripts/
   check-site.mjs
   source-tokens.mjs, check-site.test.mjs
-  access.test.mjs
+  access.test.mjs, the-floor.test.mjs, the-floor-room.test.mjs
 worker/
-  index.mjs, spy.mjs
+  index.mjs, spy.mjs, floor-room.mjs
 ```
 
 - Each game owns its code, state, translations, styles, assets, and manifest.
@@ -78,6 +79,43 @@ module imports; they contain bilingual metadata and optional local artwork.
 These boundaries reduce merge conflicts; they do not replace separate working
 folders when agents work simultaneously.
 
+## Optional remote rooms
+
+The Worker owns server routing; individual game frontends do not implement
+access control. `/api/the-floor/rooms` creates a room, and a room-specific path
+reads or commands one. These API paths run the Worker before static assets via
+`assets.run_worker_first`. Other games and their saves remain independent.
+The `FLOOR_ROOMS` Durable Object binding and `game-rooms-v1` SQLite migration
+provide persistent, serialized game state. Keep the existing production
+`spy-boards-v1` migration first and append the room migration. The existing Floor
+preview reached the same combined tag by adding SpyBoard to its earlier
+floor-rooms-v1 deployment. Never reuse that earlier tag for the combined
+schema. Because Cloudflare Worker Previews do
+not inherit top-level Durable Object bindings, `wrangler.jsonc` also declares
+`FLOOR_ROOMS` under `previews.durable_objects.bindings` so branch previews get
+their own isolated room storage. Rooms expire after 24 hours and are
+deleted by an alarm. The Floor specification owns protocol and game rules.
+
+All room HTTP requests and WebSocket upgrades require a valid site session.
+Anonymous room requests return HTTP 401 before reaching the Durable Object.
+Room creation returns separate unguessable room and controller capabilities.
+Presentation links grant read access; state-changing commands require the
+controller capability (in an Authorization header for HTTP POST or in the
+message payload for WebSocket commands, never in the URL). POST requests and
+WebSocket upgrades require an exact same-origin Origin header. Rooms use
+Durable Object Hibernation WebSockets with edge auto-response heartbeats to push
+updates without continuous polling. API responses are never cached, request and
+WebSocket message bodies are bounded, and clients cannot replace authoritative
+state. This is a demo capability model, not site-wide authentication, player
+accounts, or hidden answer protection. There is no public room index or room
+search.
+
+Run `npx wrangler dev` for room development and `npx wrangler deploy --dry-run`
+to validate bindings and bundle changes. Test independent browser profiles to
+exercise server synchronization; same-profile tabs can accidentally pass via
+local storage. Cloudflare deployment must include the Worker, Durable Object
+binding and migration, rather than only uploading `dist/`.
+
 ## Site access
 
 All pages, game data and assets are protected centrally by the Worker, with
@@ -85,7 +123,7 @@ All pages, game data and assets are protected centrally by the Worker, with
 game URLs are protected by default. Only `/access/`, its canonical HTML alias,
 and the exact login CSS/JS, language/theme helpers, icon and font dependencies
 are public. Other shared modules remain protected. `/access` redirects to the
-canonical login page. Anonymous GET/HEAD requests redirect to login with a
+canonical login page. Anonymous page and asset GET/HEAD requests redirect to login with a
 same-site return path, preserving queries. The enhanced login flow preserves
 the browser's fragment, including legacy display links.
 
@@ -322,7 +360,8 @@ The manual acceptance checks are:
 | dist/index.html, dist/library.css, dist/library.mjs, dist/library-strings.mjs | Library presentation, reusable card template, metadata rendering, and library text |
 | dist/catalog.mjs | Manifest registration and display order |
 | worker/spy.mjs | Authenticated Codenames spy and player snapshots via the SPY_BOARDS SQLite Durable Object binding in production and previews |
-| worker/index.mjs, wrangler.jsonc | Central access gate, signed sessions, rate-limit and asset bindings |
+| worker/floor-room.mjs | The Floor room persistence, controller authorization, and authoritative commands |
+| worker/index.mjs, wrangler.jsonc | Room routing, central access gate, signed sessions, rate-limit and asset bindings |
 | dist/access/ | Public bilingual PIN page and its interface assets |
 | scripts/access.test.mjs | Access-control and deployment configuration regression tests |
 | dist/shared/base.css, dist/shared/theme.js, dist/shared/design.mjs | Common styling, appearance and design controls, and preferences |
@@ -362,9 +401,29 @@ The manual acceptance checks are:
   redirects, group IPv6 attempt budgets, tolerate issuing-clock skew, provide
   native form error pages, preserve return fragments, and isolate login imports.
 
+- 2026-12-12T17:41:25Z - Registered The Floor as a playable picture-duel demo
+  with game-owned controller and presentation pages, local flag artwork, and
+  Arabic/German metadata.
+
+- 2026-12-12T18:02:24Z - Added the optional Cloudflare room runtime, SQLite
+  Durable Object binding/migration, controller capabilities, and independent
+  browser-profile verification for cross-device The Floor presentation.
+
 - 2026-12-12T23:27:06Z - Added three synchronized library designs, preview cards and stable bilingual navigation.
 
 - 2026-12-12T23:53:27Z - Configured and tested the separate preview login rate limiter.
+
+- 2026-12-23T13:27:36Z - Bound `FLOOR_ROOMS` under `previews.durable_objects`
+  in `wrangler.jsonc` so Cloudflare Worker preview deployments expose the
+  Durable Object binding instead of returning 503 on room creation.
+
+- 2026-12-23T14:28:08Z - Added same-origin WebSocket upgrades and Durable Object
+  Hibernation WebSocket room broadcasts with auto-response heartbeats to replace
+  continuous room polling.
+
+- 2026-12-23T14:41:46Z - Added Durable Object instance-local room caching,
+  no-op command write/broadcast skipping, out-of-lock HTTP body parsing, and
+  guarded WebSocket sends.
 
 - 2026-12-25T17:27:44Z - Bound the preview login rate limiter and added preview-only configuration diagnostics.
 
@@ -375,6 +434,8 @@ The manual acceptance checks are:
 - 2026-12-27T02:50:13Z - Restore layouts before paint, retain all Arcade details and test slider synchronization.
 
 - 2026-12-27T02:57:07Z - Combined the shared redesign with preview diagnostics and the protected Codenames spy API.
+
+- 2026-12-27T02:57:59Z - Gate The Floor rooms and WebSocket upgrades behind site access while retaining preview room storage.
 
 - 2026-12-27T03:06:28Z - Matched spy snapshot validation to the board generator and checked design module protection.
 
@@ -387,3 +448,9 @@ The manual acceptance checks are:
 - 2027-01-01T23:07:27Z - Synchronize optional Codenames countdowns through both protected board APIs.
 
 - 2027-01-01T23:27:58Z - Share Codenames board validation with the Worker for sequential room settings.
+
+- 2027-01-02T00:11:43Z - Combine authenticated Floor rooms with Codenames sharing, retaining both production and preview bindings.
+
+- 2027-01-02T02:32:04Z - Prepare the existing Floor preview for both Durable Objects without deleting its rooms.
+
+- 2027-01-02T02:32:37Z - Restore production migration order and verify the combined game-rooms-v1 schema.

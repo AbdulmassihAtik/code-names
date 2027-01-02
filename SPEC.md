@@ -86,8 +86,10 @@ access control. `/api/the-floor/rooms` creates a room, and a room-specific path
 reads or commands one. These API paths run the Worker before static assets via
 `assets.run_worker_first`. Other games and their saves remain independent.
 The `FLOOR_ROOMS` Durable Object binding and `floor-rooms-v1` SQLite migration
-provide persistent, serialized game state. Keep the existing production
-`spy-boards-v1` migration first and append the room migration. Because Cloudflare Worker Previews do
+provide persistent, serialized game state. This temporary branch migration
+is only for the existing Floor preview. It adds SpyBoard after floor-rooms-v1
+and records the combined game-rooms-v1 tag. Restore the production history
+starting at spy-boards-v1 before merging. Because Cloudflare Worker Previews do
 not inherit top-level Durable Object bindings, `wrangler.jsonc` also declares
 `FLOOR_ROOMS` under `previews.durable_objects.bindings` so branch previews get
 their own isolated room storage. Rooms expire after 24 hours and are
@@ -447,3 +449,5 @@ The manual acceptance checks are:
 - 2027-01-01T23:27:58Z - Share Codenames board validation with the Worker for sequential room settings.
 
 - 2027-01-02T00:11:43Z - Combine authenticated Floor rooms with Codenames sharing, retaining both production and preview bindings.
+
+- 2027-01-02T02:32:04Z - Prepare the existing Floor preview for both Durable Objects without deleting its rooms.
